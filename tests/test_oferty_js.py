@@ -359,11 +359,11 @@ def test_historia_felg_bez_xss_i_whatsapp_bez_starego_pdf():
             pg.evaluate("restoreHist(5)")
             pg.wait_for_timeout(800)
             assert pg.evaluate("window.__XSS") is None, "XSS z Historii ofert felg"
-            assert pg.evaluate("FWS.length") == 1 and pg.evaluate("FOP") is None
+            assert pg.evaluate("FWS.length") == 1 and pg.evaluate("FOPS.length") == 0
             pg.evaluate("FPDF='stary.pdf';fUst('il','3')")
             pg.wait_for_timeout(600)
             assert pg.evaluate("FPDF") == ""
-            pg.evaluate("FPDF='stary.pdf';FOP=null;fWybrane();fLicz()")
+            pg.evaluate("FPDF='stary.pdf';FOPS=[];fWybrane();fLicz()")
             pg.wait_for_timeout(400)
             assert pg.evaluate("FPDF") == "" and pg.evaluate("window.__XSS") is None
             b.close()
@@ -486,6 +486,16 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             pg.evaluate("FIL=2;fLicz()")
             pg.wait_for_timeout(200)
             assert pg.evaluate("FOID") != o1 and not pg.evaluate("FZAP") and "NOWA oferta" in pg.evaluate("FNOWA_INFO")
+            # 2026-12-01: do 3 opon w ofercie felg – macierz felgi × opony
+            pg.evaluate("FOPS=[{id:11,nazwa:'OPONA A'},{id:12,nazwa:'OPONA B'}];fWybrane()")
+            assert pg.evaluate("fCialo().opony.map(o=>o.id).join()") == "11,12" and pg.evaluate("fCialo().opona.id") == 11
+            assert pg.inner_text("#fo_opB") == "＋ Dodaj oponę do porównania" and "OPONA B" in pg.inner_text("#fo_opW")
+            pg.evaluate("fUlDraw({propozycje:[{nr:1,razem:100,blad:'',warianty:[{op:1,razem:100},{op:2,razem:180}]}]});fSumDraw({propozycje:[{nr:1,razem:100,blad:'',ostrz:'',pozycje:[],warianty:[{op:1,razem:100},{op:2,razem:180}]}]})")
+            assert "Wybierz felgę i oponę – 2 komplety" in pg.inner_text("#fUl") and "Kratka A2" in pg.inner_text("#fSum")
+            pg.evaluate("FOPS.push({id:13,nazwa:'C'});fWybrane()")
+            assert not pg.is_visible("#fo_opB")   # najwyżej 3 opony
+            pg.evaluate("fUsunOpone(0)")
+            assert pg.evaluate("FOPS.map(o=>o.id).join()") == "12,13"
             pg.evaluate("openCfg()")
             pg.wait_for_timeout(500)
             t = pg.inner_text("#fotoBox")

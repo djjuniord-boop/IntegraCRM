@@ -87,6 +87,11 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
   dwóch wygrywa, administrator bez limitu), **„Kopiuj uprawnienia z konta”**. Ceny zakupu widzi każdy (przełącznik „ukryj
   ceny zakupu” zostaje – na pokazanie ekranu klientowi). Historia: jak dotąd – swoje, z filtrem na innych użytkowników.
 
+## OFERTA FELG Z KILKOMA OPONAMI (2026-12-01)
+- W ofercie felg do **3 opon**. Jedna opona = komplet jak dotąd; 2–3 opony = PDF **macierz** „wybierz felgę i oponę”: kolumny felgi A/B/C, wiersze opony 1/2/3, w kratce cena całego kompletu, klient podaje numer kratki (np. „B2”) – wariant A z propozycji.
+- Każda opona musi pasować do każdej felgi (średnica) – jak przy jednej oponie.
+- Wszystkie PDF felg (pojedyncza, porównanie, macierz): na górze kafelki „W cenie kompletu” (opony, czujniki, TPMS, montaż, przechowalnia), w środku tylko Felgi / Opony / (Czujniki) / Usługi; opona krótko (producent + model, rozmiar).
+
 ## ZDJĘCIA FELG Z BAZY (2026-11-27)
 - Pracownicy **nie logują się do xPartner** dla zdjęć felg – zdjęcia biorą z bazy (schowek `felgi-foto` + tabela `xp_felgi_foto`).
 - Zdjęcia do bazy pobiera **tylko administrator** (zalogowany w xPartner w programie): miniatura do kafelków (280 px) + najwyżej 2 zdjęcia do PDF (640 px).
