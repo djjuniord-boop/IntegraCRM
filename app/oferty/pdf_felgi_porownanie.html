@@ -24,13 +24,14 @@ h1{font-size:15pt;margin:6px 0 2px;color:#141414}.sub{color:#666;font-size:9pt;m
 .cta{margin:10px 0 8px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;border-radius:10px;padding:9px 15px;border-left:6px solid #E30613}
 .cta b{font-size:11pt}.cta span{color:#666;font-size:8.5pt}.tel{font-size:17pt;font-weight:800;color:#E30613;text-align:right}.kom{font-size:11pt;font-weight:700;color:#141414;text-align:right}
 .foot{margin-top:auto;border-top:1px solid #ddd;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5pt;color:#888}
-.wsp .wk b,.wsp .wk s{white-space:nowrap}
+
+.wsp .wk .wc{display:block;margin-top:2px;color:#444;font-size:7.6pt}.wsp .wk .wc s,.wsp .wk .wc b{white-space:nowrap}.wsp .wk .wc s{color:#999}.wsp .wk .wc b{color:#141414}
 </style></head><body><div class="page">
 <div class="band"><img src="{{{logo}}}" alt="Latex"><div class="firma"><b>{{o_nazwa}}</b><br>{{o_adres}}<br>tel. {{o_tel}}<br>{{o_www}}</div></div>
 <div class="meta"><div><small>Oferta nr</small><b>{{nr}}</b> · {{data}}</div>{{#klient}}<div><small>Dla</small><b>{{klient}}</b></div>{{/klient}}{{#auto}}<div><small>Dobrane do</small><b>{{auto}}</b></div>{{/auto}}<div><small>Ważna do</small><b>{{wazna}}</b></div></div>
 <h1>{{tytul_h}} – {{ile}} propozycje do wyboru</h1>
 <div class="sub">Wybierz jedną propozycję{{#komplet}} – różnią się tylko felgami, reszta kompletu jest taka sama{{/komplet}}. Ceny brutto z VAT {{vat_proc}}%.</div>
-{{#ma_wsp}}<div class="wsp"><div class="wt">W cenie każdej propozycji</div>{{#wsp}}<div class="wk"><small>{{e}}</small><b>{{t}}</b> · {{il}}</div>{{/wsp}}</div>{{/ma_wsp}}
+{{#ma_wsp}}<div class="wsp"><div class="wt">W cenie każdej propozycji</div>{{#wsp}}<div class="wk"><small>{{e}}</small><b>{{t}}</b> <span style="white-space:nowrap">· {{il}}</span><span class="wc">{{#q}}{{q}} × {{/q}}{{#przed}}<s>{{przed}}</s> {{/przed}}{{c}}{{#q}} = <b>{{w}}</b>{{/q}}</span></div>{{/wsp}}</div>{{/ma_wsp}}
 <div class="cols">{{#kolumny}}<div class="col"><span class="lv">PROPOZYCJA {{nr}}</span><div class="nm">{{tytul}}</div>
 {{#foto}}<img class="fbig" src="{{foto}}" alt="">{{/foto}}{{^foto}}<div class="fbrak">brak zdjęcia w xPartner</div>{{/foto}}
 <div class="par"><span>Producent</span><b>{{producent}}</b><span>Rozmiar</span><b>{{rozmiar}}</b>{{#et}}<span>ET</span><b>{{et}}</b>{{/et}}{{#pcd}}<span>Rozstaw śrub</span><b>{{pcd}}</b>{{/pcd}}{{#otwor}}<span>Otwór</span><b>{{otwor}} mm</b>{{/otwor}}</div>

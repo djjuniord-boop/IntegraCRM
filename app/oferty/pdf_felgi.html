@@ -45,7 +45,8 @@ h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;
 .kal td small{display:block;color:#888;font-size:7.5pt}
 .kal .rb{color:#E30613;font-weight:700}.kal tr.osz td{border:none;padding:3px 6px;color:#E30613;font-size:9pt}
 .pr .przed{font-size:9.5pt;color:#777}.pr .przed s{color:#999}.pr .przed span{color:#E30613;font-weight:700;margin-left:4px}
-.wsp .wk b,.wsp .wk s{white-space:nowrap}
+
+.wsp .wk .wc{display:block;margin-top:2px;color:#444;font-size:7.6pt}.wsp .wk .wc s,.wsp .wk .wc b{white-space:nowrap}.wsp .wk .wc s{color:#999}.wsp .wk .wc b{color:#141414}
 </style></head><body><div class="page{{#dlugi}} dlugi{{/dlugi}}">
 <div class="band"><div class="lg"><img src="{{{logo}}}" alt="Latex"></div>
 <div class="firma"><b>{{o_nazwa}}</b><br>{{o_adres}}<br>tel. {{o_tel}}<br>{{o_www}}{{#o_www}}{{#o_email}} · {{/o_email}}{{/o_www}}{{o_email}}</div></div>
@@ -56,7 +57,7 @@ h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;
 <div class="k2"><div class="par"><div><span>Producent</span><b>{{producent}}</b></div>{{#model}}<div><span>Model / wzór</span><b>{{model}}</b></div>{{/model}}<div><span>Rozmiar</span><b>{{rozmiar}}</b></div>{{#pcd}}<div><span>Rozstaw śrub</span><b>{{pcd}}</b></div>{{/pcd}}{{#et}}<div><span>Odsadzenie ET</span><b>{{et}}</b></div>{{/et}}{{#otwor}}<div><span>Otwór centralny</span><b>{{otwor}} mm</b></div>{{/otwor}}<div><span>Indeks xPartner</span><b>{{xp_id}}</b></div>{{#kod}}<div><span>Kod producenta</span><b>{{kod}}</b></div>{{/kod}}</div></div>
 <div class="k3"><div class="pr"><small>Cena za 1 szt. brutto</small>{{#cena_szt_przed}}<div class="przed"><s>{{cena_szt_przed}}</s> <span>{{rabat_szt}} rabatu</span></div>{{/cena_szt_przed}}<div class="b">{{cena_szt}}</div><div class="n">netto {{cena_szt_netto}}</div><div class="t"><small>{{^komplet}}Razem{{/komplet}}{{#komplet}}Komplet{{/komplet}}{{#rabaty}} – po rabacie{{/rabaty}}</small><div class="b">{{brutto}}</div><div class="n" style="margin:2px 0 0">netto {{netto}}</div></div></div></div>
 </div>
-{{#ma_wsp}}<div class="wsp"><div class="wt">W cenie kompletu</div>{{#wsp}}<div class="wk"><small>{{e}}</small><b>{{t}}</b> · {{il}}</div>{{/wsp}}</div>{{/ma_wsp}}
+{{#ma_wsp}}<div class="wsp"><div class="wt">W cenie kompletu</div>{{#wsp}}<div class="wk"><small>{{e}}</small><b>{{t}}</b> <span style="white-space:nowrap">· {{il}}</span><span class="wc">{{#q}}{{q}} × {{/q}}{{#przed}}<s>{{przed}}</s> {{/przed}}{{c}}{{#q}} = <b>{{w}}</b>{{/q}}</span></div>{{/wsp}}</div>{{/ma_wsp}}
 <h2>Kalkulacja</h2>
 {{#rabaty}}<table class="kal"><tr><th>Pozycja</th><th class="c">Ilość</th><th class="r">Cena brutto<br>za szt.</th><th class="c">Rabat</th><th class="r">Cena po rabacie<br>za szt.</th><th class="r">Wartość brutto</th></tr>
 {{#pozycje}}<tr class="p"><td><b>{{nazwa}}</b>{{#opis}}<small>{{opis}}</small>{{/opis}}</td><td class="c">{{ilosc}}</td><td class="r">{{cena}}</td><td class="c">{{#rab}}<b class="rb">{{rab}}</b>{{/rab}}{{^rab}}<span style="color:#aaa">–</span>{{/rab}}</td><td class="r"><b>{{cena_po}}</b></td><td class="r">{{wartosc}}</td></tr>{{/pozycje}}
