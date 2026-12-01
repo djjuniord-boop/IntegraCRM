@@ -50,6 +50,17 @@
     return j;
   };
 
+  // ---------- xPartner przez pośrednika: POST {m, params} -> surowy XML; błąd -> polski opis z serwera
+  A.xp = async function (m, params) {
+    const body = JSON.stringify({ m, params: params || {} });
+    const h = { apikey: ANON, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" };
+    let r = await A.http(SB + "/functions/v1/xpartner", "POST", h, body);
+    if (r.status === 401) { await auth({ refresh_token: ses.refresh }, "refresh_token"); h.Authorization = "Bearer " + ses.access; r = await A.http(SB + "/functions/v1/xpartner", "POST", h, body); }
+    if (r.status === 0) throw new S.ApiError("Brak połączenia z xPartner – sprawdź internet.");
+    if (r.status >= 400) { let j = null; try { j = JSON.parse(r.text || "null"); } catch (e) {} throw new S.ApiError((j && j.error) || "Brak połączenia z xPartner (kod " + r.status + ")."); }
+    return r.text;
+  };
+
   // ---------- profil, konto xPartner, historia (te same tabele co Panel)
   A.profil = null; A.moze = {};
   A.wyniki = async function () {   // jak Panel: miesiące + aktualizacje od początku poprzedniego miesiąca
@@ -78,6 +89,7 @@
     try { const c = (await A.db("GET", "/rest/v1/app_config?key=eq.oferty_ceny&select=value")) || []; ceny = (c[0] && c[0].value && typeof c[0].value === "object") ? c[0].value : {}; } catch (e) {}
     Object.assign(S.KONTO, { oddzialy: admin ? Object.keys(odd) : (p.branches || []), oddzialy_dane: odd, kto: p.name || p.email,
       oddzialy_konta: p.branches || [], ceny_oddz: ceny,
+      ceny: mod.includes("ceny"), rabat_osoby: p.rabat_max,   // uprawnienia ofert jak w Panelu (UŻYTKOWNICY, 2026-11-27)
       zapisz_ceny: async (o, dane) => {   // baza przyjmie zapis tylko od administratora
         const c = (await A.db("GET", "/rest/v1/app_config?key=eq.oferty_ceny&select=value")) || [];
         const wsz = (c[0] && c[0].value && typeof c[0].value === "object") ? c[0].value : {};
@@ -87,10 +99,8 @@
       } });
     const rows = (await A.db("GET", "/rest/v1/oferty_konta?select=*&email=eq." + encodeURIComponent(p.email.toLowerCase()))) || [];
     const r = rows[0] || {};
-    // hasło xPartner: z zaszyfrowanego sejfu przez funkcję bazy (tylko własne); przed etapem 2 – jawna kolumna
-    let haslo = "";
-    try { haslo = (await A.db("POST", "/rest/v1/rpc/oferty_moje_haslo", {})) || ""; } catch (e) { haslo = r.xp_haslo || ""; }
-    Object.assign(S.KONTO, { login: r.xp_login || "", password: typeof haslo === "string" ? haslo : "", ustawienia: r.ustawienia || {},
+    // xPartner przez pośrednika na serwerze (funkcja „xpartner”, jak w Panelu): hasło B2B zostaje w sejfie bazy
+    Object.assign(S.KONTO, { login: r.xp_login || "", password: "", ustawienia: r.ustawienia || {}, xp: A.xp,
       zapisz: (dane) => A.db("POST", "/rest/v1/rpc/oferty_zapisz_ustawienia", { p: dane }) });
     // wyszukiwanie w kopii pliku ofertowego xPartner (tabela xp_oferta) – jak Katalog w okno.py
     const K = { stan: null, t: 0, uzyty: false };
