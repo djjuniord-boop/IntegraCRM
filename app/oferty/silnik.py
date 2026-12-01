@@ -1817,18 +1817,21 @@ def _kafelki(poz, bez_opony=True):
         if x["k"] == "felga" or (bez_opony and x["k"] == "opona"):
             continue
         sz = "%d %s" % (x["q"], "kpl." if x["k"] == "przech" else "szt.")
+        przed = float(x.get("przed") or x["c"])
+        # cena każdej usługi widoczna (2026-12-01): „4 × 20,00 zł = 80,00 zł”, przy rabacie cena przed przekreślona
+        cena = {"q": x["q"] if x["q"] > 1 else "", "c": pl(x["c"]), "przed": pl(przed) if przed > x["c"] + 0.005 else "", "w": pl(x["w"])}
         if x["k"] == "opona":
-            out.append({"e": "Opony" + ((" · " + x["opis_op"]) if x.get("opis_op") else ""), "t": x.get("krotka") or bez_demo(re.sub(r"^Opona\s+", "", x["nazwa"])), "il": sz})
+            out.append(dict(cena, e="Opony" + ((" · " + x["opis_op"]) if x.get("opis_op") else ""), t=x.get("krotka") or bez_demo(re.sub(r"^Opona\s+", "", x["nazwa"])), il=sz))
         elif x["k"] == "czujnik":
-            out.append({"e": "Czujniki TPMS", "t": re.sub(r"^Czujnik ciśnienia TPMS\s+", "", x["nazwa"]), "il": sz})
+            out.append(dict(cena, e="Czujniki TPMS", t=re.sub(r"^Czujnik ciśnienia TPMS\s+", "", x["nazwa"]), il=sz))
         elif x["k"] == "tpms":
-            out.append({"e": "TPMS", "t": "Obsługa czujników", "il": sz})
+            out.append(dict(cena, e="TPMS", t="Obsługa czujników", il=sz))
         elif x["k"] == "montaz":
-            out.append({"e": "Montaż", "t": x["nazwa"].replace("Montaż / wymiana kół", "Wymiana kół").replace("(", "").replace(")", ""), "il": sz})
+            out.append(dict(cena, e="Montaż", t=x["nazwa"].replace("Montaż / wymiana kół", "Wymiana kół").replace("(", "").replace(")", ""), il=sz))
         elif x["k"] == "przech":
-            out.append({"e": "Przechowalnia", "t": "Koła z felgami" if "kół" in x["nazwa"] else "Opony", "il": "1 sezon"})
+            out.append(dict(cena, e="Przechowalnia", t="Koła z felgami" if "kół" in x["nazwa"] else "Opony", il="1 sezon"))
         else:
-            out.append({"e": "", "t": x["nazwa"], "il": sz})
+            out.append(dict(cena, e="", t=x["nazwa"], il=sz))
     return out
 
 
@@ -1879,25 +1882,22 @@ def felgi_macierz_html(cfg, body, w, oddzial):
     wiersze = []
     for j, o in enumerate(w["opony"]):
         przed = o.get("przed") if o.get("przed") and o["przed"] > o["cena_brutto"] else None
-        et = [t for t in (("opory " + o["opory"]) if o.get("opory") else "", ("mokra " + o["mokra"]) if o.get("mokra") else "",
-                          ("%d dB" % o["halas"]) if o.get("halas") else "") if t]
+        et = [{"n": n, "w": v} for n, v in (("Opory", o.get("opory")), ("Mokra", o.get("mokra")),
+                                             ("Hałas", ("%d dB" % o["halas"]) if o.get("halas") else "")) if v]
         nazwa = o.get("krotka") or bez_demo(o["nazwa"])
         komorki = []
         for i, p in enumerate(w["props"]):
             rz = p["warianty"][j]["razem"]
-            komorki.append({"nr": "%s%d" % (litery[i], j + 1), "brutto": pl(rz), "netto": netto(rz), "min": rz == najm and len(w["props"]) * len(w["opony"]) > 1})
-        wiersze.append({"nr": j + 1, "nazwa": nazwa, "sezon": " · ".join(t for t in (o.get("opis"), (o.get("sezon") or "").lower()) if t), "rozmiar": o.get("rozmiar") or "",
-                        "et": " · ".join(et), "cena_szt": pl(o["cena_brutto"]), "przed": pl(przed) if przed else "", "komorki": komorki})
-    a, b = w["props"][0], w["opony"][0]
-    przyklad = "%s1: %d × %s + %d × %s%s = %s" % (litery[0], w["il"], pl(a["felga"]["cena"]), w["il_op"], pl(b["cena_brutto"]),
-                                                  (" + " + pl(usl)) if usl else "", pl(a["warianty"][0]["razem"]))
-    przyklad = re.sub(r"(?<=\d) (?=\d)|(?<=\d) (?=zł)", "\u00a0", przyklad)   # kwota nie łamie się w środku („4 / 074 zł”)
+            komorki.append({"nr": "%s%d" % (litery[i], j + 1), "co": "felga %s + opona %d" % (litery[i], j + 1), "brutto": pl(rz), "netto": netto(rz),
+                            "min": rz == najm and len(w["props"]) * len(w["opony"]) > 1})
+        wiersze.append({"nr": j + 1, "nazwa": nazwa, "opis": o.get("opis") or "", "sezon": (o.get("sezon") or "").upper(), "rozmiar": o.get("rozmiar") or "",
+                        "et": et, "ma_et": bool(et), "cena_szt": pl(o["cena_brutto"]), "przed": pl(przed) if przed else "", "komorki": komorki})
     ile = len(felgi) * len(wiersze)
     ctx = dict(_ctx_oddzial(cfg, body, oddzial), felgi=felgi, wiersze=wiersze, wsp=wsp, ma_wsp=bool(wsp), usl=pl(usl) if usl else "",
                usl_przed=pl(usl_przed) if usl_przed > usl + 0.005 else "", il_txt="%d %s" % (w["il"], "koło" if w["il"] == 1 else "koła" if 2 <= w["il"] % 10 <= 4 and not 12 <= w["il"] % 100 <= 14 else "kół"),
                vat_txt=("%g" % vat).replace(".", ","),
                usl_e="Razem usługi" if not any(x["k"] == "czujnik" for x in p0["pozycje"]) else "Razem usługi i czujniki",
-               ile=ile, kol=len(felgi), przyklad=przyklad, il=w["il"],
+               ile=ile, kol=len(felgi), il=w["il"],
                ile_txt="%d %s × %d opony = %d %s" % (len(felgi), "felga" if len(felgi) == 1 else "felgi", len(wiersze), ile, "komplety" if ile < 5 else "kompletów"),
                vat_proc=("%g" % vat).replace(".", ","))
     with open(PDF_FELGI_MAC, encoding="utf-8") as fh:

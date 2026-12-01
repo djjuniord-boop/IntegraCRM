@@ -491,7 +491,7 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             assert pg.evaluate("fCialo().opony.map(o=>o.id).join()") == "11,12" and pg.evaluate("fCialo().opona.id") == 11
             assert pg.inner_text("#fo_opB") == "＋ Dodaj oponę do porównania" and "OPONA B" in pg.inner_text("#fo_opW")
             pg.evaluate("fUlDraw({propozycje:[{nr:1,razem:100,blad:'',warianty:[{op:1,razem:100},{op:2,razem:180}]}]});fSumDraw({propozycje:[{nr:1,razem:100,blad:'',ostrz:'',pozycje:[],warianty:[{op:1,razem:100},{op:2,razem:180}]}]})")
-            assert "Wybierz felgę i oponę – 2 komplety" in pg.inner_text("#fUl") and "Kratka A2" in pg.inner_text("#fSum")
+            assert "Wybierz felgę i oponę – 2 komplety" in pg.inner_text("#fUl") and "Zestaw A2" in pg.inner_text("#fSum")
             pg.evaluate("FOPS.push({id:13,nazwa:'C'});fWybrane()")
             assert not pg.is_visible("#fo_opB")   # najwyżej 3 opony
             pg.evaluate("fUsunOpone(0)")

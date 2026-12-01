@@ -501,8 +501,8 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         assert len([e for e in r["edycja"] if e["k"] == "opona"]) == 2
         st, r = S.handle("/api/felgi_pdf", bm)
         h = r["html"]
-        assert st == 200 and "FELGA A" in h and "FELGA B" in h and "OPONA 2" in h and ">A1<" in h and ">B2<" in h and "NAJTANIEJ" in h
-        assert "DEMO" not in h and "2 felgi × 2 opony = 4 komplety" in h and "opory B" in h and "W cenie każdego kompletu" in h
+        assert st == 200 and "FELGA A" in h and "FELGA B" in h and "OPONA 2" in h and "ZESTAW A1<" in h and "ZESTAW B2<" in h and "felga B + opona 2" in h and "NAJTANIEJ" in h
+        assert "DEMO" not in h and "2 felgi × 2 opony = 4 komplety" in h and "Opory<b>B</b>" in h and "W cenie każdego kompletu" in h
         rec, _ = zapisane["20261126_101010"]
         assert [o["id"] for o in rec["opony"]] == [9, 10] and rec["warianty"][0]["modele"][1:] == ["WINDFORCE 225/40 R18 92W", "MICHELIN 225/40 R18 92Y DEMO"]
         st, r = S.handle("/api/felgi_pdf", dict(bm, opony=[{"id": 9}, {"id": 11}]))
@@ -517,7 +517,7 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         dane = dict(ODDZ["Latex Wrocław"], warunki="Nasze warunki do {data}")
         S.KONTO["oddzialy_dane"] = {"Latex Wrocław": dane}
         h = S.handle("/api/felgi_pdf", bm)[1]["html"]
-        assert "Nasze warunki do" in h and "Wybierz kratkę" in h   # własne warunki oddziału także w macierzy
+        assert "Nasze warunki do" in h and "ZESTAW A1" in h and "Wybierz kratkę" not in h   # własne warunki oddziału także w macierzy
         S.KONTO["oddzialy_dane"] = ODDZ
         S.get_product = lambda cfg, pid: {9: {"id": 9, "nazwa": "WINDFORCE 225/40 R18 92W", "netto": 150.0, "kod": "W1"}}.get(pid)
         S.CZESCI_XP.clear()

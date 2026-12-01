@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.35"
+VERSION = "1.2.36"
 RELEASED = "2026-11-27"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,14 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.36",
+        "date": "2026-12-01",
+        "changes": ["PDF felgi × opony: w kafelkach widać cenę każdej usługi osobno (czujniki, wymiana, przechowalnia), np. „4 × 150,00 zł = 600,00 zł”, z przekreśloną ceną przy rabacie",
+                    "PDF felgi × opony: opona opisana czytelniej – nazwa, rozmiar, sezon i etykieta UE (opory, mokra, hałas) w osobnych polach oraz cena za 1 szt.",
+                    "PDF felgi × opony: każda kratka ma podpis „ZESTAW A1 – felga A + opona 1” i „cały komplet”; usunięto opis „Wybierz kratkę”",
+                    "PDF ofert na felgi: długie nazwy opon w kafelkach nie wychodzą już poza ramkę"],
+    },
     {
         "version": "1.2.35",
         "date": "2026-12-01",
