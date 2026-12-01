@@ -26,7 +26,7 @@
     premium: ["BRIDGESTONE", "CONTINENTAL", "DUNLOP", "GOODYEAR", "METZELER", "MICHELIN", "NOKIAN", "PIRELLI", "PROMETEON", "TRELLEBORG", "VREDESTEIN", "YOKOHAMA"],
     srednie: ["BFGOODRICH", "TOYO", "ALLIANCE", "SOLIDEAL", "NEXEN", "MITAS", "MAXAM", "KUMHO", "HANKOOK", "GENERAL", "FULDA", "FIRESTONE", "FALKEN", "COOPER", "CAMSO", "UNIROYAL", "KLEBER"],
     budzet: ["SAILUN", "ROADX", "OPTIMO", "TRACMAX", "TRIANGLE", "FORTUNE", "WINDFORCE", "POWERTRAC", "DĘBICA", "BARUM", "GLOBGUM2", "KABAT", "KENDA", "LANVIGATOR", "MAXXIS", "PETLAS", "ROADHIKER", "STARMAXX", "TBBTIRES", "TRAXMAX", "TRAYAL", "TRAZANO", "VK TYRE", "APLUS"],
-    podpis: "Latex Serwis", waznosc_dni: 7,
+    podpis: "Latex Serwis", waznosc_dni: 7, rabat_max_opony: 90, rabat_max_wym: 100,
   };
   S.DEFAULT_CFG = DEFAULT_CFG;
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -38,6 +38,11 @@
     for (const k of Object.keys(user)) if (k in DEFAULT_CFG) cfg[k] = user[k];
     const o = S.oddzial_cen();
     if (o) for (const [k, v] of Object.entries(((S.KONTO.ceny_oddz || {})[o]) || {})) if (CENY_WSPOLNE.includes(k)) cfg[k] = v;   // wspólne ceny oddziału
+    // najwyższy rabat (jak _normuj_cfg + rabat_osoby w silnik.py): 0–100, osoba – niższy z dwóch; administrator bez limitu osoby
+    for (const [k, d] of [["rabat_max_opony", 90], ["rabat_max_wym", 100]]) { const v = parseFloat(cfg[k]); cfg[k] = Math.max(0, Math.min(100, isNaN(v) ? d : v)); }
+    const r_os = parseFloat(S.KONTO.rabat_osoby);
+    if (S.KONTO.rabat_osoby != null && S.KONTO.rabat_osoby !== "" && !isNaN(r_os) && !S.KONTO.admin)
+      for (const k of ["rabat_max_opony", "rabat_max_wym"]) cfg[k] = Math.min(cfg[k], Math.max(0, r_os));
     cfg.login = S.KONTO.login || ""; cfg.password = S.KONTO.password || "";
     return cfg;
   };
@@ -45,7 +50,7 @@
   S.bkey = bkey;
   // marża i ceny usług wspólne dla oddziału – zmienia tylko administrator (jak CENY_WSPOLNE w silnik.py)
   const CENY_USLUG = ["wymiana_kolo", "wymiana_suv", "wymiana_dost", "tpms_cena", "przech_opony_do19", "przech_opony_pow19", "przech_kola_do19", "przech_kola_pow19"];
-  const CENY_WSPOLNE = ["narzut_tryb", "marza_proc", "progi"].concat(CENY_USLUG);
+  const CENY_WSPOLNE = ["narzut_tryb", "marza_proc", "progi"].concat(CENY_USLUG, ["rabat_max_opony", "rabat_max_wym"]);
   const ODDZ_CEN = ["Latex Wrocław"];
   S.CENY_WSPOLNE = CENY_WSPOLNE;
   S.oddzial_cen = () => (S.KONTO.oddzialy_konta || []).find((o) => ODDZ_CEN.includes(o)) || null;
@@ -503,17 +508,17 @@
   S.pl = pl;
   const total = (v) => v.opony + v.wymiana + (v.uslugi || 0);
 
-  const rabat_wymiany = (req) => { let rw = parseFloat(String(req.rabat_wym || 0).replace(",", ".")); rw = isNaN(rw) ? 0 : Math.max(0, Math.min(100, rw));
+  const rabat_wymiany = (req, mx = 100) => { let rw = parseFloat(String(req.rabat_wym || 0).replace(",", ".")); rw = isNaN(rw) ? 0 : Math.max(0, Math.min(+mx, rw));
     const over = {}; for (const [k, v] of Object.entries(req.ceny_wym || {})) { const x = parseFloat(String(v).replace(",", ".")); if (String(v).trim() !== "" && !isNaN(x)) over[k] = Math.max(0, x); }
     return [rw, over]; };
   const cena_po_rabacie = (c, rab) => (rab ? Math.ceil(Math.round(c * (1 - rab / 100) * 100) / 100 - 1e-9) : c);
   S.build_offer = async function (cfg, req) {
-    const [rw, over_w] = rabat_wymiany(req);
+    const [rw, over_w] = rabat_wymiany(req, cfg.rabat_max_wym);
     const ids = [...new Set(Object.values(req.wybor).flatMap((g) => Object.values(g).flat()))].sort((a, b) => a - b);
     const got = await pool(ids, 4, (i) => get_product(cfg, i));
     const fresh = {};
     ids.forEach((pid, i) => { fresh[pid] = got[i] ? enrich(cfg, got[i]) : null; });
-    let rab = parseFloat(req.rabat || 0); rab = isNaN(rab) ? 0 : Math.max(0, Math.min(90, rab));
+    let rab = parseFloat(req.rabat || 0); rab = isNaN(rab) ? 0 : Math.max(0, Math.min(+cfg.rabat_max_opony, rab));
     const over = {};
     for (const [k, v] of Object.entries(req.ceny || {})) if (String(v).trim() !== "" && String(v) !== "0") over[+k] = +v;
     for (const [pid, p] of Object.entries(fresh)) {
@@ -693,11 +698,11 @@
     if (!R.length) throw new Error("Tej opony nie ma w ofercie – wygeneruj ofertę ponownie.");
     if (!oddzial || !["nazwa", "adres", "tel"].every((k) => (oddzial[k] || "").trim())) throw new Error("Brak danych oddziału (nazwa, adres, telefon) – administrator uzupełnia je w Panelu: Ustawienia → Oddziały.");
     const p = R[0].p, vat = parseFloat(cfg.vat_proc || 23);
-    let rab = parseFloat(req.rabat || 0); rab = isNaN(rab) ? 0 : Math.max(0, Math.min(90, rab));
+    let rab = parseFloat(req.rabat || 0); rab = isNaN(rab) ? 0 : Math.max(0, Math.min(+cfg.rabat_max_opony, rab));
     const przed_szt = p.recznie || !rab ? p.cena_brutto : sell_price(cfg, p.netto);
     const il = R.reduce((a, r) => a + (parseInt(r.ilosc, 10) || 0), 0);
     const poz = [{ nazwa: "Opona " + p.nazwa, q: il, j: "szt.", c: przed_szt, po: p.cena_brutto, r: przed_szt > p.cena_brutto ? rab : 0 }];
-    const kola = parseInt(cfg.kola_na_auto, 10), wym = new Map(), [rw] = rabat_wymiany(req);
+    const kola = parseInt(cfg.kola_na_auto, 10), wym = new Map(), [rw] = rabat_wymiany(req, cfg.rabat_max_wym);
     let rabat_wym_kw = 0;
     for (const r of R) if (r.wym_tak !== undefined ? r.wym_tak : r.wymiana) {
       const n = (parseInt(r.ilosc, 10) || 0) || kola, dia = (/R(\d{2})/.exec(r.rozmiar || "") || [null, ""])[1], typ = r.typ || "osobowy";
@@ -785,14 +790,19 @@
   };
 
   // ------------------------------------------------------------ polecenia (jak handle() w Panelu)
+  // części ofert włączane osobno w UŻYTKOWNICY (jak modul() w silnik.py): administrator – wszystko, bez danych – dostępne
+  S.modul = (nazwa) => !!(S.KONTO.admin || (S.KONTO[nazwa] ?? true));
   S.handle = async function (path, body) {
     const u = new URL(path, "http://x"), route = u.pathname, qs = u.searchParams;
     const cfg = S.load_cfg();
     S.ucz_marki(cfg);
+    // bez uprawnienia „Oferty – własne ceny i rabaty”: tylko ceny wyliczone (jak handle() w silnik.py, 2026-11-27)
+    if (body && (route === "/api/offer" || route === "/api/pdf") && !S.modul("ceny"))
+      body = Object.assign({}, body, { ceny: {}, ceny_wym: {}, rabat: 0, rabat_wym: 0, marza: "" });
     try {
       if (body === null || body === undefined) {
         if (route === "/api/cfg") { const c = Object.assign({}, cfg); c.login = cfg.login ? "tak" : ""; c.password = ""; c.marki_xp = MARKI_STALE; c.oddzialy = S.KONTO.oddzialy || []; c.oddzialy_dane = S.KONTO.oddzialy_dane || {}; c.admin = !!S.KONTO.admin;
-          c.ceny_oddzial = S.oddzial_cen() || ""; c.ceny_edycja = !c.ceny_oddzial || !!S.KONTO.admin; return [200, c]; }
+          c.mod_ceny = S.modul("ceny"); c.ceny_oddzial = S.oddzial_cen() || ""; c.ceny_edycja = !c.ceny_oddzial || !!S.KONTO.admin; return [200, c]; }
         if (route === "/api/history") {
           if (qs.get("id")) { const r = S.HIST ? await S.HIST.get_id(qs.get("id")) : null; return r ? [200, r] : [404, { error: "Brak oferty" }]; }
           return [200, { lista: await S.list_hist(qs.get("q") || ""), admin: !!(S.HIST && S.HIST.admin), me: ((S.HIST && S.HIST.me) || "").toLowerCase() }];

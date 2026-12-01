@@ -278,16 +278,20 @@ function pdfGotowy(plik) {   // PDF gotowy w telefonie: najpierw podgląd albo o
     if (a === "o") Aplikacja.pdfOtworz(plik); if (a === "w") Aplikacja.pdfWyslij(plik); d.remove(); };
   document.body.appendChild(d);
 }
+// bez uprawnienia „własne ceny i rabaty” (jak .bezCen w Panelu): pola cen i rabatów ukryte; serwer i tak liczy tylko ceny wyliczone
+const g1 = (n) => String(n).replace(".", ",");
+function rabMax(el, mx) { let v = parseFloat(String(el.value).replace(",", ".")); if (!isNaN(v) && v > mx) { el.value = mx; toast("Najwyższy rabat dla Twojego konta: " + g1(mx) + "%"); } return el.value; }
 function drawEdit() {
+  const BEZ_CEN = CFG.mod_ceny === false;
   const o = (a, b, c) => `<option value="${a}" ${c === a ? "selected" : ""}>${b}</option>`;
   const V = VEH.map((v, i) => [v, i]).filter(([v]) => v.rozmiar.trim());
   $("#edit").innerHTML = `<details class="edit"><summary class="lbl" style="margin:0;min-height:40px;display:flex;align-items:center">✏️ Zmień warunki, ceny, ilości</summary>
     <div class="r"><label class="tgl"><input type="checkbox" ${OSOBNO ? "checked" : ""} onchange="OSOBNO=this.checked;reoffer()"><span>Osobna oferta dla każdego pojazdu / rozmiaru</span></label>
-    <label class="fld">Rabat na opony %<input type="number" inputmode="decimal" step="0.5" min="0" max="90" placeholder="0" value="${esc(ORABAT)}" onchange="ORABAT=this.value;reoffer()"></label>
-    <label class="fld">Rabat na wymianę %<input type="number" inputmode="decimal" step="1" min="0" max="100" placeholder="0" value="${esc(ORABW)}" onchange="ORABW=this.value;reoffer()"></label></div>` +
-    WYMS.map((w) => `<div class="r"><div class="nm">${esc(w.opis)} <span class="small">(za 1 koło)</span></div><div class="small">cennik ${zl(w.cennik)}${+ORABW ? " · po rabacie " + zl(w.auto) : ""}</div>
+    ${BEZ_CEN ? '<div class="small" style="color:#92400e">Ceny i rabaty ustala program – zmiana cen wymaga uprawnienia „Oferty – własne ceny i rabaty” (administrator).</div>' : `<label class="fld">Rabat na opony % (do ${g1(CFG.rabat_max_opony ?? 90)})<input type="number" inputmode="decimal" step="0.5" min="0" max="${CFG.rabat_max_opony ?? 90}" placeholder="0" value="${esc(ORABAT)}" onchange="ORABAT=rabMax(this,${CFG.rabat_max_opony ?? 90});reoffer()"></label>
+    <label class="fld">Rabat na wymianę % (do ${g1(CFG.rabat_max_wym ?? 100)})<input type="number" inputmode="decimal" step="1" min="0" max="${CFG.rabat_max_wym ?? 100}" placeholder="0" value="${esc(ORABW)}" onchange="ORABW=rabMax(this,${CFG.rabat_max_wym ?? 100});reoffer()"></label>`}</div>` +
+    (BEZ_CEN ? [] : WYMS).map((w) => `<div class="r"><div class="nm">${esc(w.opis)} <span class="small">(za 1 koło)</span></div><div class="small">cennik ${zl(w.cennik)}${+ORABW ? " · po rabacie " + zl(w.auto) : ""}</div>
       <div class="row"><input class="pr-in grow ${w.recznie ? "man" : ""}" type="number" inputmode="numeric" min="0" step="1" placeholder="własna cena wymiany (zł/koło)" value="${w.recznie ? w.cena : ""}" data-k="${esc(w.klucz)}" onchange="setW(this.dataset.k,this.value)">${w.recznie ? `<button class="btn sec" data-k="${esc(w.klucz)}" onclick="setW(this.dataset.k,'')">↺</button>` : ""}</div></div>`).join("") +
-    ULS.map((u) => `<div class="r"><div class="nm">${esc(u.nazwa)}</div><div class="small"><span class="buy">zakup ${zl(u.zakup)} · </span>wyliczona ${zl(u.auto)}${u.cena < u.zakup ? ' · <b style="color:#b00012">⚠ poniżej zakupu</b>' : ""}</div>
+    (BEZ_CEN ? [] : ULS).map((u) => `<div class="r"><div class="nm">${esc(u.nazwa)}</div><div class="small"><span class="buy">zakup ${zl(u.zakup)} · </span>wyliczona ${zl(u.auto)}${u.cena < u.zakup ? ' · <b style="color:#b00012">⚠ poniżej zakupu</b>' : ""}</div>
       <div class="row"><input class="pr-in grow ${u.recznie ? "man" : ""}" type="number" inputmode="numeric" min="1" step="1" placeholder="własna cena (zł/szt.)" value="${u.recznie ? u.cena : ""}" onchange="setC(${u.id},this.value)">${u.recznie ? `<button class="btn sec" onclick="setC(${u.id},'')">↺</button>` : ""}</div></div>`).join("") +
     V.map(([v, i]) => `<div class="r"><div class="nm">${esc([v.pojazd, v.rej].filter(Boolean).join(" ") || "Pojazd " + (i + 1))} <span class="tag">${esc(v.rozmiar)}</span></div>
       <div class="row2"><label class="fld">Ilość opon<input type="number" inputmode="numeric" min="0" value="${v.ilosc}" onchange="setVeh(${i},'ilosc',+this.value||0);drawVeh()"></label>

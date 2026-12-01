@@ -89,6 +89,7 @@
     try { const c = (await A.db("GET", "/rest/v1/app_config?key=eq.oferty_ceny&select=value")) || []; ceny = (c[0] && c[0].value && typeof c[0].value === "object") ? c[0].value : {}; } catch (e) {}
     Object.assign(S.KONTO, { oddzialy: admin ? Object.keys(odd) : (p.branches || []), oddzialy_dane: odd, kto: p.name || p.email,
       oddzialy_konta: p.branches || [], ceny_oddz: ceny,
+      ceny: mod.includes("ceny"), rabat_osoby: p.rabat_max,   // uprawnienia ofert jak w Panelu (UŻYTKOWNICY, 2026-11-27)
       zapisz_ceny: async (o, dane) => {   // baza przyjmie zapis tylko od administratora
         const c = (await A.db("GET", "/rest/v1/app_config?key=eq.oferty_ceny&select=value")) || [];
         const wsz = (c[0] && c[0].value && typeof c[0].value === "object") ? c[0].value : {};
