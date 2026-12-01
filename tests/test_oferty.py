@@ -507,6 +507,18 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         assert [o["id"] for o in rec["opony"]] == [9, 10] and rec["warianty"][0]["modele"][1:] == ["WINDFORCE 225/40 R18 92W", "MICHELIN 225/40 R18 92Y DEMO"]
         st, r = S.handle("/api/felgi_pdf", dict(bm, opony=[{"id": 9}, {"id": 11}]))
         assert st != 200 and "opony 2 są R16" in r["error"]   # każda opona musi pasować do każdej felgi
+        # recenzja 1.2.35: rabat tylko na montaż – wiersz „Usługi” z prawdziwym procentem, nie 50% całej grupy
+        h = S.handle("/api/felgi_pdf", dict(body, felgi=[5], nr=0, rabat={"m": "50"}))[1]["html"]
+        g = h[h.index("<b>Usługi</b>"):]
+        g = g[:g.index("</tr>")]
+        assert "50%" not in g and "%" in g
+        st, r = S.handle("/api/felgi_pdf", dict(bm, il_op=0))
+        assert st != 200 and "Ilość opon jest 0" in r["error"]
+        dane = dict(ODDZ["Latex Wrocław"], warunki="Nasze warunki do {data}")
+        S.KONTO["oddzialy_dane"] = {"Latex Wrocław": dane}
+        h = S.handle("/api/felgi_pdf", bm)[1]["html"]
+        assert "Nasze warunki do" in h and "Wybierz kratkę" in h   # własne warunki oddziału także w macierzy
+        S.KONTO["oddzialy_dane"] = ODDZ
         S.get_product = lambda cfg, pid: {9: {"id": 9, "nazwa": "WINDFORCE 225/40 R18 92W", "netto": 150.0, "kod": "W1"}}.get(pid)
         S.CZESCI_XP.clear()
         st, r = S.handle("/api/felgi_pdf", dict(body, felgi=[5], porownanie=1))
@@ -903,6 +915,11 @@ def test_ustawienia_w_zakladkach_ceny_bez_zmian_i_nowe_opcje():
         S.get_product = lambda cfg, pid: {"id": 9, "nazwa": "OPONA 225/40 R18 92W", "netto": 150.0}
         st, r = S.handle("/api/felgi_pdf", {"felgi": [1], "ilosc": 4, "opona": op})
         assert st == 200   # „tylko ostrzeżenie” – PDF powstaje
+        S.get_product = lambda cfg, pid: {"id": pid, "nazwa": "OPONA %d 225/40 R18 92W" % pid, "netto": 150.0}
+        S.CZESCI_XP.clear()
+        st, r = S.handle("/api/felgi_pdf", {"felgi": [1], "ilosc": 4, "opony": [op, {"id": 8}]})
+        assert st != 200 and 'Felga 1 ma 17"' in r["error"]   # macierz: niepasująca opona blokuje także w trybie „tylko ostrzeżenie”
+        S.get_product = lambda cfg, pid: {"id": 9, "nazwa": "OPONA 225/40 R18 92W", "netto": 150.0}
         # 2026-11-27: PDF bez opisu technicznego i indeksów xPartner w kalkulacji, opona bez „DEMO”, rabaty widoczne
         S.get_product = lambda cfg, pid: {"id": 9, "nazwa": "OPONA 225/40 R18 92W DEMO DOT2026", "netto": 150.0, "kod": "579769"}
         S.CZESCI_XP.clear()

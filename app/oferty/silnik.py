@@ -1487,7 +1487,9 @@ def felgi_licz(cfg, body):
     # opony: jedna (komplet) albo do 3 do porównania – PDF „macierz” felgi × opony (decyzja właściciela 2026-12-01)
     lista_op = body.get("opony") if isinstance(body.get("opony"), list) else [body.get("opona")]
     ops, widziane = [], set()
-    for x in lista_op[:OPONY_MAX]:
+    for x in lista_op[:OPONY_MAX * 3]:
+        if len(ops) >= OPONY_MAX:
+            break
         o = _czesc_xp(cfg, x, "opony")   # cena i nazwa z xPartner, nie z okna
         if not o or o["id"] in widziane:
             continue
@@ -1497,7 +1499,8 @@ def felgi_licz(cfg, body):
         # krótka nazwa do PDF: „WINDFORCE TERRA MASTER A/S” + „225/45 R18 95W XL” zamiast pełnej nazwy z xPartner
         o["krotka"] = bez_demo(" ".join(t for t in (o.get("producent"), o.get("model")) if t)) or bez_demo(o["nazwa"])
         ind = o.get("indeks") or ""
-        o["opis"] = " ".join(t for t in (o.get("rozmiar"), ind, "XL" if re.search(r"\bXL\b", o["nazwa"]) and "XL" not in ind else "") if t)
+        o["opis"] = " ".join(t for t in (o.get("rozmiar"), ind, "XL" if re.search(r"\bXL\b", o["nazwa"]) and "XL" not in ind else "") if t) \
+            if o.get("producent") or o.get("model") else ""   # bez danych xPartner nazwa ma już rozmiar
         edycja.append({"id": o["id"], "k": "opona", "nazwa": "Opona " + ("%d · " % o["nr"] if len(lista_op) > 1 else "") + str(o.get("nazwa") or ""),
                        "zakup": round(float(o["netto"]) * (1 + vat / 100), 2), "auto": auto, "cena": o["cena_brutto"], "recznie": str(o.get("id")) in over})
         ops.append(o)
@@ -1753,7 +1756,9 @@ def felgi_route(cfg, route, body):
     if not all((dane.get(k) or "").strip() for k in ("nazwa", "adres", "tel")):
         raise ApiError("Brak danych oddziału (nazwa, adres, telefon) – administrator uzupełnia je w Panelu: Ustawienia → Oddziały.")
     if len(w["opony"]) > 1:   # kilka opon = zawsze macierz felgi × opony (także przy jednej felgi)
-        zle = [p["blad"] for p in w["props"] if p["blad"]]
+        if not w["il_op"]:
+            raise ApiError("Ilość opon jest 0 – wpisz ilość opon albo zostaw jedną oponę.")
+        zle = [p["blad"] or p["ostrz"] for p in w["props"] if p["blad"] or p["ostrz"]]   # w macierzy każda opona musi pasować do każdej felgi
         if zle:
             raise ApiError(zle[0])
         return 200, {"html": teksty_pdf(felgi_macierz_html(cfg, body, w, dane), dane, True), "oddzial": o}
@@ -1842,9 +1847,10 @@ def _grupy(poz):
     if usl:
         przed = round(sum(float(x.get("przed") or x["c"]) * x["q"] for x in usl), 2)
         w = round(sum(x["w"] for x in usl), 2)
-        procs = {x.get("rab_proc") for x in usl if float(x.get("przed") or x["c"]) > x["c"]}
+        procs = {x.get("rab_proc") if float(x.get("przed") or x["c"]) > x["c"] else None for x in usl}
+        wspolny = procs.pop() if len(procs) == 1 else None   # rabat tylko na część usług – procent liczony z kwot (recenzja 1.2.35)
         rows.append({"nazwa": "Usługi", "opis": ", ".join(k["t"] for k in _kafelki(usl)), "ilosc": "", "cena": pl(przed), "cena_po": pl(w),
-                     "rab": _proc_txt(przed, w, procs.pop() if len(procs) == 1 else None), "wartosc": pl(w), "w": w, "k": "uslugi"})
+                     "rab": _proc_txt(przed, w, wspolny), "wartosc": pl(w), "w": w, "k": "uslugi"})
     return rows
 
 
@@ -1860,6 +1866,7 @@ def felgi_macierz_html(cfg, body, w, oddzial):
     p0 = w["props"][0]
     wsp = _kafelki(p0["pozycje"])
     usl = round(sum(x["w"] for x in p0["pozycje"] if x["k"] not in ("felga", "opona")), 2)
+    usl_przed = round(sum(float(x.get("przed") or x["c"]) * x["q"] for x in p0["pozycje"] if x["k"] not in ("felga", "opona")), 2)
     felgi = []
     for i, p in enumerate(w["props"]):
         f = p["felga"]
@@ -1884,12 +1891,15 @@ def felgi_macierz_html(cfg, body, w, oddzial):
     a, b = w["props"][0], w["opony"][0]
     przyklad = "%s1: %d × %s + %d × %s%s = %s" % (litery[0], w["il"], pl(a["felga"]["cena"]), w["il_op"], pl(b["cena_brutto"]),
                                                   (" + " + pl(usl)) if usl else "", pl(a["warianty"][0]["razem"]))
+    przyklad = re.sub(r"(?<=\d) (?=\d)|(?<=\d) (?=zł)", "\u00a0", przyklad)   # kwota nie łamie się w środku („4 / 074 zł”)
     ile = len(felgi) * len(wiersze)
     ctx = dict(_ctx_oddzial(cfg, body, oddzial), felgi=felgi, wiersze=wiersze, wsp=wsp, ma_wsp=bool(wsp), usl=pl(usl) if usl else "",
+               usl_przed=pl(usl_przed) if usl_przed > usl + 0.005 else "", il_txt="%d %s" % (w["il"], "koło" if w["il"] == 1 else "koła" if 2 <= w["il"] % 10 <= 4 and not 12 <= w["il"] % 100 <= 14 else "kół"),
+               vat_txt=("%g" % vat).replace(".", ","),
                usl_e="Razem usługi" if not any(x["k"] == "czujnik" for x in p0["pozycje"]) else "Razem usługi i czujniki",
                ile=ile, kol=len(felgi), przyklad=przyklad, il=w["il"],
                ile_txt="%d %s × %d opony = %d %s" % (len(felgi), "felga" if len(felgi) == 1 else "felgi", len(wiersze), ile, "komplety" if ile < 5 else "kompletów"),
-               vat_proc=("%g" % vat).replace(".", ","), rabat=any(x.get("przed") for x in felgi + wiersze))
+               vat_proc=("%g" % vat).replace(".", ","))
     with open(PDF_FELGI_MAC, encoding="utf-8") as fh:
         return wypelnij(fh.read(), ctx)
 
@@ -1923,14 +1933,6 @@ def _proc_txt(przed, po, proc=None):
     if przed <= po:
         return ""
     return ("%g" % (proc if proc else round((1 - po / przed) * 100, 1))).replace(".", ",") + "%"
-
-
-def _poz_pdf_felgi(x):
-    """Pozycja kalkulacji w PDF felg: bez opisu technicznego i bez indeksów xPartner (decyzja właściciela 2026-11-27)."""
-    przed = float(x.get("przed") or x["c"])
-    nazwa = bez_demo(x["nazwa"]) if x.get("k") == "opona" else x["nazwa"]
-    return {"nazwa": nazwa, "ilosc": "%d %s" % (x["q"], "kpl." if x["nazwa"].startswith("Przechowalnia") else "szt."),
-            "cena": pl(przed), "cena_po": pl(x["c"]), "rab": _proc_txt(przed, x["c"], x.get("rab_proc")), "wartosc": pl(x["w"])}
 
 
 def felgi_pdf_html(cfg, body, f, poz, razem, oddzial, vat, fotos=None):
