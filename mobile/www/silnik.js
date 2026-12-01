@@ -101,6 +101,8 @@
   }
 
   S.api_call = async function (cfg, params) {
+    // jak xp.py: przez pośrednika na serwerze (funkcja „xpartner”) – hasło B2B nie trafia do telefonu
+    if (S.KONTO.xp) return parse_products(await S.KONTO.xp("productsList", params));
     if (!cfg.login || !cfg.password)
       throw new ApiError("Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora o wpisanie go (Panel → UŻYTKOWNICY → konto → xPartner).");
     const q = new URLSearchParams({ a: "b2b_xmlApi", login: cfg.login, pass: cfg.password, m: "productsList" });
