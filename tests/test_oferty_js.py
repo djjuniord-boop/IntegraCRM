@@ -496,6 +496,17 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             assert not pg.is_visible("#fo_opB")   # najwyżej 3 opony
             pg.evaluate("fUsunOpone(0)")
             assert pg.evaluate("FOPS.map(o=>o.id).join()") == "12,13"
+            # 2026-12-01: kilka opon naraz – kratki w trybie wyboru opon do felg (łącznie do 3)
+            pg.evaluate("FOPS=[];RES={potrzeba:{'205/55 R16':4},wyniki:{'205/55 R16':{wszystkie:[1,2,3,4].map(i=>({id:i,nazwa:'OP'+i,model:'M'+i,producent:'P',netto:100,cena_brutto:150,brutto_zak:120,ilosc:20,ok_stan:true,homol:[]}))}}};fWybierzOpony()")
+            assert pg.evaluate("document.querySelectorAll('#res input[onchange^=fTogOp]').length") == 4
+            pg.evaluate("[1,2,3].forEach(i=>{const c=document.createElement('input');c.type='checkbox';c.checked=true;fTogOp(c,i)})")
+            c4 = pg.evaluate("(()=>{const c=document.createElement('input');c.type='checkbox';c.checked=true;fTogOp(c,4);return c.checked})()")
+            assert not c4 and pg.inner_text("#kbDod") == "➕ Dodaj zaznaczone do felg (3)"
+            pg.evaluate("fDodajZaznaczone()")
+            assert pg.evaluate("FOPS.map(o=>o.id).join()") == "1,2,3" and pg.evaluate("KOMPLET") == "" and pg.evaluate("FSELO.size") == 0
+            pg.evaluate("FOPS=[{id:1,nazwa:'OP1'}];fWybierzOpony();(()=>{const c=document.createElement('input');c.type='checkbox';c.checked=true;fTogOp(c,2)})();fDodajOpone(3)")
+            assert pg.evaluate("FOPS.map(o=>o.id).join()") == "1,3,2"
+            pg.evaluate("FOPS=[];RES=null;fWybrane()")
             pg.evaluate("openCfg()")
             pg.wait_for_timeout(500)
             t = pg.inner_text("#fotoBox")

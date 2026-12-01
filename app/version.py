@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.36"
+VERSION = "1.2.37"
 RELEASED = "2026-11-27"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,11 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.37",
+        "date": "2026-12-01",
+        "changes": ["Felgi: przy wyborze opon do felg można zaznaczyć kratkami do 3 opon i dodać je naraz („➕ Dodaj zaznaczone do felg”) – bez wracania po każdą oponę osobno"],
+    },
     {
         "version": "1.2.36",
         "date": "2026-12-01",
