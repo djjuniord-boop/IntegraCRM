@@ -483,7 +483,44 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         assert st == 200 and "OEM AUDI" in r["html"] and "1 500,00" in r["html"] and "Felga FELGA" not in r["html"]
         st, r = S.handle("/api/felgi_pdf", dict(body, felgi=[5, 6], porownanie=1))
         assert st == 200 and "PROPOZYCJA 1" in r["html"] and "PROPOZYCJA 2" in r["html"] and "GMP ATOM" in r["html"] and "Koła kompletne" in r["html"]
-        assert "W każdej propozycji" in r["html"] and "WINDFORCE" in r["html"]
+        assert "W cenie każdej propozycji" in r["html"] and "WINDFORCE" in r["html"] and "Indeks xPartner:" not in r["html"]
+        assert "<span>Usługi" in r["html"] and "Obsługa czujników" in r["html"]   # 2026-12-01: usługi razem w środku, szczegóły w kafelkach
+        # 2026-12-01: kilka opon = macierz felgi × opony, w kratce cena całego kompletu
+        S.get_product = lambda cfg, pid: {9: {"id": 9, "nazwa": "WINDFORCE 225/40 R18 92W", "netto": 150.0, "kod": "W1"},
+                                          10: {"id": 10, "nazwa": "MICHELIN 225/40 R18 92Y DEMO", "netto": 400.0, "kod": "M1",
+                                               "attrs": {"Sezon": "LETNIA", "Opory toczenia": "B", "Przyczepność na mokrej nawierzchni": "A", "Poziom hałasu": "70 dB"}},
+                                          11: {"id": 11, "nazwa": "DUNLOP 205/55 R16 91V", "netto": 200.0}}.get(pid)
+        S.CZESCI_XP.clear()
+        bm = dict(body, felgi=[5, 6], opona=None, opony=[{"id": 9}, {"id": 10}, {"id": 9}])
+        st, r = S.handle("/api/felgi_oferta", bm)
+        assert st == 200 and [o["nr"] for o in r["opony"]] == [1, 2]   # powtórzona opona pominięta
+        w1 = r["propozycje"][0]["warianty"]
+        assert [x["op"] for x in w1] == [1, 2] and w1[0]["razem"] == r["propozycje"][0]["razem"]
+        roznica = (S.sell_price(S.load_cfg(), 400.0) - S.sell_price(S.load_cfg(), 150.0)) * 4
+        assert abs(w1[1]["razem"] - w1[0]["razem"] - roznica) < 0.01   # ta sama felga, droższa opona
+        assert len([e for e in r["edycja"] if e["k"] == "opona"]) == 2
+        st, r = S.handle("/api/felgi_pdf", bm)
+        h = r["html"]
+        assert st == 200 and "FELGA A" in h and "FELGA B" in h and "OPONA 2" in h and ">A1<" in h and ">B2<" in h and "NAJTANIEJ" in h
+        assert "DEMO" not in h and "2 felgi × 2 opony = 4 komplety" in h and "opory B" in h and "W cenie każdego kompletu" in h
+        rec, _ = zapisane["20261126_101010"]
+        assert [o["id"] for o in rec["opony"]] == [9, 10] and rec["warianty"][0]["modele"][1:] == ["WINDFORCE 225/40 R18 92W", "MICHELIN 225/40 R18 92Y DEMO"]
+        st, r = S.handle("/api/felgi_pdf", dict(bm, opony=[{"id": 9}, {"id": 11}]))
+        assert st != 200 and "opony 2 są R16" in r["error"]   # każda opona musi pasować do każdej felgi
+        # recenzja 1.2.35: rabat tylko na montaż – wiersz „Usługi” z prawdziwym procentem, nie 50% całej grupy
+        h = S.handle("/api/felgi_pdf", dict(body, felgi=[5], nr=0, rabat={"m": "50"}))[1]["html"]
+        g = h[h.index("<b>Usługi</b>"):]
+        g = g[:g.index("</tr>")]
+        assert "50%" not in g and "%" in g
+        st, r = S.handle("/api/felgi_pdf", dict(bm, il_op=0))
+        assert st != 200 and "Ilość opon jest 0" in r["error"]
+        dane = dict(ODDZ["Latex Wrocław"], warunki="Nasze warunki do {data}")
+        S.KONTO["oddzialy_dane"] = {"Latex Wrocław": dane}
+        h = S.handle("/api/felgi_pdf", bm)[1]["html"]
+        assert "Nasze warunki do" in h and "Wybierz kratkę" in h   # własne warunki oddziału także w macierzy
+        S.KONTO["oddzialy_dane"] = ODDZ
+        S.get_product = lambda cfg, pid: {9: {"id": 9, "nazwa": "WINDFORCE 225/40 R18 92W", "netto": 150.0, "kod": "W1"}}.get(pid)
+        S.CZESCI_XP.clear()
         st, r = S.handle("/api/felgi_pdf", dict(body, felgi=[5], porownanie=1))
         assert st != 200   # porównanie potrzebuje 2 felg
         # opona z okna z podrobioną nazwą / ceną – liczy się tylko indeks, reszta z xPartner (XSS w Historii, ceny)
@@ -878,6 +915,11 @@ def test_ustawienia_w_zakladkach_ceny_bez_zmian_i_nowe_opcje():
         S.get_product = lambda cfg, pid: {"id": 9, "nazwa": "OPONA 225/40 R18 92W", "netto": 150.0}
         st, r = S.handle("/api/felgi_pdf", {"felgi": [1], "ilosc": 4, "opona": op})
         assert st == 200   # „tylko ostrzeżenie” – PDF powstaje
+        S.get_product = lambda cfg, pid: {"id": pid, "nazwa": "OPONA %d 225/40 R18 92W" % pid, "netto": 150.0}
+        S.CZESCI_XP.clear()
+        st, r = S.handle("/api/felgi_pdf", {"felgi": [1], "ilosc": 4, "opony": [op, {"id": 8}]})
+        assert st != 200 and 'Felga 1 ma 17"' in r["error"]   # macierz: niepasująca opona blokuje także w trybie „tylko ostrzeżenie”
+        S.get_product = lambda cfg, pid: {"id": 9, "nazwa": "OPONA 225/40 R18 92W", "netto": 150.0}
         # 2026-11-27: PDF bez opisu technicznego i indeksów xPartner w kalkulacji, opona bez „DEMO”, rabaty widoczne
         S.get_product = lambda cfg, pid: {"id": 9, "nazwa": "OPONA 225/40 R18 92W DEMO DOT2026", "netto": 150.0, "kod": "579769"}
         S.CZESCI_XP.clear()

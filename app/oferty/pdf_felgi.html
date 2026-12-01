@@ -35,14 +35,17 @@ h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;
 .cta span{color:#666;font-size:9pt}.cta b{font-size:12pt}.cta .tel{font-size:20pt;font-weight:800;white-space:nowrap;color:#E30613}
 .foot{margin-top:auto;border-top:1px solid #ddd;padding-top:5px;display:flex;justify-content:space-between;font-size:8pt;color:#888}.cta{margin-bottom:8px}
 /* długa kalkulacja (dużo pozycji, rabaty, auto) – mniejsze zdjęcie i ciaśniej, żeby dół oferty nie nachodził na stopkę (2026-11-27) */
-.dlugi .fbig{height:58mm}.dlugi .top .k1{width:66mm}.dlugi .par div{padding:2px 0}.dlugi .par span{font-size:7pt}.dlugi .par b{font-size:9pt}.dlugi .meta .au{flex:2.2}.dlugi .fmini img{width:15mm;height:15mm}.dlugi h1{font-size:15pt;margin:3px 0 7px}.dlugi .meta{margin:7px 0}.dlugi h2{margin:9px 0 4px}.dlugi .kal{font-size:9pt}.dlugi .kal td{padding:4px 6px}.dlugi .kal th{padding:4px 6px}.dlugi .kal tr.sum td{padding:6px}.dlugi .war{margin-top:6px}.dlugi .cta{margin-top:8px;padding:9px 16px}.dlugi .cta .tel{font-size:17pt}
+.dlugi .fbig{height:58mm}.dlugi .top .k1{width:66mm}.dlugi .par div{padding:2px 0}.dlugi .par span{font-size:7pt}.dlugi .par b{font-size:9pt}.dlugi .meta .au{flex:2.2}.dlugi .fmini img{width:15mm;height:15mm}.dlugi h1{font-size:15pt;margin:3px 0 7px}.dlugi .meta{margin:7px 0}.dlugi h2{margin:9px 0 4px}.dlugi .kal{font-size:9pt}.dlugi .kal td{padding:4px 6px}.dlugi .wsp{margin:6px 0 0}.dlugi .wsp .wk{padding:4px 7px;font-size:8pt}.dlugi .kal th{padding:4px 6px}.dlugi .kal tr.sum td{padding:6px}.dlugi .war{margin-top:6px}.dlugi .cta{margin-top:8px;padding:9px 16px}.dlugi .cta .tel{font-size:17pt}
 .top{gap:5mm}.top .k1{width:88mm}.top .k2{flex:1}.top .k3{width:52mm}
 .fbig{width:100%;height:88mm;object-fit:contain;background:#f6f6f6;border-radius:8px;display:block}
 .fmini{display:flex;gap:2mm;margin-top:2mm}.fmini img{width:20mm;height:20mm;object-fit:contain;background:#f6f6f6;border-radius:5px;border:1px solid #e6e6e6}
 .fbrak{height:60mm;border-radius:8px;background:#f6f6f6;display:flex;align-items:center;justify-content:center;color:#999;font-size:9pt}
+.wsp{display:flex;gap:2mm;align-items:stretch;margin:9px 0 2px}.wsp .wt{font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:#E30613;text-transform:uppercase;display:flex;align-items:center;width:22mm;line-height:1.2;flex:none}
+.wsp .wk{flex:1;background:#f4f4f5;border-radius:7px;padding:5px 8px;font-size:8.5pt;line-height:1.25;min-width:0}.wsp .wk small{display:block;color:#777;font-size:7pt}.wsp .wk b{color:#141414}
 .kal td small{display:block;color:#888;font-size:7.5pt}
 .kal .rb{color:#E30613;font-weight:700}.kal tr.osz td{border:none;padding:3px 6px;color:#E30613;font-size:9pt}
 .pr .przed{font-size:9.5pt;color:#777}.pr .przed s{color:#999}.pr .przed span{color:#E30613;font-weight:700;margin-left:4px}
+.wsp .wk b,.wsp .wk s{white-space:nowrap}
 </style></head><body><div class="page{{#dlugi}} dlugi{{/dlugi}}">
 <div class="band"><div class="lg"><img src="{{{logo}}}" alt="Latex"></div>
 <div class="firma"><b>{{o_nazwa}}</b><br>{{o_adres}}<br>tel. {{o_tel}}<br>{{o_www}}{{#o_www}}{{#o_email}} · {{/o_email}}{{/o_www}}{{o_email}}</div></div>
@@ -53,14 +56,15 @@ h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;
 <div class="k2"><div class="par"><div><span>Producent</span><b>{{producent}}</b></div>{{#model}}<div><span>Model / wzór</span><b>{{model}}</b></div>{{/model}}<div><span>Rozmiar</span><b>{{rozmiar}}</b></div>{{#pcd}}<div><span>Rozstaw śrub</span><b>{{pcd}}</b></div>{{/pcd}}{{#et}}<div><span>Odsadzenie ET</span><b>{{et}}</b></div>{{/et}}{{#otwor}}<div><span>Otwór centralny</span><b>{{otwor}} mm</b></div>{{/otwor}}<div><span>Indeks xPartner</span><b>{{xp_id}}</b></div>{{#kod}}<div><span>Kod producenta</span><b>{{kod}}</b></div>{{/kod}}</div></div>
 <div class="k3"><div class="pr"><small>Cena za 1 szt. brutto</small>{{#cena_szt_przed}}<div class="przed"><s>{{cena_szt_przed}}</s> <span>{{rabat_szt}} rabatu</span></div>{{/cena_szt_przed}}<div class="b">{{cena_szt}}</div><div class="n">netto {{cena_szt_netto}}</div><div class="t"><small>{{^komplet}}Razem{{/komplet}}{{#komplet}}Komplet{{/komplet}}{{#rabaty}} – po rabacie{{/rabaty}}</small><div class="b">{{brutto}}</div><div class="n" style="margin:2px 0 0">netto {{netto}}</div></div></div></div>
 </div>
+{{#ma_wsp}}<div class="wsp"><div class="wt">W cenie kompletu</div>{{#wsp}}<div class="wk"><small>{{e}}</small><b>{{t}}</b> · {{il}}</div>{{/wsp}}</div>{{/ma_wsp}}
 <h2>Kalkulacja</h2>
 {{#rabaty}}<table class="kal"><tr><th>Pozycja</th><th class="c">Ilość</th><th class="r">Cena brutto<br>za szt.</th><th class="c">Rabat</th><th class="r">Cena po rabacie<br>za szt.</th><th class="r">Wartość brutto</th></tr>
-{{#pozycje}}<tr class="p"><td>{{nazwa}}</td><td class="c">{{ilosc}}</td><td class="r">{{cena}}</td><td class="c">{{#rab}}<b class="rb">{{rab}}</b>{{/rab}}{{^rab}}<span style="color:#aaa">–</span>{{/rab}}</td><td class="r"><b>{{cena_po}}</b></td><td class="r">{{wartosc}}</td></tr>{{/pozycje}}
+{{#pozycje}}<tr class="p"><td><b>{{nazwa}}</b>{{#opis}}<small>{{opis}}</small>{{/opis}}</td><td class="c">{{ilosc}}</td><td class="r">{{cena}}</td><td class="c">{{#rab}}<b class="rb">{{rab}}</b>{{/rab}}{{^rab}}<span style="color:#aaa">–</span>{{/rab}}</td><td class="r"><b>{{cena_po}}</b></td><td class="r">{{wartosc}}</td></tr>{{/pozycje}}
 <tr class="s"><td colspan="5">Razem netto</td><td class="r">{{netto}}</td></tr><tr class="s"><td colspan="5">VAT {{vat_proc}}%</td><td class="r">{{vat}}</td></tr>
 <tr class="sum"><td colspan="5">DO ZAPŁATY BRUTTO</td><td class="r">{{brutto}}</td></tr>
 <tr class="osz"><td colspan="5">W tym oszczędzasz dzięki rabatowi</td><td class="r">{{oszczednosc}}</td></tr></table>{{/rabaty}}
 {{^rabaty}}<table class="kal"><tr><th>Pozycja</th><th class="c">Ilość</th><th class="r">Cena brutto</th><th class="r">Wartość brutto</th></tr>
-{{#pozycje}}<tr class="p"><td>{{nazwa}}</td><td class="c">{{ilosc}}</td><td class="r">{{cena_po}}</td><td class="r">{{wartosc}}</td></tr>{{/pozycje}}
+{{#pozycje}}<tr class="p"><td><b>{{nazwa}}</b>{{#opis}}<small>{{opis}}</small>{{/opis}}</td><td class="c">{{ilosc}}</td><td class="r">{{cena_po}}</td><td class="r">{{wartosc}}</td></tr>{{/pozycje}}
 <tr class="s"><td colspan="3">Razem netto</td><td class="r">{{netto}}</td></tr><tr class="s"><td colspan="3">VAT {{vat_proc}}%</td><td class="r">{{vat}}</td></tr>
 <tr class="sum"><td colspan="3">DO ZAPŁATY BRUTTO</td><td class="r">{{brutto}}</td></tr></table>{{/rabaty}}
 <div class="war">Oferta ważna do {{wazna}} lub do wyczerpania zapasów. Ceny zawierają VAT {{vat_proc}}%. Termin montażu do uzgodnienia telefonicznie.</div>

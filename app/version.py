@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.34"
+VERSION = "1.2.35"
 RELEASED = "2026-11-27"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,13 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.35",
+        "date": "2026-12-01",
+        "changes": ["Felgi: do oferty można dodać do 3 opon – PDF „Wybierz felgę i oponę”: felgi w kolumnach, opony w wierszach, w każdej kratce cena całego kompletu (klient podaje numer kratki, np. B2)",
+                    "PDF ofert na felgi: na górze czytelne kafelki „W cenie kompletu” (opony, czujniki, montaż, przechowalnia) zamiast długiego zdania",
+                    "PDF ofert na felgi: w środku tylko Felgi / Opony / Usługi z ceną kompletu; opona opisana krótko (producent, model, rozmiar)"],
+    },
     {
         "version": "1.2.34",
         "date": "2026-11-28",

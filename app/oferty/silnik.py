@@ -1439,8 +1439,19 @@ def _czesc_xp(cfg, x, co):
     if not p or float(p.get("netto") or 0) <= 0:
         raise ApiError("%s o indeksie %d nie ma już w xPartner (albo nie ma ceny) – zmień %s." % ("Opony" if co == "opony" else "Czujnika", pid, "opony" if co == "opony" else "czujnik"))
     roz = find_sizes(p.get("nazwa") or "")
-    return {"id": pid, "nazwa": str(p.get("nazwa") or "")[:200], "kod": str(p.get("kod") or "")[:60], "netto": float(p["netto"]),
-            "rozmiar": roz[0] if roz else ""}
+    out = {"id": pid, "nazwa": str(p.get("nazwa") or "")[:200], "kod": str(p.get("kod") or "")[:60], "netto": float(p["netto"]),
+           "rozmiar": roz[0] if roz else ""}
+    if co == "opony" and isinstance(p.get("attrs"), dict):   # do PDF macierzy felgi × opony: sezon i etykieta UE
+        try:
+            e = enrich(cfg, dict(p, netto=float(p["netto"])))
+            out.update(sezon=e["sezon"], producent=e["producent"], model=e["model"], indeks=e["indeks"], opory=e["opory"],
+                       mokra=e["mokra"], halas=e["halas"])
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pass
+    return out
+
+
+OPONY_MAX = 3   # opon do porównania w ofercie felg (macierz felgi × opony)
 
 
 def felgi_licz(cfg, body):
@@ -1473,14 +1484,27 @@ def felgi_licz(cfg, body):
             pass
     il = max(1, min(40, int(body.get("ilosc") or 4)))
     edycja = []
-    op = _czesc_xp(cfg, body.get("opona"), "opony")   # cena i nazwa z xPartner, nie z okna
-    if op:
-        auto = cena_po_rabacie(sell_price(cfg, float(op["netto"])), ro)
-        op = dict(op, cena_brutto=over.get(str(op.get("id")), auto))
-        edycja.append({"id": op["id"], "k": "opona", "nazwa": "Opona " + str(op.get("nazwa") or ""), "zakup": round(float(op["netto"]) * (1 + vat / 100), 2),
-                       "auto": auto, "cena": op["cena_brutto"], "recznie": str(op.get("id")) in over})
-    else:
-        op = None
+    # opony: jedna (komplet) albo do 3 do porównania – PDF „macierz” felgi × opony (decyzja właściciela 2026-12-01)
+    lista_op = body.get("opony") if isinstance(body.get("opony"), list) else [body.get("opona")]
+    ops, widziane = [], set()
+    for x in lista_op[:OPONY_MAX * 3]:
+        if len(ops) >= OPONY_MAX:
+            break
+        o = _czesc_xp(cfg, x, "opony")   # cena i nazwa z xPartner, nie z okna
+        if not o or o["id"] in widziane:
+            continue
+        widziane.add(o["id"])
+        auto = cena_po_rabacie(sell_price(cfg, float(o["netto"])), ro)
+        o = dict(o, cena_brutto=over.get(str(o.get("id")), auto), przed=sell_price(cfg, float(o["netto"])), nr=len(ops) + 1)
+        # krótka nazwa do PDF: „WINDFORCE TERRA MASTER A/S” + „225/45 R18 95W XL” zamiast pełnej nazwy z xPartner
+        o["krotka"] = bez_demo(" ".join(t for t in (o.get("producent"), o.get("model")) if t)) or bez_demo(o["nazwa"])
+        ind = o.get("indeks") or ""
+        o["opis"] = " ".join(t for t in (o.get("rozmiar"), ind, "XL" if re.search(r"\bXL\b", o["nazwa"]) and "XL" not in ind else "") if t) \
+            if o.get("producent") or o.get("model") else ""   # bez danych xPartner nazwa ma już rozmiar
+        edycja.append({"id": o["id"], "k": "opona", "nazwa": "Opona " + ("%d · " % o["nr"] if len(lista_op) > 1 else "") + str(o.get("nazwa") or ""),
+                       "zakup": round(float(o["netto"]) * (1 + vat / 100), 2), "auto": auto, "cena": o["cena_brutto"], "recznie": str(o.get("id")) in over})
+        ops.append(o)
+    op = ops[0] if ops else None
     cz = _czesc_xp(cfg, body.get("czujnik"), "czujnika")
     c_cz = 0.0
     if cz:
@@ -1496,7 +1520,7 @@ def felgi_licz(cfg, body):
     montaz, depozyt = bool(body.get("montaz")), body.get("depozyt") or ""
     cennik = cfg["wymiana_suv"] if typ == "suv" else cfg["wymiana_dost"] if typ == "dostawczy" else cfg["wymiana_kolo"]
     fotos = body.get("fotos") if isinstance(body.get("fotos"), dict) else {}
-    sr_op = FG.sred_opony(op) if op else ""
+    sr_ops = [(o, FG.sred_opony(o)) for o in ops]
     props, wymiany, ef = [], {}, []
     for i, f in enumerate(felgi):
         auto = cena_po_rabacie(f["cena"], rf)
@@ -1514,6 +1538,9 @@ def felgi_licz(cfg, body):
             wymiany[kw] = {"klucz": kw, "opis": "Montaż / wymiana R%s (%s)" % (sr, TYPY.get(typ, typ)), "cennik": c0,
                            "auto": cena_po_rabacie(c0, rw), "cena": c_w, "recznie": kw in over_w}
         poz, razem = FG.oferta(cfg, fe, il, op, il_op, cz, il_tp, montaz, typ, depozyt, c_cz, c_w)
+        for x in poz:
+            if x["k"] == "opona" and op:
+                x.update(krotka=op["krotka"], opis_op=op["opis"])
         przed = {"felga": f["cena"], "opona": sell_price(cfg, float(op["netto"])) if op else 0,
                  "czujnik": cena_czujnika(cfg, float(cz["netto"])) if cz else 0, "montaz": c0}
         proc = {"felga": None if str(f["id"]) in over else rf, "opona": None if op and str(op.get("id")) in over else ro,
@@ -1523,14 +1550,19 @@ def felgi_licz(cfg, body):
             if x["przed"] > x["c"] and proc.get(x["k"]):
                 x["rab_proc"] = float(proc[x["k"]])   # rabat wpisany w ofercie (bez skutków zaokrąglenia ceny)
         blad = ostrz = ""
-        if op and sr_op and sr and sr != sr_op:
-            t = 'Felga %d ma %s", opony są R%s – nie pasują. Usuń tę felgę albo zmień opony.' % (i + 1, sr, sr_op)
-            if cfg["felgi_srednica"] == "ostrzez":
-                ostrz = t
-            else:
-                blad = t
-        props.append({"nr": i + 1, "felga": fe, "fotos": zd, "pozycje": poz, "razem": razem, "blad": blad, "ostrz": ostrz})
-    return {"props": props, "edycja": ef + edycja, "wymiany": list(wymiany.values()), "opona": op, "czujnik": cz, "il": il,
+        for o, sr_op in sr_ops:
+            if sr_op and sr and sr != sr_op:
+                t = 'Felga %d ma %s", opony%s są R%s – nie pasują. Usuń tę felgę albo zmień opony.' % (i + 1, sr, (" %d" % o["nr"]) if len(ops) > 1 else "", sr_op)
+                if cfg["felgi_srednica"] == "ostrzez":
+                    ostrz = ostrz or t
+                else:
+                    blad = blad or t
+        warianty = []   # ta felga z każdą oponą (macierz) – cena całego kompletu
+        for o in ops:
+            pz, rz = FG.oferta(cfg, fe, il, o, il_op, cz, il_tp, montaz, typ, depozyt, c_cz, c_w) if o is not op else (poz, razem)
+            warianty.append({"op": o["nr"], "razem": rz, "pozycje": pz})
+        props.append({"nr": i + 1, "felga": fe, "fotos": zd, "pozycje": poz, "razem": razem, "blad": blad, "ostrz": ostrz, "warianty": warianty})
+    return {"props": props, "edycja": ef + edycja, "wymiany": list(wymiany.values()), "opona": op, "opony": ops, "czujnik": cz, "il": il,
             "il_op": il_op, "il_tp": il_tp, "montaz": montaz, "typ": typ, "depozyt": depozyt, "vat": vat, "marza": m,
             "rabat": {"f": rf, "o": ro, "m": rw}}
 
@@ -1541,12 +1573,12 @@ def felgi_zapisz_hist(body, w):
         return
     oid = safe_oid(body.get("oid"))
     op = w["opona"]
-    warianty = [{"wariant": "Felgi – propozycja %d" % p["nr"], "modele": [p["felga"]["nazwa"]] + ([op["nazwa"]] if op else []),
+    warianty = [{"wariant": "Felgi – propozycja %d" % p["nr"], "modele": [p["felga"]["nazwa"]] + [o["nazwa"] for o in w["opony"]],
                  "razem": p["razem"]} for p in w["props"]]
     czysc = lambda x: {k: x[k] for k in ("id", "nazwa", "kod", "netto", "rozmiar")} if x else None   # tylko dane z xPartner
     num = lambda d: {str(k): v for k, v in (d or {}).items() if isinstance(v, (int, float))} if isinstance(d, dict) else {}
     rab = body.get("rabat") if isinstance(body.get("rabat"), dict) else {}
-    rec = dict(felgi=[p["felga"]["id"] for p in w["props"]], ilosc=w["il"], opona=czysc(op), il_op=w["il_op"], czujnik=czysc(w["czujnik"]),
+    rec = dict(felgi=[p["felga"]["id"] for p in w["props"]], ilosc=w["il"], opona=czysc(op), opony=[czysc(o) for o in w["opony"]], il_op=w["il_op"], czujnik=czysc(w["czujnik"]),
                il_tp=w["il_tp"], montaz=w["montaz"], typ=w["typ"], depozyt=w["depozyt"] if w["depozyt"] in ("opony", "kola") else "",
                ceny=num(body.get("ceny")), ceny_wym=num(body.get("ceny_wym")), auto_pdf=bool(body.get("auto_pdf")),
                auto=body.get("auto") if isinstance(body.get("auto"), dict) and len(json.dumps(body.get("auto"))) < 20000 else None,
@@ -1716,11 +1748,20 @@ def felgi_route(cfg, route, body):
         except Exception as e:
             uwagi.append("Nie zapisano oferty w historii: %s" % e)
     if route == "/api/felgi_oferta":
-        return 200, {"propozycje": [{k: p[k] for k in ("nr", "pozycje", "razem", "blad", "ostrz")} for p in w["props"]],
+        return 200, {"propozycje": [dict({k: p[k] for k in ("nr", "pozycje", "razem", "blad", "ostrz")},
+                                         warianty=[{"op": x["op"], "razem": x["razem"]} for x in p["warianty"]]) for p in w["props"]],
+                     "opony": [{"nr": o["nr"], "id": o["id"], "nazwa": o["nazwa"], "cena": o["cena_brutto"]} for o in w["opony"]],
                      "edycja": w["edycja"], "wymiany": w["wymiany"], "uwagi": uwagi}
     o, dane = oddzial_oferty(body)
     if not all((dane.get(k) or "").strip() for k in ("nazwa", "adres", "tel")):
         raise ApiError("Brak danych oddziału (nazwa, adres, telefon) – administrator uzupełnia je w Panelu: Ustawienia → Oddziały.")
+    if len(w["opony"]) > 1:   # kilka opon = zawsze macierz felgi × opony (także przy jednej felgi)
+        if not w["il_op"]:
+            raise ApiError("Ilość opon jest 0 – wpisz ilość opon albo zostaw jedną oponę.")
+        zle = [p["blad"] or p["ostrz"] for p in w["props"] if p["blad"] or p["ostrz"]]   # w macierzy każda opona musi pasować do każdej felgi
+        if zle:
+            raise ApiError(zle[0])
+        return 200, {"html": teksty_pdf(felgi_macierz_html(cfg, body, w, dane), dane, True), "oddzial": o}
     if body.get("porownanie"):
         if len(w["props"]) < 2:
             raise ApiError("Porównanie potrzebuje co najmniej 2 felg.")
@@ -1766,26 +1807,118 @@ def auto_pdf(body):
     return str(a.get("nazwa") or "").strip()[:160] if body.get("auto_pdf") else ""
 
 
+USLUGI_K = ("tpms", "montaz", "przech")   # usługi – na PDF felg razem w jednym wierszu, szczegóły w kafelkach na górze
+
+
+def _kafelki(poz, bez_opony=True):
+    """Wspólne elementy kompletu jako kafelki na górze PDF felg („W cenie kompletu”, 2026-12-01)."""
+    out = []
+    for x in poz:
+        if x["k"] == "felga" or (bez_opony and x["k"] == "opona"):
+            continue
+        sz = "%d %s" % (x["q"], "kpl." if x["k"] == "przech" else "szt.")
+        if x["k"] == "opona":
+            out.append({"e": "Opony" + ((" · " + x["opis_op"]) if x.get("opis_op") else ""), "t": x.get("krotka") or bez_demo(re.sub(r"^Opona\s+", "", x["nazwa"])), "il": sz})
+        elif x["k"] == "czujnik":
+            out.append({"e": "Czujniki TPMS", "t": re.sub(r"^Czujnik ciśnienia TPMS\s+", "", x["nazwa"]), "il": sz})
+        elif x["k"] == "tpms":
+            out.append({"e": "TPMS", "t": "Obsługa czujników", "il": sz})
+        elif x["k"] == "montaz":
+            out.append({"e": "Montaż", "t": x["nazwa"].replace("Montaż / wymiana kół", "Wymiana kół").replace("(", "").replace(")", ""), "il": sz})
+        elif x["k"] == "przech":
+            out.append({"e": "Przechowalnia", "t": "Koła z felgami" if "kół" in x["nazwa"] else "Opony", "il": "1 sezon"})
+        else:
+            out.append({"e": "", "t": x["nazwa"], "il": sz})
+    return out
+
+
+def _grupy(poz):
+    """Kalkulacja PDF felg w 2–4 wierszach: Felgi, Opony, (Czujniki), Usługi – zamiast listy każdej usługi (2026-12-01)."""
+    rows, usl = [], [x for x in poz if x["k"] in USLUGI_K]
+    for x in poz:
+        if x["k"] in USLUGI_K:
+            continue
+        przed = float(x.get("przed") or x["c"])
+        rows.append({"nazwa": {"felga": "Felgi", "opona": "Opony", "czujnik": "Czujniki TPMS"}.get(x["k"], x["nazwa"]),
+                     "opis": (x.get("krotka") + ((" · " + x["opis_op"]) if x.get("opis_op") else "")) if x.get("krotka") else
+                             bez_demo(re.sub(r"^(Opona|Czujnik ciśnienia TPMS)\s+", "", x["nazwa"])) if x["k"] in ("opona", "czujnik") else "",
+                     "ilosc": "%d szt." % x["q"], "cena": pl(przed), "cena_po": pl(x["c"]), "rab": _proc_txt(przed, x["c"], x.get("rab_proc")),
+                     "wartosc": pl(x["w"]), "w": x["w"], "k": x["k"]})
+    if usl:
+        przed = round(sum(float(x.get("przed") or x["c"]) * x["q"] for x in usl), 2)
+        w = round(sum(x["w"] for x in usl), 2)
+        procs = {x.get("rab_proc") if float(x.get("przed") or x["c"]) > x["c"] else None for x in usl}
+        wspolny = procs.pop() if len(procs) == 1 else None   # rabat tylko na część usług – procent liczony z kwot (recenzja 1.2.35)
+        rows.append({"nazwa": "Usługi", "opis": ", ".join(k["t"] for k in _kafelki(usl)), "ilosc": "", "cena": pl(przed), "cena_po": pl(w),
+                     "rab": _proc_txt(przed, w, wspolny), "wartosc": pl(w), "w": w, "k": "uslugi"})
+    return rows
+
+
+PDF_FELGI_MAC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf_felgi_macierz.html")
+
+
+def felgi_macierz_html(cfg, body, w, oddzial):
+    """PDF „macierz”: kolumny = felgi (1–3), wiersze = opony (2–3), w kratce cena całego kompletu; klient podaje numer
+    kratki, np. „B2” (decyzja właściciela 2026-12-01)."""
+    vat = w["vat"]
+    litery = "ABC"
+    netto = lambda x: pl(round(x / (1 + vat / 100), 2))
+    p0 = w["props"][0]
+    wsp = _kafelki(p0["pozycje"])
+    usl = round(sum(x["w"] for x in p0["pozycje"] if x["k"] not in ("felga", "opona")), 2)
+    usl_przed = round(sum(float(x.get("przed") or x["c"]) * x["q"] for x in p0["pozycje"] if x["k"] not in ("felga", "opona")), 2)
+    felgi = []
+    for i, p in enumerate(w["props"]):
+        f = p["felga"]
+        przed = f.get("przed") if f.get("przed") and f["przed"] > f["cena"] else None
+        felgi.append({"l": litery[i], "tytul": f["nazwa"], "foto": f.get("foto") or "",
+                      "rozmiar": ('%s×%s"' % (f["szer"], f["sred"])) if f.get("szer") and f.get("sred") else (f.get("sred") or ""),
+                      "pcd": f.get("pcd") or "", "et": f.get("et") or "", "otwor": f.get("otwor") or "", "xp_id": str(f["id"]), "kod": f.get("kod") or "",
+                      "cena_szt": pl(f["cena"]), "przed": pl(przed) if przed else "", "rab": _proc_txt(przed, f["cena"], p["pozycje"][0].get("rab_proc")) if przed else ""})
+    najm = min(x["razem"] for p in w["props"] for x in p["warianty"])
+    wiersze = []
+    for j, o in enumerate(w["opony"]):
+        przed = o.get("przed") if o.get("przed") and o["przed"] > o["cena_brutto"] else None
+        et = [t for t in (("opory " + o["opory"]) if o.get("opory") else "", ("mokra " + o["mokra"]) if o.get("mokra") else "",
+                          ("%d dB" % o["halas"]) if o.get("halas") else "") if t]
+        nazwa = o.get("krotka") or bez_demo(o["nazwa"])
+        komorki = []
+        for i, p in enumerate(w["props"]):
+            rz = p["warianty"][j]["razem"]
+            komorki.append({"nr": "%s%d" % (litery[i], j + 1), "brutto": pl(rz), "netto": netto(rz), "min": rz == najm and len(w["props"]) * len(w["opony"]) > 1})
+        wiersze.append({"nr": j + 1, "nazwa": nazwa, "sezon": " · ".join(t for t in (o.get("opis"), (o.get("sezon") or "").lower()) if t), "rozmiar": o.get("rozmiar") or "",
+                        "et": " · ".join(et), "cena_szt": pl(o["cena_brutto"]), "przed": pl(przed) if przed else "", "komorki": komorki})
+    a, b = w["props"][0], w["opony"][0]
+    przyklad = "%s1: %d × %s + %d × %s%s = %s" % (litery[0], w["il"], pl(a["felga"]["cena"]), w["il_op"], pl(b["cena_brutto"]),
+                                                  (" + " + pl(usl)) if usl else "", pl(a["warianty"][0]["razem"]))
+    przyklad = re.sub(r"(?<=\d) (?=\d)|(?<=\d) (?=zł)", "\u00a0", przyklad)   # kwota nie łamie się w środku („4 / 074 zł”)
+    ile = len(felgi) * len(wiersze)
+    ctx = dict(_ctx_oddzial(cfg, body, oddzial), felgi=felgi, wiersze=wiersze, wsp=wsp, ma_wsp=bool(wsp), usl=pl(usl) if usl else "",
+               usl_przed=pl(usl_przed) if usl_przed > usl + 0.005 else "", il_txt="%d %s" % (w["il"], "koło" if w["il"] == 1 else "koła" if 2 <= w["il"] % 10 <= 4 and not 12 <= w["il"] % 100 <= 14 else "kół"),
+               vat_txt=("%g" % vat).replace(".", ","),
+               usl_e="Razem usługi" if not any(x["k"] == "czujnik" for x in p0["pozycje"]) else "Razem usługi i czujniki",
+               ile=ile, kol=len(felgi), przyklad=przyklad, il=w["il"],
+               ile_txt="%d %s × %d opony = %d %s" % (len(felgi), "felga" if len(felgi) == 1 else "felgi", len(wiersze), ile, "komplety" if ile < 5 else "kompletów"),
+               vat_proc=("%g" % vat).replace(".", ","))
+    with open(PDF_FELGI_MAC, encoding="utf-8") as fh:
+        return wypelnij(fh.read(), ctx)
+
+
 def felgi_porownanie_html(cfg, body, w, oddzial):
     """PDF „porównanie”: wybrane felgi obok siebie na jednej stronie, wspólne elementy kompletu raz na górze;
     każda kolumna ma pełną cenę kompletu (decyzja właściciela 2026-11-26)."""
     vat = w["vat"]
-    wsp, kol = [], []
-    for x in w["props"][0]["pozycje"]:
-        if x["k"] != "felga":
-            wsp.append({"t": "%s – %d %s" % (bez_demo(x["nazwa"]) if x["k"] == "opona" else x["nazwa"], x["q"], "kpl." if x["k"] == "przech" else "szt.")})
+    kol = []
+    wsp = _kafelki(w["props"][0]["pozycje"], bez_opony=False)
     for p in w["props"]:
         f = p["felga"]
         kol.append({"nr": p["nr"], "tytul": f["nazwa"], "foto": f.get("foto") or "", "producent": f.get("producent") or "",
                     "model": f.get("model") or "", "rozmiar": ('%s x %s"' % (f["szer"], f["sred"])) if f.get("szer") and f.get("sred") else (f.get("sred") or ""),
                     "pcd": f.get("pcd") or "", "et": f.get("et") or "", "otwor": f.get("otwor") or "", "xp_id": str(f["id"]), "kod": f.get("kod") or "",
-                    "linie": [{"t": (("Felgi %d × %s" % (x["q"], pl(x["c"]))) if x["k"] == "felga" else ("Opony %d × %s" % (x["q"], pl(x["c"]))) if x["k"] == "opona"
-                               else x["nazwa"].replace("Montaż / wymiana kół", "Montaż").replace("Obsługa czujnika ciśnienia TPMS przy montażu", "Obsługa TPMS")
-                               .replace("Czujnik ciśnienia TPMS CZUJNIK", "Czujniki").replace("Czujnik ciśnienia TPMS", "Czujniki TPMS"))
-                               + ((" (rabat %s)" % _proc_txt(x["przed"], x["c"], x.get("rab_proc"))) if _proc_txt(x.get("przed") or x["c"], x["c"]) else ""),
-                               "w": pl(x["w"])} for x in p["pozycje"]],
+                    "linie": [{"t": g["nazwa"] + ((" " + g["ilosc"]) if g["ilosc"] else "") + ((" (rabat %s)" % g["rab"]) if g["rab"] else ""),
+                               "w": g["wartosc"]} for g in _grupy(p["pozycje"])],
                     "cena_szt": pl(f["cena"]), "brutto": pl(p["razem"]), "netto": pl(round(p["razem"] / (1 + vat / 100), 2))})
-    ctx = dict(_ctx_oddzial(cfg, body, oddzial), kolumny=kol, wsp_txt=" · ".join(x["t"] for x in wsp), ile=len(kol), komplet=bool(w["opona"]),
+    ctx = dict(_ctx_oddzial(cfg, body, oddzial), kolumny=kol, wsp=wsp, ma_wsp=bool(wsp), ile=len(kol), komplet=bool(w["opona"]),
                tytul_h="Koła kompletne" if w["opona"] else "Felgi", vat_proc=("%g" % vat).replace(".", ","))
     with open(PDF_FELGI_POR, encoding="utf-8") as fh:
         return wypelnij(fh.read(), ctx)
@@ -1800,14 +1933,6 @@ def _proc_txt(przed, po, proc=None):
     if przed <= po:
         return ""
     return ("%g" % (proc if proc else round((1 - po / przed) * 100, 1))).replace(".", ",") + "%"
-
-
-def _poz_pdf_felgi(x):
-    """Pozycja kalkulacji w PDF felg: bez opisu technicznego i bez indeksów xPartner (decyzja właściciela 2026-11-27)."""
-    przed = float(x.get("przed") or x["c"])
-    nazwa = bez_demo(x["nazwa"]) if x.get("k") == "opona" else x["nazwa"]
-    return {"nazwa": nazwa, "ilosc": "%d %s" % (x["q"], "kpl." if x["nazwa"].startswith("Przechowalnia") else "szt."),
-            "cena": pl(przed), "cena_po": pl(x["c"]), "rab": _proc_txt(przed, x["c"], x.get("rab_proc")), "wartosc": pl(x["w"])}
 
 
 def felgi_pdf_html(cfg, body, f, poz, razem, oddzial, vat, fotos=None):
@@ -1833,11 +1958,11 @@ def felgi_pdf_html(cfg, body, f, poz, razem, oddzial, vat, fotos=None):
         "pcd": f.get("pcd") or "", "et": f.get("et") or "", "otwor": f.get("otwor") or "", "xp_id": str(f["id"]), "kod": f.get("kod") or "",
         "foto": glowne, "lista": [{"u": u} for u in fotki if u != glowne][:3],
         "cena_szt": pl(f["cena"]), "cena_szt_netto": pl(round(f["cena"] / (1 + vat / 100), 2)), "komplet": komplet,
-        "pozycje": [_poz_pdf_felgi(x) for x in poz],
+        "pozycje": _grupy(poz), "wsp": _kafelki(poz, bez_opony=False), "ma_wsp": len(poz) > 1,
         "netto": pl(netto), "vat": pl(round(razem - netto, 2)), "vat_proc": ("%g" % vat).replace(".", ","), "brutto": pl(razem),
     }
     osz = round(sum((float(x.get("przed") or x["c"]) - x["c"]) * x["q"] for x in poz), 2)
-    ctx.update(rabaty=osz >= 0.01, oszczednosc=pl(osz), dlugi=len(poz) + (osz >= 0.01) + bool(ctx["auto"]) + bool(ctx["klient"]) >= 5)
+    ctx.update(rabaty=osz >= 0.01, oszczednosc=pl(osz), dlugi=len(ctx["pozycje"]) + bool(ctx["wsp"]) + (osz >= 0.01) + bool(ctx["auto"]) + bool(ctx["klient"]) >= 5)
     if f.get("przed") and f["przed"] > f["cena"]:
         ctx.update(cena_szt_przed=pl(f["przed"]), rabat_szt=_proc_txt(f["przed"], f["cena"], poz[0].get("rab_proc")))
     with open(PDF_FELGI, encoding="utf-8") as fh:
