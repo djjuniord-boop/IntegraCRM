@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.39"
+VERSION = "1.2.40"
 RELEASED = "2026-11-27"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,11 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.40",
+        "date": "2026-12-02",
+        "changes": ["Uwagi dla klienta mają teraz przycisk „Zapisz uwagi” i informację „✔ zapisane” – tak samo jak uwagi do oferty (oferty opon i felg)"],
+    },
     {
         "version": "1.2.39",
         "date": "2026-12-02",

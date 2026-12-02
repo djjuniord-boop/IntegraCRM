@@ -486,6 +486,12 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             pg.evaluate("FIL=2;fLicz()")
             pg.wait_for_timeout(200)
             assert pg.evaluate("FOID") != o1 and not pg.evaluate("FZAP") and "NOWA oferta" in pg.evaluate("FNOWA_INFO")
+            # 2026-12-02: uwagi dla klienta – ten sam układ co uwagi wewnętrzne (przycisk „Zapisz uwagi”)
+            pg.fill("#fukl", "Montaż w cenie")
+            pg.evaluate("fZapiszUkl()")
+            pg.wait_for_timeout(300)
+            assert pg.inner_text("#fuklMsg") == "✔ zapisane" and pg.evaluate("fCialo().uwagi_kl") == "Montaż w cenie"
+            assert pg.evaluate("[...document.querySelectorAll('.uwbox')].every(b=>b.querySelector('textarea')&&[...b.querySelectorAll('button')].some(x=>x.textContent==='Zapisz uwagi'))")
             # 2026-12-02: oferta felg z Historii (bez wyszukiwania) – zdjęcia dociągane z bazy przed PDF
             pg.evaluate("FZDJ.clear();FPEL={}")
             pg.evaluate("fPelne()")
