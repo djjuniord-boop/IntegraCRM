@@ -505,6 +505,19 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         assert "DEMO" not in h and "2 felgi × 2 opony = 4 komplety" in h and "Opory<b>B</b>" in h and "W cenie każdego kompletu" in h
         rec, _ = zapisane["20261126_101010"]
         assert [o["id"] for o in rec["opony"]] == [9, 10] and rec["warianty"][0]["modele"][1:] == ["WINDFORCE 225/40 R18 92W", "MICHELIN 225/40 R18 92Y DEMO"]
+        # 2026-12-02: Historia – skrót felgi × opony z cenami kompletów; marża netto; uwagi dla klienta na PDF
+        m = rec["macierz"]
+        assert len(m["felgi"]) == 2 and len(m["opony"]) == 2 and len(m["ceny"]) == 2 and len(m["ceny"][0]) == 2
+        assert "5X112" not in " ".join(m["felgi"]).upper() and "ET" not in " ".join(m["felgi"]).split()
+        st, r = S.handle("/api/felgi_oferta", bm)
+        p0, vat = r["propozycje"][0], 1 + S.load_cfg()["vat_proc"] / 100
+        zak = sum(x["q"] * {"felga": S.FELGI_OSTATNIE[5]["netto"], "opona": 400.0}.get(x["k"], 0) for x in p0["pozycje"] if x["k"] != "opona") + 4 * 400.0
+        assert abs(p0["warianty"][1]["marza"] - round(p0["warianty"][1]["razem"] / vat - zak, 2)) < 0.02 and p0["warianty"][0]["marza"] == p0["marza"]
+        assert "marza" not in S.handle("/api/felgi_pdf", bm)[1]["html"].lower()   # marża nigdy na PDF
+        h = S.handle("/api/felgi_pdf", dict(bm, uwagi_kl="Cena z <montażem>  i wyważeniem"))[1]["html"]
+        assert 'class="ukl"' in h and "Cena z &lt;montażem&gt; i wyważeniem" in h and h.index('class="ukl"') < h.index('class="cta"')
+        assert 'class="ukl"' not in S.handle("/api/felgi_pdf", bm)[1]["html"]
+        assert len(S.uwagi_klienta({"uwagi_kl": "x" * 500})) == 300
         st, r = S.handle("/api/felgi_pdf", dict(bm, opony=[{"id": 9}, {"id": 11}]))
         assert st != 200 and "opony 2 są R16" in r["error"]   # każda opona musi pasować do każdej felgi
         # recenzja 1.2.35: rabat tylko na montaż – wiersz „Usługi” z prawdziwym procentem, nie 50% całej grupy
@@ -606,6 +619,14 @@ def test_pdf_wszystkie_w_jednym():
     assert c == 200 and r["stron"] == 2 and h.count('<div class="page">') == 2 and h.count("<body>") == 1 and h.count("</html>") == 1
     assert "break-after:page" in h and "BRIDGESTONE" in h and "BARUM" in h
     assert S.handle("/api/pdf", {"id": 1})[1]["html"].count('<div class="page">') == 1    # pojedynczy bez zmian
+    # 2026-12-02: uwagi dla klienta na każdej stronie PDF (z oferty albo z PDF), marża netto tylko w programie
+    c, r = S.handle("/api/offer", {"oid": "20261106_120000", "uwagi_kl": "Montaż w cenie", "pojazdy": [{"rozmiar": "205/55 R16", "ilosc": 4, "nowe": True}],
+                                   "wybor": {"205/55 R16": {"wszystkie": [1, 2]}}})
+    w = r["warianty"][0]
+    assert c == 200 and isinstance(w["marza"], float) and 0 < w["marza"] < w["razem"]
+    h = S.handle("/api/pdf", {"ids": [1, 2]})[1]["html"]
+    assert h.count('class="ukl"') == 2 and "Montaż w cenie" in h and "marż" not in h.lower()
+    assert "Inne uwagi" in S.handle("/api/pdf", {"id": 1, "uwagi_kl": "Inne uwagi", "porownanie": 0})[1]["html"]
 
 
 def test_nosnosc_predkosc_rant():

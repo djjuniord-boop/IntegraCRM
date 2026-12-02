@@ -227,20 +227,29 @@ let RT = null;
 function reoffer() { if ($("#outCard").hidden || !SEL.size) return; clearTimeout(RT); RT = setTimeout(() => offer(true), 400); }
 function setW(k, v) { v = String(v).replace(",", ".").trim(); if (v === "" || isNaN(+v) || +v < 0) delete CENYW[k]; else CENYW[k] = Math.ceil(+v); reoffer(); }
 function setC(id, v) { v = String(v).replace(",", ".").trim(); if (v === "" || +v <= 0) delete CENY[id]; else CENY[id] = Math.ceil(+v); reoffer(); }
+// marża dla handlowca – tylko w aplikacji, schowana do kliknięcia (jak „Pokaż marżę” w Panelu, 2026-12-02)
+let MZ = false;
+function mzTog(b) { MZ = !MZ; document.querySelectorAll("#sum .mz").forEach((e) => (e.hidden = !MZ)); b.textContent = MZ ? "🙈 Ukryj marżę" : "👁 Pokaż marżę"; }
+// Historia: oferta felg w skrócie – felgi A/B/C × opony 1/2/3 z cenami kompletów (jak w Panelu)
+function hMac(m) {
+  const F = m.felgi || [], O = m.opony || [], C = m.ceny || [], L = "ABC", k = (t) => esc(t.length > 34 ? t.slice(0, 34) + "…" : t);
+  return F.map((f, i) => `<div><b style="color:#b00012">${L[i] || i + 1}</b> ${k(f)}</div>`).join("") + O.map((o, j) => `<div><b style="color:#b00012">${j + 1}</b> ${k(o)}</div>`).join("") +
+    `<table class="hmac"><tr><th></th>${F.map((f, i) => `<th>${L[i] || i + 1}</th>`).join("")}</tr>${(O.length ? O : [""]).map((o, j) => `<tr><th>${O.length ? j + 1 : ""}</th>${F.map((f, i) => `<td>${C[i] && C[i][j] != null ? zl(C[i][j]) : "–"}</td>`).join("")}</tr>`).join("")}</table>`;
+}
 async function offer(quiet) {
   const b = $("#bO"); b.disabled = true; if (!quiet) msg("#oMsg", "Odświeżam ceny i stany w xPartner…");
   try {
     const wybor = {}; SEL.forEach((k) => { const [s, z, id] = k.split("|"); ((wybor[s] ??= {})[z] ??= []).push(+id); });
     if (!OID) OID = newOid();
     if (OSOBNO === null) { const V = vehicles().filter((v) => v.nowe); OSOBNO = V.length > 1 && !V.some((v) => v.rej || v.pojazd); }
-    const j = await api("/api/offer", { oddzial: OODD, osobno: OSOBNO, oid: OID, sel: [...SEL], klient: $("#klient").value, pojazdy: vehicles(), wybor, marza: "", rabat: ORABAT, ceny: CENY, rabat_wym: ORABW, ceny_wym: CENYW, porownaj: HSNAP || undefined });
+    const j = await api("/api/offer", { oddzial: OODD, osobno: OSOBNO, oid: OID, sel: [...SEL], klient: $("#klient").value, pojazdy: vehicles(), wybor, marza: "", rabat: ORABAT, ceny: CENY, rabat_wym: ORABW, ceny_wym: CENYW, porownaj: HSNAP || undefined, uwagi_kl: $("#oukl").value });
     ULS = j.ulotki; WYMS = j.wymiany || [];
     $("#zmBox").innerHTML = j.zmiany && j.zmiany.length ? `<div class="msg w"><b>⚠ Od zapisania (${esc(HDATA)}) zmieniło się w xPartner:</b>${j.zmiany.map((z) => `<div>• ${esc(z.nazwa)}: <b style="color:${z.w_gore ? "#b00012" : "#1b6b2a"}">${esc(z.co)}</b></div>`).join("")}<div class="small">Oferta ma już aktualne ceny i stany.</div></div>` : "";
     msg("#oMsg", j.uwagi.length ? "⚠ " + j.uwagi.join("\n⚠ ") : quiet ? "" : "Oferta zapisana w historii. Wyślij klientowi PDF poniżej.", j.uwagi.length > 0);
-    $("#sum").innerHTML = j.warianty.map((v) => `<div class="vcard"><div class="t">${esc(v.wariant)}</div><div class="m">${esc(v.modele.join(", "))}</div>
+    $("#sum").innerHTML = `<button class="btn sec mzb" onclick="mzTog(this)">${MZ ? "🙈 Ukryj marżę" : "👁 Pokaż marżę"}</button>` + j.warianty.map((v) => `<div class="vcard"><div class="t">${esc(v.wariant)}</div><div class="m">${esc(v.modele.join(", "))}</div>
       <div class="l"><span>Opony</span><span>${zl(v.opony)}</span></div>${v.wymiana ? `<div class="l"><span>Wymiana</span><span>${zl(v.wymiana)}</span></div>` : ""}
       ${v.tpms ? `<div class="l"><span>Obsługa TPMS</span><span>${zl(v.tpms)}</span></div>` : ""}${v.przech ? `<div class="l"><span>Przechowalnia</span><span>${zl(v.przech)}</span></div>` : ""}
-      <div class="tot"><span>RAZEM brutto</span><b>${zl(v.razem)}</b></div></div>`).join("");
+      <div class="tot"><span>RAZEM brutto</span><b>${zl(v.razem)}</b></div>${v.marza == null ? "" : `<div class="mz${v.marza < 0 ? " minus" : ""}"${MZ ? "" : " hidden"}><span>Marża netto</span><b>${zl(v.marza)}</b></div>`}</div>`).join("");
     drawUl();
     drawEdit();
     const first = $("#outCard").hidden; $("#outCard").hidden = false; if (!quiet || first) $("#outCard").scrollIntoView({ behavior: "smooth" });
@@ -262,7 +271,7 @@ async function pdfOferta(b, wszystkie) {
   b.disabled = true; toast("Tworzę PDF…");
   try {
     // logo z plików aplikacji (PDF ładuje się z android_asset/www); „wszystkie” – jeden plik, strona na oponę
-    const j = await api("/api/pdf", wszystkie ? { ids: ULS.map((u) => u.id), porownanie: wszystkie === 2 ? 1 : 0, oddzial: OODD, logo: "logo.png" } : { id: +b.dataset.id, oddzial: OODD, logo: "logo.png" });
+    const j = await api("/api/pdf", wszystkie ? { ids: ULS.map((u) => u.id), porownanie: wszystkie === 2 ? 1 : 0, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value } : { id: +b.dataset.id, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value });
     const r = await Aplikacja.pdf(j.html, "Oferta " + (OID || "") + " " + (wszystkie === 2 ? "porownanie" : wszystkie ? "wszystkie " + ULS.length : b.dataset.n));
     if (!r.ok) msg("#oMsg", r.msg, 1);
     else if (window.Native) pdfGotowy(r.msg);
@@ -305,7 +314,7 @@ function nowaOferta() {
   for (const id of ["#klient", "#paste", "#quick"]) $(id).value = "";
   VEH = []; addVeh({}); drawVeh(); setChips("sez", []); setChips("kl", []); $("#rf").checked = false; setProd(""); $("#minstan").value = CFG.min_stan;
   for (const k in F) F[k] = "";
-  RES = null; SEL = new Set(); PAGE = {}; OID = null; HSNAP = null; SZUK = 0; $("#zmBox").innerHTML = ""; ORABAT = ""; CENY = {}; ORABW = ""; CENYW = {}; OSOBNO = null; $("#res").innerHTML = ""; $("#resCard").hidden = true; $("#outCard").hidden = true;
+  RES = null; SEL = new Set(); PAGE = {}; OID = null; HSNAP = null; SZUK = 0; $("#zmBox").innerHTML = ""; ORABAT = ""; CENY = {}; ORABW = ""; CENYW = {}; OSOBNO = null; $("#oukl").value = ""; $("#res").innerHTML = ""; $("#resCard").hidden = true; $("#outCard").hidden = true;
   ["#sMsg", "#oMsg", "#qMsg"].forEach((x) => msg(x, "")); updCnt(); go(document.querySelector('#tabs button[data-v="vOferta"]'));
 }
 
@@ -335,7 +344,7 @@ function drawHist() {
   }
   $("#hl").innerHTML = sum + (L.length ? L.map((h) => `<div class="hrow"><div class="d">${esc(h.data)}${HADM ? " · " + esc(h.kto) : ""}${h.zrodlo === "telefon" ? " · 📱" : ""}</div>
     <div class="k">${esc(h.klient || "—")}</div><div class="small muted">${esc(h.pojazdy)}</div>
-    <div class="w">${h.warianty.map((w) => `${esc(w.modele || w.wariant)} – <b>${zl(w.razem)}</b>`).join("<br>")}</div>
+    <div class="w">${h.macierz ? hMac(h.macierz) : h.warianty.map((w) => `${esc(w.modele || w.wariant)} – <b>${zl(w.razem)}</b>`).join("<br>")}</div>
     <div class="row" style="margin-top:6px">${h.owner === ME ? `<select class="sm" data-oid="${esc(h.oid)}" onchange="setStatus(this.dataset.oid,this.value,this)">${Object.entries(STATUSY).map(([s, n]) => `<option value="${s}" ${h.status === s ? "selected" : ""}>${n}</option>`).join("")}</select>` : `<span class="st">${esc(STATUSY[h.status] || h.status)}</span>`}
       ${h.oddzwon ? '<span class="st" style="background:#fff3cd;color:#7a5900">📞 oddzwoń</span>' : ""}</div>
     ${h.uwagi ? `<div class="small" style="margin-top:4px">💬 ${esc(h.uwagi)}${h.uwagi_kto ? ` <span class="muted">– ${esc(h.uwagi_kto)}</span>` : ""}</div>` : ""}
@@ -348,7 +357,7 @@ async function restoreHist(id) {
     $("#klient").value = r.klient || ""; VEH = []; (r.pojazdy || []).forEach(addVeh); if (!VEH.length) addVeh({}); drawVeh();
     SEL = new Set(r.sel && r.sel.length ? r.sel : Object.entries(r.wybor || {}).flatMap(([s, g]) => Object.entries(g).flatMap(([z, l]) => l.map((i) => s + "|" + z + "|" + i))));
     RES = null; $("#res").innerHTML = '<p class="muted">Oferta z historii (' + esc(r.data) + '). Aby wybrać inne opony, użyj „Szukaj w xPartner”.</p>'; $("#resCard").hidden = false;
-    ORABAT = r.rabat ?? ""; CENY = r.ceny || {}; ORABW = r.rabat_wym ?? ""; CENYW = r.ceny_wym || {}; if (r.oddzial) OODD = r.oddzial; OSOBNO = r.osobno ?? null; HSNAP = r.snap && r.snap.length ? r.snap : null; HDATA = r.data || ""; OID = newOid(); $("#outCard").hidden = true; updCnt(); await offer();
+    ORABAT = r.rabat ?? ""; CENY = r.ceny || {}; ORABW = r.rabat_wym ?? ""; CENYW = r.ceny_wym || {}; if (r.oddzial) OODD = r.oddzial; OSOBNO = r.osobno ?? null; HSNAP = r.snap && r.snap.length ? r.snap : null; HDATA = r.data || ""; OID = newOid(); $("#oukl").value = r.uwagi_kl || ""; $("#outCard").hidden = true; updCnt(); await offer();
   } catch (e) { toast(e.message); }
 }
 

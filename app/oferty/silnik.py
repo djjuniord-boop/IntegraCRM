@@ -827,6 +827,18 @@ TYPY = {"osobowy": "osobowy", "suv": "SUV/4x4", "dostawczy": "dostawczy"}
 def total(v):
     return v["opony"] + v["wymiana"] + v.get("uslugi", 0)
 
+
+def marza_wariantu(cfg, rows, key, v):
+    """Marża netto wariantu dla handlowca (tylko w programie, nie w PDF – decyzja właściciela 2026-12-02): cała sprzedaż netto
+    (opony + wymiana + TPMS + przechowalnia) minus zakup opon netto w xPartner; usługi nie mają ceny zakupu."""
+    zakup = sum(float(r["p"]["netto"]) * int(r.get("ilosc") or 0) for r in rows if r["p"] and r["wariant"] == key)
+    return round(total(v) / (1 + float(cfg["vat_proc"]) / 100) - zakup, 2)
+
+
+def marza_pozycji(poz, zakup, vat):
+    """Marża netto kompletu felg: sprzedaż netto wszystkich pozycji minus zakup netto (felga / opona / czujnik z xPartner)."""
+    return round(sum(float(x["w"]) for x in poz) / (1 + float(vat) / 100) - sum(int(x["q"]) * float(zakup.get(x["k"]) or 0) for x in poz), 2)
+
 def build_offer(cfg, req):
     """req: pojazdy, wybor: {rozmiar: {sezon: [productId,...]}} – odświeża ceny/stany przez API."""
     ids = sorted({pid for s in req["wybor"].values() for l in s.values() for pid in l})
@@ -964,7 +976,7 @@ def save_hist(req, summ, rows=None):
            "rabat_wym": req.get("rabat_wym"), "ceny_wym": req.get("ceny_wym") or {},
            "oid": oid, "data": datetime.datetime.now().strftime("%d.%m.%Y %H:%M"), "klient": req.get("klient", ""),
            "pojazdy": req.get("pojazdy", []), "wybor": req.get("wybor", {}), "sel": req.get("sel", []),
-           "warianty": summ, "oddzial": req.get("oddzial") or "", "snap": snap_ofert(rows or [])}
+           "warianty": summ, "oddzial": req.get("oddzial") or "", "snap": snap_ofert(rows or []), "uwagi_kl": uwagi_klienta(req)}
     hay = (rec["klient"] + " " + " ".join(v.get("rej", "") + " " + v.get("pojazd", "") + " " + v.get("rozmiar", "") for v in rec["pojazdy"])
            + " " + " ".join(m for w in summ for m in w.get("modele", []))).lower()
     HIST.save(oid, rec["klient"], rec, hay, owner=str(req.get("owner") or "").lower())   # oferta kolegi z oddziału – ten sam wpis
@@ -987,7 +999,8 @@ def list_hist(q=""):
                     "razem": max([w.get("razem", 0) for w in r.get("warianty", [])] or [0]),
                     "status": row.get("status") or "nowa", "status_at": row.get("status_at") or "",
                     "oddzwon": do_oddzwonienia(row.get("status"), row.get("status_at")),
-                    "uwagi": row.get("uwagi") or "", "uwagi_at": row.get("uwagi_at") or "", "uwagi_kto": row.get("uwagi_kto") or ""})
+                    "uwagi": row.get("uwagi") or "", "uwagi_at": row.get("uwagi_at") or "", "uwagi_kto": row.get("uwagi_kto") or "",
+                    "macierz": r.get("macierz") if isinstance(r.get("macierz"), dict) else None})
     return out
 
 
@@ -1368,6 +1381,27 @@ def teksty_pdf(html, oddzial, porownanie=False):
     return html
 
 
+UWAGI_KL_MAX = 300
+
+
+def uwagi_klienta(body, req=None):
+    """Uwagi dla klienta wpisane w ofercie (drukują się na PDF) – zwykły tekst, najwyżej 300 znaków."""
+    t = (body or {}).get("uwagi_kl")
+    if t is None and req:
+        t = req.get("uwagi_kl")
+    return re.sub(r"\s+", " ", str(t or "")).strip()[:UWAGI_KL_MAX]
+
+
+def uwagi_pdf(html, txt):
+    """Ramka „Uwagi” nad blokiem z telefonem (na każdej stronie PDF); pusty tekst – PDF bez zmian (decyzja właściciela 2026-12-02)."""
+    if not txt:
+        return html
+    ramka = ('<div class="ukl" style="margin:8px 0 0;padding:6px 12px;border:1px solid #ddd;border-left:4px solid #141414;border-radius:8px;'
+             'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;'
+             'text-transform:uppercase">Uwagi</b>%s</div>' % _esc(txt))
+    return html.replace('<div class="cta">', ramka + '<div class="cta">')
+
+
 def polacz_strony(strony):
     """Kilka PDF-ów (pełne strony HTML z tego samego wzoru) -> jeden dokument, każda opona na osobnej stronie A4."""
     if len(strony) == 1:
@@ -1558,13 +1592,21 @@ def felgi_licz(cfg, body):
                 else:
                     blad = blad or t
         warianty = []   # ta felga z każdą oponą (macierz) – cena całego kompletu
+        zak = {"felga": float(f.get("netto") or 0), "czujnik": float(cz["netto"]) if cz else 0}
         for o in ops:
             pz, rz = FG.oferta(cfg, fe, il, o, il_op, cz, il_tp, montaz, typ, depozyt, c_cz, c_w) if o is not op else (poz, razem)
-            warianty.append({"op": o["nr"], "razem": rz, "pozycje": pz})
-        props.append({"nr": i + 1, "felga": fe, "fotos": zd, "pozycje": poz, "razem": razem, "blad": blad, "ostrz": ostrz, "warianty": warianty})
+            warianty.append({"op": o["nr"], "razem": rz, "pozycje": pz, "marza": marza_pozycji(pz, dict(zak, opona=float(o["netto"])), vat)})
+        props.append({"nr": i + 1, "felga": fe, "fotos": zd, "pozycje": poz, "razem": razem, "blad": blad, "ostrz": ostrz, "warianty": warianty,
+                      "marza": marza_pozycji(poz, dict(zak, opona=float(op["netto"]) if op else 0), vat)})
     return {"props": props, "edycja": ef + edycja, "wymiany": list(wymiany.values()), "opona": op, "opony": ops, "czujnik": cz, "il": il,
             "il_op": il_op, "il_tp": il_tp, "montaz": montaz, "typ": typ, "depozyt": depozyt, "vat": vat, "marza": m,
             "rabat": {"f": rf, "o": ro, "m": rw}}
+
+
+def felga_krotko(f):
+    """„MAK STURM 9X20 5X112 ET35/66.6 CZARNY/POLER” -> „MAK STURM 9X20 CZARNY/POLER” (bez rozstawu, ET i otworu)."""
+    n = re.sub(r"\b\d{1,2}[Xx]\d{3}(\.\d+)?\b|\bET\s?-?\d+(\.\d+)?(/\d+(\.\d+)?)?\b|\b\d{2,3}\.\d\b(?![Xx])|\bFELGA\b|\bOBR[EĘ]CZ\b", " ", str(f.get("nazwa") or ""))
+    return re.sub(r"\s+", " ", n).strip() or str(f.get("nazwa") or "")
 
 
 def felgi_zapisz_hist(body, w):
@@ -1583,9 +1625,13 @@ def felgi_zapisz_hist(body, w):
                ceny=num(body.get("ceny")), ceny_wym=num(body.get("ceny_wym")), auto_pdf=bool(body.get("auto_pdf")),
                auto=body.get("auto") if isinstance(body.get("auto"), dict) and len(json.dumps(body.get("auto"))) < 20000 else None,
                rabat={k: str(rab.get(k) or "")[:6] for k in ("f", "o", "m")}, typ_oferty="felgi", oid=oid, data=datetime.datetime.now().strftime("%d.%m.%Y %H:%M"),
-               klient=body.get("klient") or "", oddzial=body.get("oddzial") or "", pojazdy=[], warianty=warianty,
+               klient=body.get("klient") or "", oddzial=body.get("oddzial") or "", pojazdy=[], warianty=warianty, uwagi_kl=uwagi_klienta(body),
                felgi_dane=[{k: p["felga"].get(k) for k in ("id", "nazwa", "szer", "sred", "pcd", "et", "otwor", "rodzaj", "producent",
                                                              "model", "kod", "stan", "brutto_zak", "cena", "demo")} for p in w["props"]])
+    # skrócony opis do Historii ofert: felgi A/B/C × opony 1/2/3 z cenami kompletów (2026-12-02)
+    rec["macierz"] = {"felgi": [felga_krotko(p["felga"]) for p in w["props"]],
+                      "opony": [(o.get("krotka") or o.get("nazwa") or "") + (" " + o["rozmiar"] if o.get("rozmiar") and o.get("krotka") else "") for o in w["opony"]],
+                      "ceny": [[x["razem"] for x in p["warianty"]] or [p["razem"]] for p in w["props"]]}
     hay = ("felgi " + rec["klient"] + " " + " ".join(m_ for x in warianty for m_ in x["modele"])).lower()
     HIST.save(oid, rec["klient"], rec, hay, owner=str(body.get("owner") or "").lower())
 
@@ -1748,8 +1794,8 @@ def felgi_route(cfg, route, body):
         except Exception as e:
             uwagi.append("Nie zapisano oferty w historii: %s" % e)
     if route == "/api/felgi_oferta":
-        return 200, {"propozycje": [dict({k: p[k] for k in ("nr", "pozycje", "razem", "blad", "ostrz")},
-                                         warianty=[{"op": x["op"], "razem": x["razem"]} for x in p["warianty"]]) for p in w["props"]],
+        return 200, {"propozycje": [dict({k: p[k] for k in ("nr", "pozycje", "razem", "blad", "ostrz", "marza")},
+                                         warianty=[{"op": x["op"], "razem": x["razem"], "marza": x["marza"]} for x in p["warianty"]]) for p in w["props"]],
                      "opony": [{"nr": o["nr"], "id": o["id"], "nazwa": o["nazwa"], "cena": o["cena_brutto"]} for o in w["opony"]],
                      "edycja": w["edycja"], "wymiany": w["wymiany"], "uwagi": uwagi}
     o, dane = oddzial_oferty(body)
@@ -1761,19 +1807,20 @@ def felgi_route(cfg, route, body):
         zle = [p["blad"] or p["ostrz"] for p in w["props"] if p["blad"] or p["ostrz"]]   # w macierzy każda opona musi pasować do każdej felgi
         if zle:
             raise ApiError(zle[0])
-        return 200, {"html": teksty_pdf(felgi_macierz_html(cfg, body, w, dane), dane, True), "oddzial": o}
+        return 200, {"html": uwagi_pdf(teksty_pdf(felgi_macierz_html(cfg, body, w, dane), dane, True), uwagi_klienta(body)), "oddzial": o}
     if body.get("porownanie"):
         if len(w["props"]) < 2:
             raise ApiError("Porównanie potrzebuje co najmniej 2 felg.")
         zle = [p["blad"] for p in w["props"] if p["blad"]]
         if zle:
             raise ApiError(zle[0])
-        return 200, {"html": teksty_pdf(felgi_porownanie_html(cfg, body, w, dane), dane, True), "oddzial": o}
+        return 200, {"html": uwagi_pdf(teksty_pdf(felgi_porownanie_html(cfg, body, w, dane), dane, True), uwagi_klienta(body)), "oddzial": o}
     nr = max(0, min(len(w["props"]) - 1, int(body.get("nr") or 0)))
     p = w["props"][nr]
     if p["blad"]:
         raise ApiError(p["blad"])
-    return 200, {"html": teksty_pdf(felgi_pdf_html(cfg, body, p["felga"], p["pozycje"], p["razem"], dane, vat, p["fotos"]), dane), "oddzial": o}
+    return 200, {"html": uwagi_pdf(teksty_pdf(felgi_pdf_html(cfg, body, p["felga"], p["pozycje"], p["razem"], dane, vat, p["fotos"]), dane), uwagi_klienta(body)),
+                 "oddzial": o}
 
 
 FOTO_XP = re.compile(r"^https://xpartner\.net\.pl/descriptionFiles/images/\d+/[0-9A-Za-z]+\.(jpe?g|png|webp)$", re.I)
@@ -2123,10 +2170,11 @@ def handle(path, body=None, open_path=None):
                         pass
             o, dane = oddzial_oferty({"oddzial": body.get("oddzial") or OSTATNIA["req"].get("oddzial")})
             if body.get("porownanie"):
-                return 200, {"html": teksty_pdf(porownanie_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], ids, dane, KONTO.get("kto") or "", body.get("logo") or ""), dane, True),
+                return 200, {"html": uwagi_pdf(teksty_pdf(porownanie_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], ids, dane, KONTO.get("kto") or "", body.get("logo") or ""), dane, True),
+                                               uwagi_klienta(body, OSTATNIA["req"])),
                              "oddzial": o, "stron": 1}
             strony = [pdf_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], pid, dane, KONTO.get("kto") or "", body.get("logo") or "") for pid in ids]
-            return 200, {"html": teksty_pdf(polacz_strony(strony), dane), "oddzial": o, "stron": len(strony)}
+            return 200, {"html": uwagi_pdf(teksty_pdf(polacz_strony(strony), dane), uwagi_klienta(body, OSTATNIA["req"])), "oddzial": o, "stron": len(strony)}
         if route == "/api/status":
             st = body.get("status")
             if st not in STATUSY_OFERT or not HIST or not hasattr(HIST, "status"):
@@ -2213,7 +2261,8 @@ def handle(path, body=None, open_path=None):
                 return 400, {"error": "Brak wybranych opon."}
             summ = [{"wariant": vlabel(variants, (s, k)), "modele": v["modele"], "opony": round(v["opony"], 2),
                      "wymiana": round(v["wymiana"], 2), "tpms": round(v["tpms_kw"], 2), "przech": round(v["przech_kw"], 2),
-                     "razem": round(total(v), 2)} for (s, k), v in sorted(variants.items(), key=lambda kv: vkey(kv[0]))]
+                     "razem": round(total(v), 2), "marza": marza_wariantu(cfg, rows, (s, k), v)}
+                    for (s, k), v in sorted(variants.items(), key=lambda kv: vkey(kv[0]))]
             szt = {}   # ilość do zamówienia: każde auto raz (warianty tej samej opony się nie sumują)
             for r in rows:
                 if r["p"]:
