@@ -580,6 +580,7 @@
       var_.przech_kw = sum(mine, "przech_kw") + sum(bez, "przech_kw");
       var_.uslugi = var_.tpms_kw + var_.przech_kw;
       var_.modele = [...new Set(mine.map((r) => title(r.p.producent) + " " + r.p.model))].sort();
+      var_.zakup = mine.reduce((x, r) => x + r.p.netto * (parseInt(r.ilosc, 10) || 0), 0);   // zakup opon netto – do marży
     }
     if (!variants.size && rows.length) {
       const sum = (f) => rows.reduce((x, r) => x + r[f], 0);
@@ -626,10 +627,18 @@
     if (!S.HIST) return;
     const oid = String(req.oid || S.nowy_oid()).replace(/[^0-9_]/g, "") || S.nowy_oid();
     const rec = { osobno: req.osobno, marza: req.marza, rabat: req.rabat, ceny: req.ceny || {}, rabat_wym: req.rabat_wym, ceny_wym: req.ceny_wym || {}, oid, data: data_txt(), klient: req.klient || "",
-      pojazdy: req.pojazdy || [], wybor: req.wybor || {}, sel: req.sel || [], warianty: summ, zrodlo: "telefon", oddzial: req.oddzial || "", snap: S.snap_ofert(rows || []) };
+      pojazdy: req.pojazdy || [], wybor: req.wybor || {}, sel: req.sel || [], warianty: summ, zrodlo: "telefon", oddzial: req.oddzial || "", snap: S.snap_ofert(rows || []), uwagi_kl: S.uwagi_klienta(req) };
     const hay = (rec.klient + " " + rec.pojazdy.map((v) => (v.rej || "") + " " + (v.pojazd || "") + " " + (v.rozmiar || "")).join(" ") + " " + summ.flatMap((w) => w.modele).join(" ")).toLowerCase();
     await S.HIST.save(oid, rec.klient, rec, hay);
   }
+  // jak macierz_hist w silnik.py: tylko teksty i liczby, najwyżej 3×3
+  S.macierz_hist = function (m) {
+    if (!m || typeof m !== "object" || !Array.isArray(m.ceny)) return null;
+    const tx = (l) => (Array.isArray(l) ? l.slice(0, 3).map((x) => String(x ?? "").slice(0, 200)) : []);
+    const ceny = m.ceny.slice(0, 3).map((r) => (Array.isArray(r) ? r.slice(0, 3).map((x) => Math.round(parseFloat(x) * 100) / 100) : []));
+    if (ceny.some((r) => r.some((x) => isNaN(x)))) return null;
+    return { felgi: tx(m.felgi), opony: tx(m.opony), ceny };
+  };
   S.list_hist = async function (q) {
     const recs = S.HIST ? await S.HIST.list(q || "") : [];
     return recs.filter((row) => row.dane && row.dane.oid).map((row) => {
@@ -639,7 +648,8 @@
         warianty: (r.warianty || []).map((w) => ({ wariant: w.wariant, modele: (w.modele || []).join(", "), razem: w.razem })),
         razem: Math.max(0, ...(r.warianty || []).map((w) => w.razem || 0)), zrodlo: r.zrodlo || "Panel",
         status: row.status || "nowa", status_at: row.status_at || "", oddzwon: S.do_oddzwonienia(row.status, row.status_at),
-        uwagi: row.uwagi || "", uwagi_at: row.uwagi_at || "", uwagi_kto: row.uwagi_kto || "" };
+        uwagi: row.uwagi || "", uwagi_at: row.uwagi_at || "", uwagi_kto: row.uwagi_kto || "",
+        macierz: S.macierz_hist(r.macierz) };
     });
   };
 
@@ -771,6 +781,15 @@
   };
   S.porownanie_html = (cfg, req, rows, pids, oddzial, kto, logo) => wypelnij(root.PDF_POROWNANIE || "", S.porownanie_dane(cfg, req, rows, pids, oddzial, kto, logo));
   S.pdf_html = (cfg, req, rows, pid, oddzial, kto, logo) => wypelnij(S.wzor_pdf(), S.pdf_dane(cfg, req, rows, pid, oddzial, kto, logo));
+  // uwagi dla klienta na PDF (jak uwagi_klienta / uwagi_pdf w silnik.py, 2026-12-02)
+  S.uwagi_klienta = (body, req) => { let t = (body || {}).uwagi_kl; if ((t === undefined || t === null) && req) t = req.uwagi_kl; return String(t || "").replace(/\s+/g, " ").trim().slice(0, 300); };
+  S.uwagi_pdf = function (html, txt) {
+    if (!txt) return html;
+    const ramka = '<div class="ukl" style="margin:8px 0 0;padding:6px 12px;border:1px solid #ddd;border-left:4px solid #141414;border-radius:8px;' +
+      'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;' +
+      'text-transform:uppercase">Uwagi</b>' + esc(txt) + "</div>";
+    return html.split('<div class="cta">').join(ramka + '<div class="cta">');
+  };
   S.polacz_strony = function (strony) {   // jak polacz_strony w silnik.py
     if (strony.length === 1) return strony[0];
     const glowa = strony[0].split("<body>")[0];
@@ -825,9 +844,10 @@
         const ids = (body.ids || [body.id || 0]).map((x) => +x || 0).slice(0, 30);   // jak w silnik.py
         for (const pid of ids) if (!CECHY[pid] && S.KONTO.katalog_cechy) { try { zapamietaj_cechy({ id: pid, attrs: (await S.KONTO.katalog_cechy(pid)) || {} }); } catch (e) { /* bez cech z pliku */ } }
         const [o, dane] = S.oddzial_oferty({ oddzial: body.oddzial || OSTATNIA.req.oddzial });
-        if (body.porownanie) return [200, { html: S.porownanie_html(cfg, OSTATNIA.req, OSTATNIA.rows, ids, dane, S.KONTO.kto || "", body.logo || ""), oddzial: o, stron: 1 }];
+        const ukl = S.uwagi_klienta(body, OSTATNIA.req);
+        if (body.porownanie) return [200, { html: S.uwagi_pdf(S.porownanie_html(cfg, OSTATNIA.req, OSTATNIA.rows, ids, dane, S.KONTO.kto || "", body.logo || ""), ukl), oddzial: o, stron: 1 }];
         const strony = ids.map((pid) => S.pdf_html(cfg, OSTATNIA.req, OSTATNIA.rows, pid, dane, S.KONTO.kto || "", body.logo || ""));
-        return [200, { html: S.polacz_strony(strony), oddzial: o, stron: strony.length }];
+        return [200, { html: S.uwagi_pdf(S.polacz_strony(strony), ukl), oddzial: o, stron: strony.length }];
       }
       if (route === "/api/status") {
         if (!(body.status in S.STATUSY_OFERT) || !S.HIST || !S.HIST.status) return [400, { error: "Zły status" }];
@@ -844,13 +864,16 @@
         if (!rows.length) return [400, { error: "Brak wybranych opon." }];
         const keys = variants.map((v) => v.key);
         const summ = variants.map((v) => ({ wariant: vlabel(keys, v.key), modele: v.modele, opony: r2(v.opony), wymiana: r2(v.wymiana),
-          tpms: r2(v.tpms_kw), przech: r2(v.przech_kw), razem: r2(total(v)) }));
+          tpms: r2(v.tpms_kw), przech: r2(v.przech_kw), razem: r2(total(v)),
+          // marża netto dla handlowca (jak marza_wariantu w silnik.py): sprzedaż netto minus zakup opon netto
+          marza: r2(total(v) / (1 + parseFloat(cfg.vat_proc) / 100) - (v.zakup || 0)) }));
         const szt = {};   // ilość: każde auto raz (warianty tej samej opony się nie sumują)
         for (const r of rows) if (r.p) (szt[r.p.id] ??= {})[JSON.stringify([r.rej, r.pojazd, r.rozmiar])] = parseInt(r.ilosc, 10) || 0;
         const ul = [], seen = new Set();
         for (const r of rows) if (r.p && !seen.has(r.p.id)) { seen.add(r.p.id); ul.push({ id: r.p.id, nazwa: r.p.nazwa, cena: r.p.cena_brutto, auto: r.p.cena_auto, recznie: r.p.recznie, zakup: r.p.brutto_zak,
           szt: Object.values(szt[r.p.id] || {}).reduce((a, b) => a + b, 0) }); }
-        try { await save_hist(body, summ, rows); } catch (e) { warnings.push("Nie zapisano oferty w historii: " + (e.message || e)); }
+        try { await save_hist(body, summ.map(({ marza, ...w }) => w), rows); }   // marża tylko na ekranie
+         catch (e) { warnings.push("Nie zapisano oferty w historii: " + (e.message || e)); }
         const wc = new Map();
         for (const r of rows) if (r.wym_tak && r.wym_klucz && !wc.has(r.wym_klucz)) { const [d, t] = r.wym_klucz.split("|");
           wc.set(r.wym_klucz, { klucz: r.wym_klucz, opis: "Wymiana " + d + (t === "osobowy" ? "" : " " + (TYPY[t] || t)), cennik: r.wym_cennik, auto: r.wym_auto, cena: r.wym_szt, recznie: r.wym_recznie }); }

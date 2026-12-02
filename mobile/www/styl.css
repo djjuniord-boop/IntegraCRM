@@ -138,3 +138,7 @@ table.hist td:first-child,table.hist th:first-child{text-align:left}table.hist .
 .dk .btn{white-space:normal}
 
 .dk.brak{opacity:.6;border-style:dashed}
+/* marża dla handlowca i skrót oferty felg w Historii (2026-12-02) */
+.vcard .mz{display:flex;justify-content:space-between;padding:4px 8px;margin-top:6px;background:#f0fdf4;border-radius:6px;color:#14532d}.vcard .mz[hidden]{display:none}.vcard .mz.minus{background:#fef2f2;color:#991b1b}
+.mzb{margin-bottom:8px;width:auto;padding:6px 12px}
+table.hmac{border-collapse:collapse;margin-top:4px;font-size:12px}table.hmac td,table.hmac th{border:1px solid #e5e5e5;padding:2px 6px;text-align:right;white-space:nowrap}table.hmac th{background:#fafafa;color:#b00012}
