@@ -3,6 +3,11 @@
 Stałe ustalenia Daniela (właściciel). Zmiana, która je łamie, wymaga jego wyraźnej zgody. Nowa decyzja → dopisz
 wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w README modułów; tu tylko „co i dlaczego”.
 
+
+## SPÓJNY WYGLĄD (2026-12-02)
+- **Wszystko ujednolicone**: elementy tego samego rodzaju wyglądają i działają tak samo w całym programie (i w telefonie) –
+  np. każde pole uwag ma ten sam układ i przycisk „Zapisz uwagi”. Nowy element = najpierw sprawdź, jak wygląda podobny,
+  i zrób tak samo.
 ## Jak pracujemy
 - **Wydanie tylko przez `tools/wydaj.sh`** (testy → beta + main → czekanie na budowę tej zmiany → sprawdzenie wydania).
   Nigdy ręczne `git push` na beta/main. „Wydane” mówimy dopiero, gdy skrypt skończył się ✅. (2026-11-24)
