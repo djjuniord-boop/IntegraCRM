@@ -486,6 +486,11 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             pg.evaluate("FIL=2;fLicz()")
             pg.wait_for_timeout(200)
             assert pg.evaluate("FOID") != o1 and not pg.evaluate("FZAP") and "NOWA oferta" in pg.evaluate("FNOWA_INFO")
+            # 2026-12-02: oferta felg z Historii (bez wyszukiwania) – zdjęcia dociągane z bazy przed PDF
+            pg.evaluate("FZDJ.clear();FPEL={}")
+            pg.evaluate("fPelne()")
+            pg.wait_for_timeout(300)
+            assert pg.evaluate("FWS.length>0 && FWS.every(f=>FZDJ.has(+f.id))") and pg.evaluate("fCialo(1).fotos[FWS[0].id].length") >= 1
             # 2026-12-01: do 3 opon w ofercie felg – macierz felgi × opony
             pg.evaluate("FOPS=[{id:11,nazwa:'OPONA A'},{id:12,nazwa:'OPONA B'}];fWybrane()")
             assert pg.evaluate("fCialo().opony.map(o=>o.id).join()") == "11,12" and pg.evaluate("fCialo().opona.id") == 11
