@@ -631,6 +631,14 @@
     const hay = (rec.klient + " " + rec.pojazdy.map((v) => (v.rej || "") + " " + (v.pojazd || "") + " " + (v.rozmiar || "")).join(" ") + " " + summ.flatMap((w) => w.modele).join(" ")).toLowerCase();
     await S.HIST.save(oid, rec.klient, rec, hay);
   }
+  // jak macierz_hist w silnik.py: tylko teksty i liczby, najwyżej 3×3
+  S.macierz_hist = function (m) {
+    if (!m || typeof m !== "object" || !Array.isArray(m.ceny)) return null;
+    const tx = (l) => (Array.isArray(l) ? l.slice(0, 3).map((x) => String(x ?? "").slice(0, 200)) : []);
+    const ceny = m.ceny.slice(0, 3).map((r) => (Array.isArray(r) ? r.slice(0, 3).map((x) => Math.round(parseFloat(x) * 100) / 100) : []));
+    if (ceny.some((r) => r.some((x) => isNaN(x)))) return null;
+    return { felgi: tx(m.felgi), opony: tx(m.opony), ceny };
+  };
   S.list_hist = async function (q) {
     const recs = S.HIST ? await S.HIST.list(q || "") : [];
     return recs.filter((row) => row.dane && row.dane.oid).map((row) => {
@@ -641,7 +649,7 @@
         razem: Math.max(0, ...(r.warianty || []).map((w) => w.razem || 0)), zrodlo: r.zrodlo || "Panel",
         status: row.status || "nowa", status_at: row.status_at || "", oddzwon: S.do_oddzwonienia(row.status, row.status_at),
         uwagi: row.uwagi || "", uwagi_at: row.uwagi_at || "", uwagi_kto: row.uwagi_kto || "",
-        macierz: r.macierz && typeof r.macierz === "object" ? r.macierz : null };
+        macierz: S.macierz_hist(r.macierz) };
     });
   };
 
@@ -778,7 +786,7 @@
   S.uwagi_pdf = function (html, txt) {
     if (!txt) return html;
     const ramka = '<div class="ukl" style="margin:8px 0 0;padding:6px 12px;border:1px solid #ddd;border-left:4px solid #141414;border-radius:8px;' +
-      'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;' +
+      'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;' +
       'text-transform:uppercase">Uwagi</b>' + esc(txt) + "</div>";
     return html.split('<div class="cta">').join(ramka + '<div class="cta">');
   };
@@ -864,7 +872,8 @@
         const ul = [], seen = new Set();
         for (const r of rows) if (r.p && !seen.has(r.p.id)) { seen.add(r.p.id); ul.push({ id: r.p.id, nazwa: r.p.nazwa, cena: r.p.cena_brutto, auto: r.p.cena_auto, recznie: r.p.recznie, zakup: r.p.brutto_zak,
           szt: Object.values(szt[r.p.id] || {}).reduce((a, b) => a + b, 0) }); }
-        try { await save_hist(body, summ, rows); } catch (e) { warnings.push("Nie zapisano oferty w historii: " + (e.message || e)); }
+        try { await save_hist(body, summ.map(({ marza, ...w }) => w), rows); }   // marża tylko na ekranie
+         catch (e) { warnings.push("Nie zapisano oferty w historii: " + (e.message || e)); }
         const wc = new Map();
         for (const r of rows) if (r.wym_tak && r.wym_klucz && !wc.has(r.wym_klucz)) { const [d, t] = r.wym_klucz.split("|");
           wc.set(r.wym_klucz, { klucz: r.wym_klucz, opis: "Wymiana " + d + (t === "osobowy" ? "" : " " + (TYPY[t] || t)), cennik: r.wym_cennik, auto: r.wym_auto, cena: r.wym_szt, recznie: r.wym_recznie }); }

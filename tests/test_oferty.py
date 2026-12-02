@@ -513,7 +513,10 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         p0, vat = r["propozycje"][0], 1 + S.load_cfg()["vat_proc"] / 100
         zak = sum(x["q"] * {"felga": S.FELGI_OSTATNIE[5]["netto"], "opona": 400.0}.get(x["k"], 0) for x in p0["pozycje"] if x["k"] != "opona") + 4 * 400.0
         assert abs(p0["warianty"][1]["marza"] - round(p0["warianty"][1]["razem"] / vat - zak, 2)) < 0.02 and p0["warianty"][0]["marza"] == p0["marza"]
-        assert "marza" not in S.handle("/api/felgi_pdf", bm)[1]["html"].lower()   # marża nigdy na PDF
+        hp = S.handle("/api/felgi_pdf", bm)[1]["html"]
+        assert "marż" not in hp.lower() and S.pl(p0["warianty"][1]["marza"]) not in hp   # marża nigdy na PDF
+        assert S.macierz_hist({"felgi": ["<b>", None], "opony": "x", "ceny": [["<img>"]]}) is None and S.macierz_hist({"ceny": {}}) is None
+        assert S.macierz_hist({"felgi": ["A"] * 5, "ceny": [[1, "2.5"]]}) == {"felgi": ["A"] * 3, "opony": [], "ceny": [[1.0, 2.5]]}
         h = S.handle("/api/felgi_pdf", dict(bm, uwagi_kl="Cena z <montażem>  i wyważeniem"))[1]["html"]
         assert 'class="ukl"' in h and "Cena z &lt;montażem&gt; i wyważeniem" in h and h.index('class="ukl"') < h.index('class="cta"')
         assert 'class="ukl"' not in S.handle("/api/felgi_pdf", bm)[1]["html"]

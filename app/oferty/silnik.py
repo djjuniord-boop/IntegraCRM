@@ -981,6 +981,20 @@ def save_hist(req, summ, rows=None):
            + " " + " ".join(m for w in summ for m in w.get("modele", []))).lower()
     HIST.save(oid, rec["klient"], rec, hay, owner=str(req.get("owner") or "").lower())   # oferta kolegi z oddziału – ten sam wpis
 
+def macierz_hist(m):
+    """Skrót felg z Historii (dane z bazy – mogą być zmienione przez kogokolwiek z dostępem): tylko teksty i liczby, najwyżej 3×3."""
+    try:
+        if not isinstance(m, dict):
+            return None
+        tx = lambda l: [str(x)[:200] for x in l[:3]] if isinstance(l, list) else []
+        if not isinstance(m.get("ceny"), list) or not all(isinstance(r, list) for r in m["ceny"]):
+            return None
+        ceny = [[round(float(x), 2) for x in r[:3]] for r in m["ceny"][:3]]
+        return {"felgi": tx(m.get("felgi")), "opony": tx(m.get("opony")), "ceny": ceny}
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return None
+
+
 def list_hist(q=""):
     out = []
     try:
@@ -1000,7 +1014,7 @@ def list_hist(q=""):
                     "status": row.get("status") or "nowa", "status_at": row.get("status_at") or "",
                     "oddzwon": do_oddzwonienia(row.get("status"), row.get("status_at")),
                     "uwagi": row.get("uwagi") or "", "uwagi_at": row.get("uwagi_at") or "", "uwagi_kto": row.get("uwagi_kto") or "",
-                    "macierz": r.get("macierz") if isinstance(r.get("macierz"), dict) else None})
+                    "macierz": macierz_hist(r.get("macierz"))})
     return out
 
 
@@ -1397,7 +1411,7 @@ def uwagi_pdf(html, txt):
     if not txt:
         return html
     ramka = ('<div class="ukl" style="margin:8px 0 0;padding:6px 12px;border:1px solid #ddd;border-left:4px solid #141414;border-radius:8px;'
-             'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;'
+             'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;'
              'text-transform:uppercase">Uwagi</b>%s</div>' % _esc(txt))
     return html.replace('<div class="cta">', ramka + '<div class="cta">')
 
@@ -2276,7 +2290,7 @@ def handle(path, body=None, open_path=None):
                                "recznie": p["recznie"], "zakup": p["brutto_zak"],
                                "szt": sum(szt.get(p["id"], {}).values())})
             try:
-                save_hist(body, summ, rows)
+                save_hist(body, [{k: v for k, v in w.items() if k != "marza"} for w in summ], rows)   # marża tylko na ekranie
             except Exception as e:
                 warns.append("Nie zapisano oferty w historii: %s" % e)
             wc = {}

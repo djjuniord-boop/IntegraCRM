@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.37"
+VERSION = "1.2.38"
 RELEASED = "2026-11-27"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,14 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.38",
+        "date": "2026-12-02",
+        "changes": ["Historia ofert: oferta felg w skrócie – felgi A/B/C, opony 1/2/3 i mała tabela z ceną każdego kompletu",
+                    "Oferty opon i felg: przycisk „👁 Pokaż marżę” – marża netto w złotych (towar i usługi razem, przy kilku oponach dla każdego zestawu); tylko na ekranie, nigdy w PDF",
+                    "Oferty opon i felg: pole „Uwagi dla klienta” – tekst drukuje się na PDF nad telefonem i zapisuje w Historii",
+                    "Otwarcie oferty opon z Historii, gdy otwarty był widok Felgi, przełącza teraz na Opony"],
+    },
     {
         "version": "1.2.37",
         "date": "2026-12-01",

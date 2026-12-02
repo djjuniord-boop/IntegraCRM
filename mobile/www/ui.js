@@ -232,7 +232,7 @@ let MZ = false;
 function mzTog(b) { MZ = !MZ; document.querySelectorAll("#sum .mz").forEach((e) => (e.hidden = !MZ)); b.textContent = MZ ? "🙈 Ukryj marżę" : "👁 Pokaż marżę"; }
 // Historia: oferta felg w skrócie – felgi A/B/C × opony 1/2/3 z cenami kompletów (jak w Panelu)
 function hMac(m) {
-  const F = m.felgi || [], O = m.opony || [], C = m.ceny || [], L = "ABC", k = (t) => esc(t.length > 34 ? t.slice(0, 34) + "…" : t);
+  const A = (x) => (Array.isArray(x) ? x : []), F = A(m.felgi), O = A(m.opony), C = A(m.ceny).map(A), L = "ABC", k = (t) => { t = String(t ?? ""); return esc(t.length > 34 ? t.slice(0, 34) + "…" : t); };
   return F.map((f, i) => `<div><b style="color:#b00012">${L[i] || i + 1}</b> ${k(f)}</div>`).join("") + O.map((o, j) => `<div><b style="color:#b00012">${j + 1}</b> ${k(o)}</div>`).join("") +
     `<table class="hmac"><tr><th></th>${F.map((f, i) => `<th>${L[i] || i + 1}</th>`).join("")}</tr>${(O.length ? O : [""]).map((o, j) => `<tr><th>${O.length ? j + 1 : ""}</th>${F.map((f, i) => `<td>${C[i] && C[i][j] != null ? zl(C[i][j]) : "–"}</td>`).join("")}</tr>`).join("")}</table>`;
 }
