@@ -337,9 +337,6 @@ function podgladWiersz_(w) {
   var r = wierszWg_(sh, PODGLAD_NAGL.length, w[K.ID - 1]) || sh.getLastRow() + 1;
   sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setValues([podglad_(w)])
     .setBackground(w[K.PRZYW - 1] === true ? CZERWONY : null);
-  var st = JSON.parse(P().getProperty('KOLORY') || '{}');   // żeby skan kolorów nie odesłał tego z powrotem
-  st[w[K.ID - 1]] = w[K.PRZYW - 1] === true;
-  P().setProperty('KOLORY', JSON.stringify(st));
 }
 
 /** Wiersz z programu → DEPOZYT i Arkusz1. */
@@ -374,7 +371,6 @@ function odswiezPodglad() {
   sh.setFrozenRows(1);
   sh.getRange(1, 9, sh.getMaxRows(), 1).setFontColor('#990000');
   sh.hideColumns(PODGLAD_NAGL.length);
-  P().setProperty('KOLORY', JSON.stringify(stanKolorow_(sh)));
 }
 
 function stanKolorow_(sh) {   // {id: czerwony?}
@@ -437,7 +433,11 @@ function przyZmianie(e) {
 function skanKolorow_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(PODGLAD);
   if (!sh || !P().getProperty('ARCHIWUM')) return;
-  var stary = JSON.parse(P().getProperty('KOLORY') || '{}');
+  var dep = SpreadsheetApp.getActive().getSheetByName(ARKUSZ), stary = {};   // stan programu = zakładka DEPOZYT
+  if (!dep || dep.getLastRow() < 2) return;
+  dep.getRange(2, 1, dep.getLastRow() - 1, NAGLOWKI.length).getValues().forEach(function (x) {
+    if (x[K.ID - 1]) stary[x[K.ID - 1]] = x[K.PRZYW - 1] === true;
+  });
   var teraz = stanKolorow_(sh);
   var bledy = [];
   Object.keys(teraz).forEach(function (id) {
@@ -453,6 +453,5 @@ function skanKolorow_() {
       } catch (e2) {}
     }
   });
-  P().setProperty('KOLORY', JSON.stringify(teraz));
   if (bledy.length) SpreadsheetApp.getActive().toast('Nie zapisano w programie:\n' + bledy.slice(0, 3).join('\n'), 'Depozyt', 10);
 }
