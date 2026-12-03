@@ -168,7 +168,7 @@
     const out = [], f = "branch=eq." + encodeURIComponent(branch);
     for (let off = 0; ; off += 1000) {   // PostgREST oddaje najwyżej 1000 wierszy naraz
       const r = (await A.db("GET", `/rest/v1/depozyt?select=*&${f}&order=id&limit=1000&offset=${off}`)) || [];
-      out.push(...r); if (r.length < 1000) return out;
+      out.push(...r); if (r.length < 1000) return out.filter((x) => !x.usunieta);   // usunięte (ukryte) pomijamy
     }
   };
   A.depZmiany = async (branch, od) => (await A.db("GET", "/rest/v1/depozyt?select=*&branch=eq." + encodeURIComponent(branch) + "&zmieniono=gt." + encodeURIComponent(od) + "&order=zmieniono&limit=1000")) || [];

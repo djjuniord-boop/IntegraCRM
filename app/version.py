@@ -1,7 +1,7 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.40"
-RELEASED = "2026-11-27"
+VERSION = "1.2.41"
+RELEASED = "2026-12-03"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
 # w Ustawieniach (data/config.json -> update_source). Puste = aktualizacje wyłączone.
@@ -11,6 +11,13 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.41",
+        "date": "2026-12-03",
+        "changes": ["DEPOZYT: usuwanie pozycji – prawy przycisk → „Usuń pozycję…”. Pozycja znika z programu, z arkusza Google i z telefonów, w historii zostaje wpis (kto i kiedy)",
+                    "DEPOZYT: przycisk „Usunięte” – lista usuniętych pozycji z możliwością przywrócenia",
+                    "Arkusz Google: usunięcie wiersza w arkuszu też usuwa pozycję w programie (najwyżej 10 naraz – większe usunięcie wiersze przywracają)"],
+    },
     {
         "version": "1.2.40",
         "date": "2026-12-02",

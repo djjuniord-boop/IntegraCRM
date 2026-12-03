@@ -28,6 +28,12 @@ Testy: `tests/test_depozyt.py` (szukanie, raport w układzie Integry na zmyślon
 
 Arkusz Google: `tools/arkusz_depozyt.gs` (Apps Script) – synchronizacja dwustronna; baza powiadamia arkusz od razu
 (wyzwalacz `depozyt_do_arkusza` + pg_net, konfiguracja w `depozyt_arkusz_cfg`), zapas – co minutę.
+Połączone są dwie zakładki arkusza: `DEPOZYT` (checkboxy) i `Arkusz1` (stary układ: czerwony kolor = przywiezione,
+ukryte kolumny J = ID, K = ostatni stan zapisany przez skrypt).
+
+Usuwanie: pozycja nie jest kasowana, tylko ukrywana (`usunieta`, `usunieta_kto`; `depozyt_zmien(id, 'usunieta', 1/0)`,
+wpis w historii). Program, telefon i arkusz pomijają usunięte; okno „Usunięte” → Przywróć. Usunięcie wiersza
+w arkuszu = usunięcie pozycji (najwyżej 10 naraz, więcej → wiersze wracają). SQL: `supabase/depozyt_usuwanie_2026-12-03.sql`.
 
 Ustawienia oddziału (`depozyt_ustawienia`, okno `UstawieniaOkno`, tylko admin): sezon na start, ukryte sezony,
 trasa (kolejność regałów, `szukaj.TRASA`), uprawnienia cofania i edycji numeru/lokalizacji – sprawdza `depozyt_zmien`.
