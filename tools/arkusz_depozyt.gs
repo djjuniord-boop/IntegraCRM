@@ -7,6 +7,9 @@
  * Program → arkusz: baza od razu wysyła każdą zmianę do aplikacji internetowej tego skryptu (doPost, klucz),
  *   a co minutę – na wszelki wypadek – pobierane są pozycje zmienione od ostatniej synchronizacji (`zmieniono`).
  *
+ * Zakładka „Arkusz1” (stary układ spisu) = podgląd tylko do odczytu: wiersz w wiersz jak DEPOZYT, przywiezione na
+ *   czerwono; odświeżana po każdej zmianie (z arkusza i z programu). Przed pierwszą przebudową kopia „archiwum”.
+ *
  * Konto: osobne konto programu z modułem „depozyt” i oddziałem (np. „Arkusz Google”). E-mail i hasło wpisuje
  * właściciel w menu Depozyt → Ustawienia połączenia (zapisują się we właściwościach skryptu, nie w arkuszu).
  * Bez haseł i danych klientów w tym pliku – jest w publicznym repozytorium.
@@ -15,6 +18,8 @@ var URL = 'https://nlrwulrtaocuemfmlfav.supabase.co';
 var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5scnd1bHJ0YW9jdWVtZm1sZmF2Iiwi' +
            'cm9sZSI6ImFub24iLCJpYXQiOjE3OTE4ODY2NTYsImV4cCI6MjEwNzQ2MjY1Nn0.F6Qd7vvYuDZs4Opt_4dnOPmPpsKB8rzAZ5iF47h6gtk';
 var ARKUSZ = 'DEPOZYT';
+var PODGLAD = 'Arkusz1';
+var PODGLAD_NAGL = ['NR REJ.', 'LOK', 'MARKA', 'MARKA', 'ILOŚĆ', 'SEZON', 'UWAGI', 'KOMENTARZ', 'DATA I GODZINA'];
 // kolumny (1 = A)
 var K = {PRZYW: 1, NR: 2, LOK: 3, MARKA: 4, MARKA2: 5, ILOSC: 6, RODZAJ: 7, UWAGI: 8, KOM: 9, KIEDY: 10, KTO: 11,
          ID: 12};
@@ -30,6 +35,7 @@ function onOpen() {
     .addItem('Wczytaj cały spis z programu (od nowa)', 'wczytajWszystko')
     .addItem('Synchronizuj teraz', 'synchronizuj')
     .addItem('Włącz automatyczną synchronizację', 'wlaczAutomat')
+    .addItem('Odśwież zakładkę Arkusz1 (podgląd)', 'odswiezPodglad')
     .addItem('Natychmiastowe zmiany z programu – dane dla bazy', 'daneDlaBazy')
     .addToUi();
 }
@@ -169,9 +175,11 @@ function synchronizuj() {
       var i = ids.indexOf(String(p.id));
       if (i >= 0) {
         sh.getRange(i + 2, 1, 1, NAGLOWKI.length).setValues([wiersz_(p)]);
+        podgladWiersz_(i + 2, wiersz_(p));
       } else {
         ostatni += 1;
         sh.getRange(ostatni, 1, 1, NAGLOWKI.length).setValues([wiersz_(p)]);
+        podgladWiersz_(ostatni, wiersz_(p));
         ids.push(String(p.id));
       }
     });
@@ -225,6 +233,11 @@ function przyEdycji(e) {
       } catch (e2) {}
     }
   }
+  try {   // podgląd Arkusz1 – te same wiersze
+    var ile = Math.min(nr, 200);
+    var akt = sh.getRange(r0, 1, ile, NAGLOWKI.length).getValues();
+    akt.forEach(function (w, i) { podgladWiersz_(r0 + i, w); });
+  } catch (e3) {}
   if (bledy.length) SpreadsheetApp.getActive().toast('Nie zapisano w programie:\n' + bledy.slice(0, 5).join('\n'), 'Depozyt', 10);
 }
 
@@ -271,8 +284,59 @@ function doPost(e) {
     var i = ids.indexOf(String(p.id));
     var r = i >= 0 ? i + 2 : ostatni + 1;
     sh.getRange(r, 1, 1, NAGLOWKI.length).setValues([wiersz_(p)]);
+    podgladWiersz_(r, wiersz_(p));
   } finally {
     lock.releaseLock();
   }
   return ContentService.createTextOutput('ok');
+}
+
+/* ---------- Zakładka „Arkusz1” – podgląd w starym układzie (tylko do odczytu) ---------- */
+
+function podglad_(w) {   // wiersz DEPOZYT → wiersz Arkusz1
+  return [w[K.NR - 1], w[K.LOK - 1], w[K.MARKA - 1], w[K.MARKA2 - 1], w[K.ILOSC - 1], w[K.RODZAJ - 1],
+          w[K.UWAGI - 1], w[K.KOM - 1], w[K.KIEDY - 1]];
+}
+
+function podgladArkusz_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(PODGLAD);
+  if (sh && !P().getProperty('ARCHIWUM')) {   // raz: kopia starego spisu, zanim go przebudujemy
+    sh.copyTo(ss).setName(PODGLAD + ' – archiwum ' + Utilities.formatDate(new Date(), 'Europe/Warsaw', 'dd.MM'));
+    P().setProperty('ARCHIWUM', '1');
+  }
+  return sh || ss.insertSheet(PODGLAD);
+}
+
+/** Jeden wiersz podglądu (ten sam numer wiersza co w DEPOZYT). */
+function podgladWiersz_(r, w) {
+  if (r < 2 || !P().getProperty('ARCHIWUM')) return;   // przed pierwszą przebudową nie ruszamy starego spisu
+  var sh = SpreadsheetApp.getActive().getSheetByName(PODGLAD);
+  if (!sh) return;
+  var pusty = !w[K.NR - 1] && !w[K.ID - 1];
+  sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setValues([pusty ? PODGLAD_NAGL.map(function () { return ''; }) : podglad_(w)])
+    .setBackground(w[K.PRZYW - 1] === true ? '#ff0000' : null);
+}
+
+/** Cały podgląd od nowa z zakładki DEPOZYT. */
+function odswiezPodglad() {
+  var dep = SpreadsheetApp.getActive().getSheetByName(ARKUSZ);
+  if (!dep) return;
+  var sh = podgladArkusz_();
+  var n = Math.max(dep.getLastRow() - 1, 0);
+  var w = n ? dep.getRange(2, 1, n, NAGLOWKI.length).getValues() : [];
+  sh.clear();
+  sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(function (x) { x.remove(); });
+  if (sh.getFilter()) sh.getFilter().remove();
+  if (sh.getMaxRows() < n + 300) sh.insertRowsAfter(sh.getMaxRows(), n + 300 - sh.getMaxRows());
+  sh.getRange(1, 1, 1, PODGLAD_NAGL.length).setValues([PODGLAD_NAGL]).setFontWeight('bold');
+  if (n) {
+    sh.getRange(2, 1, n, PODGLAD_NAGL.length).setValues(w.map(podglad_))
+      .setBackgrounds(w.map(function (x) {
+        var k = x[K.PRZYW - 1] === true ? '#ff0000' : null;
+        return PODGLAD_NAGL.map(function () { return k; });
+      }));
+  }
+  sh.setFrozenRows(1);
+  sh.protect().setDescription('Podgląd – zmiany wpisuj w zakładce DEPOZYT').setWarningOnly(true);
 }
