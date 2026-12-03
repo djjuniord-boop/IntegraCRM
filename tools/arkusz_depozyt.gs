@@ -10,7 +10,7 @@
  * Zakładka „Arkusz1” (stary układ spisu) też jest połączona w obie strony: wpis w komórce → program,
  *   pokolorowanie wiersza na czerwono → przywiezione (wyzwalacz „Przy zmianie” + sprawdzenie co minutę),
  *   nowy wiersz (NR + LOK) → nowa pozycja. Ukryta kolumna J = ID. Przed pierwszą przebudową kopia „archiwum”.
- * Usunięcie wiersza (w DEPOZYT albo w Arkusz1) = usunięcie pozycji w programie (ukrycie, z historią, do przywrócenia
+ * Usunięcie wiersza albo wyczyszczenie w nim numeru i lokalizacji (w DEPOZYT albo w Arkusz1) = usunięcie pozycji w programie (ukrycie, z historią, do przywrócenia
  *   w programie: „Usunięte”). Więcej niż LIMIT_USUN naraz → wiersze wracają (ochrona przed pomyłką).
  *
  * Konto: osobne konto programu z modułem „depozyt” i oddziałem (np. „Arkusz Google”). E-mail i hasło wpisuje
@@ -204,9 +204,11 @@ function przyEdycjiBez_(e) {
                                      'Depozyt', 8);
   }
   var bledy = [];
+  var wyczysc = wyczyszczone_(sh, r0, Math.min(nr, 200), K.ID, [K.NR, K.LOK]);
   for (var r = r0; r < r0 + nr && r < r0 + 200; r++) {
     var wiersz = sh.getRange(r, 1, 1, NAGLOWKI.length).getValues()[0];
     var id = wiersz[K.ID - 1];
+    if (id && wyczysc[r]) { usunPozycje_(id); continue; }
     try {
       if (!id) {   // nowy wiersz: dodaj, gdy jest numer i lokalizacja
         if (wiersz[K.NR - 1] && wiersz[K.LOK - 1]) {
@@ -411,9 +413,11 @@ function edycjaArkusz1_(e) {
   var r0 = e.range.getRow(), c0 = e.range.getColumn();
   var nr = Math.min(e.range.getNumRows(), 200), nc = e.range.getNumColumns();
   var bledy = [];
+  var wyczysc = wyczyszczone_(sh, r0, nr, A1_ID, [1, 2]);
   for (var r = r0; r < r0 + nr; r++) {
     var w = sh.getRange(r, 1, 1, PODGLAD_NAGL.length).getValues()[0];
     var id = w[A1_ID - 1];
+    if (id && wyczysc[r]) { usunPozycje_(id); continue; }
     try {
       if (!id) {
         if (w[0] && w[1]) {
@@ -531,4 +535,40 @@ function wykryjUsuniete_() {
   });
   if (bledy.length) ss.toast('Nie usunięto w programie (wiersze wróciły):\n' + bledy.slice(0, 3).join('\n'), 'Depozyt', 10);
   else ss.toast('Usunięto ze spisu: ' + braki.length + '. Przywrócić można w programie (Depozyt → Usunięte).', 'Depozyt', 8);
+}
+
+/** Wiersze z ID, w których wyczyszczono numer i lokalizację (Delete na wierszu) = usunięcie pozycji.
+ *  Więcej niż LIMIT_USUN naraz – nic nie usuwamy, wiersze wracają z programu. Zwraca {nr_wiersza: true}. */
+function wyczyszczone_(sh, r0, n, kolId, kolPuste) {
+  var dane = sh.getRange(r0, 1, n, Math.max(kolId, kolPuste[1])).getValues(), out = {}, ile = 0;
+  dane.forEach(function (w, i) {
+    if (w[kolId - 1] && kolPuste.every(function (c) { return String(w[c - 1]).trim() === ''; })) { out[r0 + i] = true; ile++; }
+  });
+  if (ile > LIMIT_USUN) {
+    Object.keys(out).forEach(function (r) {
+      var id = sh.getRange(Number(r), kolId).getValue();
+      var t = api_('get', '/rest/v1/depozyt?select=*&id=eq.' + Number(id));
+      if (t && t.length) wszedzie_(t[0]);
+    });
+    SpreadsheetApp.getActive().toast('Wyczyszczono naraz ' + ile + ' pozycji – to za dużo (najwyżej ' + LIMIT_USUN +
+                                     '), wiersze wróciły. Większe usuwanie zrób w programie.', 'Depozyt', 15);
+    return {};
+  }
+  return out;
+}
+
+function usunPozycje_(id) {
+  try {
+    var p = api_('post', '/rest/v1/rpc/depozyt_zmien', {p_id: Number(id), p_pole: 'usunieta', p_wartosc: '1'});
+    if (p && p.usunieta) {
+      usunWszedzie_(id);
+      SpreadsheetApp.getActive().toast('Usunięto ze spisu: ' + (p.nr || '') + '. Przywrócić można w programie (Depozyt → Usunięte).', 'Depozyt', 8);
+    }
+  } catch (err) {
+    SpreadsheetApp.getActive().toast('Nie usunięto w programie: ' + err.message, 'Depozyt', 10);
+    try {
+      var t = api_('get', '/rest/v1/depozyt?select=*&id=eq.' + Number(id));
+      if (t && t.length) wszedzie_(t[0]);
+    } catch (e2) {}
+  }
 }
