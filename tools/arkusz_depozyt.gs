@@ -144,6 +144,7 @@ function wczytajWszystko() {
   var n = Math.max(rows.length + 300, 500);   // zapas na nowe wiersze
   if (sh.getMaxRows() < n + 1) sh.insertRowsAfter(sh.getMaxRows(), n + 1 - sh.getMaxRows());
   sh.getRange(2, K.PRZYW, n, 1).insertCheckboxes();
+  sh.getRange(1, K.KIEDY, n + 1, 1).setNumberFormat('@');
   var caly = sh.getRange(2, 1, n, NAGLOWKI.length);
   sh.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$A2=TRUE').setBackground('#ff9999')
@@ -335,6 +336,7 @@ function podgladWiersz_(w) {
   var sh = SpreadsheetApp.getActive().getSheetByName(PODGLAD);
   if (!sh || !w[K.ID - 1]) return;
   var r = wierszWg_(sh, PODGLAD_NAGL.length, w[K.ID - 1]) || sh.getLastRow() + 1;
+  sh.getRange(r, 9).setNumberFormat('@');   // data jako tekst (bez zamiany na datę)
   sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setValues([podglad_(w)])
     .setBackground(w[K.PRZYW - 1] === true ? CZERWONY : null);
 }
@@ -361,6 +363,7 @@ function odswiezPodglad() {
   if (sh.getFilter()) sh.getFilter().remove();
   if (sh.getMaxRows() < w.length + 300) sh.insertRowsAfter(sh.getMaxRows(), w.length + 300 - sh.getMaxRows());
   sh.getRange(1, 1, 1, PODGLAD_NAGL.length).setValues([PODGLAD_NAGL]).setFontWeight('bold');
+  sh.getRange(1, 9, sh.getMaxRows(), 1).setNumberFormat('@');   // data jako tekst
   if (w.length) {
     sh.getRange(2, 1, w.length, PODGLAD_NAGL.length).setValues(w.map(podglad_))
       .setBackgrounds(w.map(function (x) {
