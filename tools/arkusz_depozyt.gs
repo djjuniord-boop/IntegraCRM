@@ -20,7 +20,8 @@ var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
            'cm9sZSI6ImFub24iLCJpYXQiOjE3OTE4ODY2NTYsImV4cCI6MjEwNzQ2MjY1Nn0.F6Qd7vvYuDZs4Opt_4dnOPmPpsKB8rzAZ5iF47h6gtk';
 var ARKUSZ = 'DEPOZYT';
 var PODGLAD = 'Arkusz1';
-var PODGLAD_NAGL = ['NR REJ.', 'LOK', 'MARKA', 'MARKA', 'ILOŚĆ', 'SEZON', 'UWAGI', 'KOMENTARZ', 'DATA I GODZINA', 'ID'];
+var PODGLAD_NAGL = ['NR REJ.', 'LOK', 'MARKA', 'MARKA', 'ILOŚĆ', 'SEZON', 'UWAGI', 'KOMENTARZ', 'DATA I GODZINA', 'ID', 'STAN'];
+var A1_ID = 10, A1_STAN = 11;   // ukryte: ID pozycji i ostatni zapisany stan „przywiezione” (do wykrywania koloru)
 var POLE_A1 = {1: 'nr', 2: 'lok', 3: 'marka', 4: 'marka2', 5: 'ilosc', 6: 'rodzaj', 7: 'uwagi', 8: 'komentarz'};
 // kolumny (1 = A)
 var K = {PRZYW: 1, NR: 2, LOK: 3, MARKA: 4, MARKA2: 5, ILOSC: 6, RODZAJ: 7, UWAGI: 8, KOM: 9, KIEDY: 10, KTO: 11,
@@ -301,7 +302,7 @@ function doPost(e) {
 
 function podglad_(w) {   // wiersz DEPOZYT → wiersz Arkusz1
   return [w[K.NR - 1], w[K.LOK - 1], w[K.MARKA - 1], w[K.MARKA2 - 1], w[K.ILOSC - 1], w[K.RODZAJ - 1],
-          w[K.UWAGI - 1], w[K.KOM - 1], w[K.KIEDY - 1], w[K.ID - 1]];
+          w[K.UWAGI - 1], w[K.KOM - 1], w[K.KIEDY - 1], w[K.ID - 1], w[K.PRZYW - 1] === true ? 'T' : 'N'];
 }
 var CZERWONY = '#ff0000';
 function czerwony_(kolor) {   // każdy czerwonawy kolor tła = przywiezione
@@ -335,7 +336,7 @@ function podgladWiersz_(w) {
   if (!P().getProperty('ARCHIWUM')) return;
   var sh = SpreadsheetApp.getActive().getSheetByName(PODGLAD);
   if (!sh || !w[K.ID - 1]) return;
-  var r = wierszWg_(sh, PODGLAD_NAGL.length, w[K.ID - 1]) || sh.getLastRow() + 1;
+  var r = wierszWg_(sh, A1_ID, w[K.ID - 1]) || sh.getLastRow() + 1;
   sh.getRange(r, 9).setNumberFormat('@');   // data jako tekst (bez zamiany na datę)
   sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setValues([podglad_(w)])
     .setBackground(w[K.PRZYW - 1] === true ? CZERWONY : null);
@@ -373,15 +374,17 @@ function odswiezPodglad() {
   }
   sh.setFrozenRows(1);
   sh.getRange(1, 9, sh.getMaxRows(), 1).setFontColor('#990000');
-  sh.hideColumns(PODGLAD_NAGL.length);
+  sh.hideColumns(A1_ID, 2);
 }
 
 function stanKolorow_(sh) {   // {id: czerwony?}
   var n = sh.getLastRow(), st = {};
   if (n < 2) return st;
-  var ids = sh.getRange(2, PODGLAD_NAGL.length, n - 1, 1).getValues();
+  var ids = sh.getRange(2, A1_ID, n - 1, 2).getValues();
   var kol = sh.getRange(2, 1, n - 1, 1).getBackgrounds();
-  for (var i = 0; i < ids.length; i++) if (ids[i][0]) st[ids[i][0]] = czerwony_(kol[i][0]);
+  for (var i = 0; i < ids.length; i++) {
+    if (ids[i][0] && (ids[i][1] === 'T' || ids[i][1] === 'N')) st[ids[i][0]] = {czerw: czerwony_(kol[i][0]), stan: ids[i][1] === 'T'};
+  }
   return st;
 }
 
@@ -393,7 +396,7 @@ function edycjaArkusz1_(e) {
   var bledy = [];
   for (var r = r0; r < r0 + nr; r++) {
     var w = sh.getRange(r, 1, 1, PODGLAD_NAGL.length).getValues()[0];
-    var id = w[PODGLAD_NAGL.length - 1];
+    var id = w[A1_ID - 1];
     try {
       if (!id) {
         if (w[0] && w[1]) {
@@ -402,7 +405,7 @@ function edycjaArkusz1_(e) {
             p_lok: String(w[1]), p_marka: String(w[2] || ''), p_ilosc: String(w[4] || ''),
             p_rodzaj: String(w[5] || ''), p_uwagi: String(w[6] || '')});
           if (p && p.id) {
-            sh.getRange(r, PODGLAD_NAGL.length).setValue(p.id);
+            sh.getRange(r, A1_ID).setValue(p.id);
             wszedzie_(p);
           }
         }
@@ -434,25 +437,22 @@ function przyZmianie(e) {
 
 /** Czerwony wiersz w Arkusz1 = przywiezione; zdjęty kolor = cofnięcie (tylko administrator). */
 function skanKolorow_() {
+  // Zmiana tylko wtedy, gdy kolor wiersza różni się od stanu, który skrypt sam ostatnio zapisał (ukryta kolumna K).
+  // Dzięki temu opóźniona aktualizacja z programu nigdy nie jest odsyłana z powrotem.
   var sh = SpreadsheetApp.getActive().getSheetByName(PODGLAD);
   if (!sh || !P().getProperty('ARCHIWUM')) return;
-  var dep = SpreadsheetApp.getActive().getSheetByName(ARKUSZ), stary = {};   // stan programu = zakładka DEPOZYT
-  if (!dep || dep.getLastRow() < 2) return;
-  dep.getRange(2, 1, dep.getLastRow() - 1, NAGLOWKI.length).getValues().forEach(function (x) {
-    if (x[K.ID - 1]) stary[x[K.ID - 1]] = x[K.PRZYW - 1] === true;
-  });
-  var teraz = stanKolorow_(sh);
-  var bledy = [];
-  Object.keys(teraz).forEach(function (id) {
-    if (!(id in stary) || stary[id] === teraz[id]) return;
+  var st = stanKolorow_(sh), bledy = [];
+  Object.keys(st).forEach(function (id) {
+    if (st[id].czerw === st[id].stan) return;
     try {
-      var nowy = api_('post', '/rest/v1/rpc/depozyt_zmien', {p_id: Number(id), p_pole: 'przywiezione', p_wartosc: teraz[id] ? '1' : '0'});
+      var nowy = api_('post', '/rest/v1/rpc/depozyt_zmien',
+                      {p_id: Number(id), p_pole: 'przywiezione', p_wartosc: st[id].czerw ? '1' : '0'});
       if (nowy && nowy.id) wszedzie_(nowy);
     } catch (err) {
       bledy.push(err.message);
       try {
         var t = api_('get', '/rest/v1/depozyt?select=*&id=eq.' + Number(id));
-        if (t && t.length) { wszedzie_(t[0]); teraz[id] = !!t[0].przywiezione; }
+        if (t && t.length) wszedzie_(t[0]);
       } catch (e2) {}
     }
   });
