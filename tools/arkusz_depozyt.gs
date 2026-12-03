@@ -188,7 +188,7 @@ function synchronizuj() {
 /** Arkusz → program: wyzwalacz „Przy edycji” (instalowany – ma dostęp do sieci). */
 function przyEdycji(e) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(25000)) return;
+  if (!lock.tryLock(120000)) return;   // czekamy, aż skończy się poprzednia zmiana – żadna edycja nie przepada
   try { przyEdycjiBez_(e); } finally { lock.releaseLock(); }
 }
 
@@ -215,7 +215,11 @@ function przyEdycjiBez_(e) {
             p_lok: String(wiersz[K.LOK - 1]), p_marka: String(wiersz[K.MARKA - 1] || ''),
             p_ilosc: String(wiersz[K.ILOSC - 1] || ''), p_rodzaj: String(wiersz[K.RODZAJ - 1] || ''),
             p_uwagi: String(wiersz[K.UWAGI - 1] || '')});
-          if (p && p.id) sh.getRange(r, 1, 1, NAGLOWKI.length).setValues([wiersz_(p)]);
+          if (p && p.id) {
+            sh.getRange(r, K.ID).setValue(p.id);
+            p = uzupelnij_(p, wiersz[K.MARKA2 - 1], wiersz[K.KOM - 1]);
+            wszedzie_(p, {arkusz: ARKUSZ, kols: []});
+          }
         }
         continue;
       }
@@ -225,21 +229,16 @@ function przyEdycjiBez_(e) {
         var v = wiersz[c - 1];
         var wart = pole === 'przywiezione' ? (v === true ? '1' : '0') : String(v);
         var nowy = api_('post', '/rest/v1/rpc/depozyt_zmien', {p_id: Number(id), p_pole: pole, p_wartosc: wart});
-        if (nowy && nowy.id) sh.getRange(r, 1, 1, NAGLOWKI.length).setValues([wiersz_(nowy)]);
+        if (nowy && nowy.id) wszedzie_(nowy, {arkusz: ARKUSZ, kols: [c]});
       }
     } catch (err) {
       bledy.push('wiersz ' + r + ': ' + err.message);
       try {   // odrzucona zmiana (np. cofnięcie tylko dla administratora) – przywróć stan z programu
         var teraz = id ? api_('get', '/rest/v1/depozyt?select=*&id=eq.' + Number(id)) : null;
-        if (teraz && teraz.length) sh.getRange(r, 1, 1, NAGLOWKI.length).setValues([wiersz_(teraz[0])]);
+        if (teraz && teraz.length) wszedzie_(teraz[0]);
       } catch (e2) {}
     }
   }
-  try {   // podgląd Arkusz1 – te same wiersze
-    var ile = Math.min(nr, 200);
-    var akt = sh.getRange(r0, 1, ile, NAGLOWKI.length).getValues();
-    akt.forEach(function (w) { if (w[K.ID - 1]) podgladWiersz_(w); });
-  } catch (e3) {}
   if (bledy.length) SpreadsheetApp.getActive().toast('Nie zapisano w programie:\n' + bledy.slice(0, 5).join('\n'), 'Depozyt', 10);
 }
 
@@ -330,24 +329,43 @@ function poOstatnim_(sh, kol) {   // pierwszy wiersz za ostatnim z ID (puste che
 }
 
 /** Jeden wiersz Arkusz1 (szukany po ID w ukrytej kolumnie J). */
-function podgladWiersz_(w) {
+function podgladWiersz_(w, kols) {
+  // kols = kolumny, w które właśnie pisze użytkownik (wiersz źródłowy): zapisujemy tylko je i kolumny programu,
+  // żeby nie nadpisać tego, co ktoś w tej chwili wpisuje obok. Bez kols – cały wiersz.
   if (!P().getProperty('ARCHIWUM')) return;
   var sh = SpreadsheetApp.getActive().getSheetByName(PODGLAD);
   if (!sh || !w[K.ID - 1]) return;
   var r = wierszWg_(sh, A1_ID, w[K.ID - 1]) || poOstatnim_(sh, A1_ID);
   sh.getRange(r, 9).setNumberFormat('@');   // data jako tekst (bez zamiany na datę)
-  sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setValues([podglad_(w)])
-    .setBackground(w[K.PRZYW - 1] === true ? CZERWONY : null);
+  var v = podglad_(w);
+  if (kols) {
+    kols.concat([9, A1_ID, A1_STAN]).forEach(function (c) { sh.getRange(r, c).setValue(v[c - 1]); });
+  } else {
+    sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setValues([v]);
+  }
+  sh.getRange(r, 1, 1, PODGLAD_NAGL.length).setBackground(w[K.PRZYW - 1] === true ? CZERWONY : null);
 }
 
 /** Wiersz z programu → DEPOZYT i Arkusz1. */
-function wszedzie_(p) {
+function wszedzie_(p, zr) {
+  // zr = {arkusz: nazwa zakładki, w której pisze użytkownik, kols: kolumny, które zmienił} – tam zapis częściowy.
   if (p.usunieta) return usunWszedzie_(p.id);
   var w = wiersz_(p);
   var dep = arkusz_();
   var r = wierszWg_(dep, K.ID, p.id) || poOstatnim_(dep, K.ID);
-  dep.getRange(r, 1, 1, NAGLOWKI.length).setValues([w]);
-  podgladWiersz_(w);
+  if (zr && zr.arkusz === ARKUSZ) {
+    zr.kols.concat([K.KIEDY, K.KTO, K.ID]).forEach(function (c) { dep.getRange(r, c).setValue(w[c - 1]); });
+  } else {
+    dep.getRange(r, 1, 1, NAGLOWKI.length).setValues([w]);
+  }
+  podgladWiersz_(w, zr && zr.arkusz === PODGLAD ? zr.kols : null);
+}
+
+/** Nowa pozycja: pola, których depozyt_dodaj nie przyjmuje (marka 2, komentarz), wysyłamy osobno. */
+function uzupelnij_(p, marka2, komentarz) {
+  if (marka2) p = api_('post', '/rest/v1/rpc/depozyt_zmien', {p_id: p.id, p_pole: 'marka2', p_wartosc: String(marka2)}) || p;
+  if (komentarz) p = api_('post', '/rest/v1/rpc/depozyt_zmien', {p_id: p.id, p_pole: 'komentarz', p_wartosc: String(komentarz)}) || p;
+  return p;
 }
 
 /** Cały Arkusz1 od nowa z zakładki DEPOZYT. */
@@ -405,7 +423,8 @@ function edycjaArkusz1_(e) {
             p_rodzaj: String(w[5] || ''), p_uwagi: String(w[6] || '')});
           if (p && p.id) {
             sh.getRange(r, A1_ID).setValue(p.id);
-            wszedzie_(p);
+            p = uzupelnij_(p, w[3], w[7]);
+            wszedzie_(p, {arkusz: PODGLAD, kols: []});
           }
         }
         continue;
@@ -413,7 +432,7 @@ function edycjaArkusz1_(e) {
       for (var c = c0; c < c0 + nc; c++) {
         if (!POLE_A1[c]) continue;
         var nowy = api_('post', '/rest/v1/rpc/depozyt_zmien', {p_id: Number(id), p_pole: POLE_A1[c], p_wartosc: String(w[c - 1])});
-        if (nowy && nowy.id) wszedzie_(nowy);
+        if (nowy && nowy.id) wszedzie_(nowy, {arkusz: PODGLAD, kols: [c]});
       }
     } catch (err) {
       bledy.push('wiersz ' + r + ': ' + err.message);
@@ -449,7 +468,7 @@ function skanKolorow_() {
     try {
       var nowy = api_('post', '/rest/v1/rpc/depozyt_zmien',
                       {p_id: Number(id), p_pole: 'przywiezione', p_wartosc: st[id].czerw ? '1' : '0'});
-      if (nowy && nowy.id) wszedzie_(nowy);
+      if (nowy && nowy.id) wszedzie_(nowy, {arkusz: PODGLAD, kols: []});
     } catch (err) {
       bledy.push(err.message);
       try {
