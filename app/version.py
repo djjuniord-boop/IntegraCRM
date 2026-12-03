@@ -14,6 +14,11 @@ CHANGELOG = [
     {
         "version": "1.2.41",
         "date": "2026-12-03",
+        "changes": ["PDF ofert na felgi: za ofertą każda felga ma swoją stronę z dużymi zdjęciami, parametrami i ceną za 1 szt. (pole „Dołącz strony ze zdjęciami felg”, domyślnie zaznaczone)"],
+    },
+    {
+        "version": "1.2.41",
+        "date": "2026-12-03",
         "changes": ["DEPOZYT: usuwanie pozycji – prawy przycisk → „Usuń pozycję…”. Pozycja znika z programu, z arkusza Google i z telefonów, w historii zostaje wpis (kto i kiedy)",
                     "DEPOZYT: przycisk „Usunięte” – lista usuniętych pozycji z możliwością przywrócenia",
                     "Arkusz Google: usunięcie wiersza w arkuszu też usuwa pozycję w programie (najwyżej 10 naraz – większe usunięcie wiersze przywracają)"],

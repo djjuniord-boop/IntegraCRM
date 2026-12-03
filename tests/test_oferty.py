@@ -520,6 +520,11 @@ def test_felgi_kilka_propozycji_ceny_porownanie_historia():
         h = S.handle("/api/felgi_pdf", dict(bm, uwagi_kl="Cena z <montażem>  i wyważeniem"))[1]["html"]
         assert 'class="ukl"' in h and "Cena z &lt;montażem&gt; i wyważeniem" in h and h.index('class="ukl"') < h.index('class="cta"')
         assert 'class="ukl"' not in S.handle("/api/felgi_pdf", bm)[1]["html"]
+        # 2026-12-03: strony ze zdjęciami felg za ofertą (domyślnie tak; tylko felgi ze zdjęciem; pole wyłącza)
+        fot = "data:image/jpeg;base64,/9j/" + "A" * 200
+        hz = S.handle("/api/felgi_pdf", dict(bm, fotos={str(bm["felgi"][0]): [fot]}))[1]["html"]
+        assert hz.count('class="page fz"') == 1 and "Strona 2 z 2" in hz and hz.index('class="page fz"') > hz.index('class="cta"')
+        assert 'class="page fz"' not in S.handle("/api/felgi_pdf", dict(bm, fotos={str(bm["felgi"][0]): [fot]}, zdjecia_strony=0))[1]["html"]
         assert len(S.uwagi_klienta({"uwagi_kl": "x" * 500})) == 300
         st, r = S.handle("/api/felgi_pdf", dict(bm, opony=[{"id": 9}, {"id": 11}]))
         assert st != 200 and "opony 2 są R16" in r["error"]   # każda opona musi pasować do każdej felgi
