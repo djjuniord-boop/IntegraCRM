@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.41"
+VERSION = "1.2.42"
 RELEASED = "2026-12-03"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,11 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.42",
+        "date": "2026-12-03",
+        "changes": ["PDF ofert na felgi: za ofertą każda felga ma swoją stronę z dużymi zdjęciami, parametrami i ceną za 1 szt. (pole „Dołącz strony ze zdjęciami felg”, domyślnie zaznaczone)"],
+    },
     {
         "version": "1.2.41",
         "date": "2026-12-03",

@@ -1821,20 +1821,22 @@ def felgi_route(cfg, route, body):
         zle = [p["blad"] or p["ostrz"] for p in w["props"] if p["blad"] or p["ostrz"]]   # w macierzy każda opona musi pasować do każdej felgi
         if zle:
             raise ApiError(zle[0])
-        return 200, {"html": uwagi_pdf(teksty_pdf(felgi_macierz_html(cfg, body, w, dane), dane, True), uwagi_klienta(body)), "oddzial": o}
+        h = uwagi_pdf(teksty_pdf(felgi_macierz_html(cfg, body, w, dane), dane, True), uwagi_klienta(body))
+        return 200, {"html": strony_zdjec(cfg, body, h, w["props"], dane, ["FELGA " + "ABC"[i] for i in range(len(w["props"]))]), "oddzial": o}
     if body.get("porownanie"):
         if len(w["props"]) < 2:
             raise ApiError("Porównanie potrzebuje co najmniej 2 felg.")
         zle = [p["blad"] for p in w["props"] if p["blad"]]
         if zle:
             raise ApiError(zle[0])
-        return 200, {"html": uwagi_pdf(teksty_pdf(felgi_porownanie_html(cfg, body, w, dane), dane, True), uwagi_klienta(body)), "oddzial": o}
+        h = uwagi_pdf(teksty_pdf(felgi_porownanie_html(cfg, body, w, dane), dane, True), uwagi_klienta(body))
+        return 200, {"html": strony_zdjec(cfg, body, h, w["props"], dane, ["PROPOZYCJA %d" % p["nr"] for p in w["props"]]), "oddzial": o}
     nr = max(0, min(len(w["props"]) - 1, int(body.get("nr") or 0)))
     p = w["props"][nr]
     if p["blad"]:
         raise ApiError(p["blad"])
-    return 200, {"html": uwagi_pdf(teksty_pdf(felgi_pdf_html(cfg, body, p["felga"], p["pozycje"], p["razem"], dane, vat, p["fotos"]), dane), uwagi_klienta(body)),
-                 "oddzial": o}
+    h = uwagi_pdf(teksty_pdf(felgi_pdf_html(cfg, body, p["felga"], p["pozycje"], p["razem"], dane, vat, p["fotos"]), dane), uwagi_klienta(body))
+    return 200, {"html": strony_zdjec(cfg, body, h, [p], dane, ["FELGA"]), "oddzial": o}
 
 
 FOTO_XP = re.compile(r"^https://xpartner\.net\.pl/descriptionFiles/images/\d+/[0-9A-Za-z]+\.(jpe?g|png|webp)$", re.I)
@@ -1857,6 +1859,35 @@ def _ctx_oddzial(cfg, body, oddzial):
             "o_www": oddzial.get("www", ""), "o_email": oddzial.get("email", ""),
             "o_kom": [{"t": t.strip()} for t in re.split(r"[,;]", oddzial.get("kom", "") or "") if t.strip()],
             "klient": (body.get("klient") or "").strip(), "kto": KONTO.get("kto") or "", "auto": auto_pdf(body)}
+
+
+PDF_FELGI_ZDJ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf_felgi_zdjecia.html")
+
+
+def strony_zdjec(cfg, body, html, props, oddzial, etykiety):
+    """Za ofertą felg: każda felga ze zdjęciem na osobnej stronie (duże zdjęcia z bazy + parametry i cena) – decyzja
+    właściciela 2026-12-03, we wszystkich PDF felg; wyłączane polem „Dołącz strony ze zdjęciami felg” (zdjecia_strony=0)."""
+    if str(body.get("zdjecia_strony", 1)) in ("0", "false", "False", ""):
+        return html
+    lista = []
+    for p, lab in zip(props, etykiety):
+        f, zd = p["felga"], [u for u in (p.get("fotos") or []) if foto_ok(u)][:2]
+        if not zd and foto_ok(f.get("foto") or ""):
+            zd = [f["foto"]]
+        if not zd:
+            continue
+        lista.append({"lab": lab, "tytul": f["nazwa"], "zdj": [{"u": u} for u in zd],
+                      "rozmiar": ('%s×%s"' % (f["szer"], f["sred"])) if f.get("szer") and f.get("sred") else (f.get("sred") or ""),
+                      "et": f.get("et") or "", "pcd": f.get("pcd") or "", "otwor": f.get("otwor") or "", "cena": pl(f["cena"])})
+    if not lista:
+        return html
+    m = re.search(r"<title>(.*?)</title>", html)
+    ctx = _ctx_oddzial(cfg, body, oddzial)
+    for i, x in enumerate(lista):
+        x.update(logo=ctx["logo"], o_nazwa=ctx["o_nazwa"], o_tel=ctx["o_tel"], nr=m.group(1) if m else ctx["nr"], s=i + 2, wszystkich=len(lista) + 1)
+    with open(PDF_FELGI_ZDJ, encoding="utf-8") as fh:
+        frag = wypelnij(fh.read(), {"strony": lista})
+    return html.replace("</body>", frag + "</body>", 1) if "</body>" in html else html + frag
 
 
 PDF_FELGI_POR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf_felgi_porownanie.html")

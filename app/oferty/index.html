@@ -780,6 +780,7 @@ async function kZamow(){const b=$('#kZam');if(b.disabled||KSENT)return;b.disable
 
 // ---------------------------------------------------------------- CZUJNIKI TPMS (2026-11-17): wyszukiwanie + wspólny koszyk, bez ofert
 let TL=[],TQ={ilosc:4},TROD={};
+let FZSTR=true;   // strony ze zdjęciami felg za ofertą (domyślnie tak – decyzja właściciela 2026-12-03)
 let FL=[],FQ={ilosc:4},FOPS=[],FCZ=null,FPOK=200,FZDJ=new Map(),FZDJ_W=new Set(),FPEL={},FZDJ_TRWA=false,FZDJ_PON=false;
 try{localStorage.removeItem('felgi_zdjecia2');localStorage.removeItem('felgi_zdjecia')}catch(e){}   // od 1.2.29 miniatury z bazy (w pamięci okna)
 async function fZdjecia(wymus){if(FZDJ_TRWA){FZDJ_PON=true;return}FZDJ_TRWA=true;const zrob=new Set();
@@ -865,14 +866,14 @@ function fWybrane(){const w=(x,f)=>x?`<div><b>${esc(x.nazwa)}</b><br><span class
 function fCialo(pdf){const fotos={};if(pdf)for(const f of FWS){const z=(FPEL[f.id]||[]).slice(0,3);if(!z.length&&fFoto(f))z.push(fFoto(f));if(z.length)fotos[f.id]=z}   // zdjęcia tylko do PDF
  return {uwagi_kl:$('#fukl').value,felgi:FWS.map(f=>f.id),fotos,ilosc:FIL,opona:FOPS[0]?{id:FOPS[0].id}:null,opony:FOPS.map(o=>({id:o.id})),il_op:FOPS.length?(FILO??FIL):0,
   czujnik:FCZ?{id:FCZ.id,nazwa:FCZ.nazwa,netto:FCZ.netto,kod:FCZ.kod}:null,il_tp:FTP,montaz:FMON,typ:FTYP,depozyt:FDEP,ceny:FCENY,ceny_wym:FCENYW,rabat:FRAB,
-  klient:$('#fo_kl').value.trim(),oid:FOID,owner:FOWNER,oddzial:typeof OODD!=='undefined'?OODD:'',zapisz:FZAP?1:0,auto:FAUTO,auto_pdf:FAUTO&&FAUTOPDF?1:0}}
+  klient:$('#fo_kl').value.trim(),zdjecia_strony:FZSTR?1:0,oid:FOID,owner:FOWNER,oddzial:typeof OODD!=='undefined'?OODD:'',zapisz:FZAP?1:0,auto:FAUTO,auto_pdf:FAUTO&&FAUTOPDF?1:0}}
 function fLiczD(){clearTimeout(FLT);FLT=setTimeout(fLicz,300)}
 function fUst(k,v){const n=x=>Math.max(0,Math.min(40,parseInt(x)||0));if(k==='il'){const st=FIL;FIL=Math.max(1,n(v)||1);if(FCZ&&FTP===st)FTP=FIL;setTimeout(fWybrane,0)}else if(k==='ilo')FILO=n(v);else if(k==='tp')FTP=n(v);else if(k==='mon')FMON=!!v;else if(k==='typ')FTYP=v;else if(k==='dep')FDEP=v;
  else if(k[0]==='r')FRAB[k.slice(1)]=String(v).replace(',','.').trim();FPDF='';fLiczD()}
 function fSetC(id,v){v=String(v).replace(',','.').trim();if(v===''||+v<=0||isNaN(+v))delete FCENY[id];else FCENY[id]=Math.ceil(+v);FPDF='';fLiczD()}
 function fSetW(k,v){v=String(v).replace(',','.').trim();if(v===''||+v<0||isNaN(+v))delete FCENYW[k];else FCENYW[k]=Math.ceil(+v);FPDF='';fLiczD()}
 // PDF już zrobiony, a oferta potem zmieniona (inna opona, felga, ilość, ceny) – to nowa oferta, poprzednia zostaje w Historii (2026-11-27)
-const fSig=()=>{const b=fCialo();for(const k of ['oid','owner','zapisz','klient','oddzial','fotos','uwagi_kl'])delete b[k];return JSON.stringify(b)};
+const fSig=()=>{const b=fCialo();for(const k of ['oid','owner','zapisz','klient','oddzial','fotos','uwagi_kl','zdjecia_strony'])delete b[k];return JSON.stringify(b)};
 function fPoPdf(){FPDF_OID=FOID;FPDF_SIG=fSig();FNOWA_INFO=''}
 async function fLicz(){if(!FWS.length)return;FPDF='';$('#fwaInfo').textContent='';
  if(FPDF_OID&&FPDF_OID===FOID&&fSig()!==FPDF_SIG){FOID=newOid();FOWNER='';FZAP=false;FPDF_OID=null;FNOWA_INFO='Oferta zmieniona po zrobieniu PDF – zapisze się jako NOWA oferta, poprzednia zostaje w Historii ofert.'}
@@ -909,7 +910,8 @@ function fSumDraw(r){const zle=r.propozycje.filter(p=>p.blad),ost=r.propozycje.f
  ${p.pozycje.map(x=>`<div class="l"><span>${FKAT[x.k]?FKAT[x.k]+' ('+x.q+' szt.)':esc(x.nazwa)}</span><span>${zl(x.w)}</span></div>`).join('')}<div class="tot"><span>RAZEM brutto${FOPS.length>1?' (z oponą 1)':''}</span><b>${zl(p.razem)}</b></div>${FOPS.length>1?(p.warianty||[]).map(x=>`<div class="l"><span>Zestaw ${'ABC'[i]}${x.op} · z oponą ${x.op}</span><b>${zl(x.razem)}</b></div>`).join('')+(p.warianty||[]).map(x=>mzL('Marża netto · zestaw '+'ABC'[i]+x.op,x.marza)).join(''):mzL('Marża netto',p.marza)}${p.blad?`<div class="bl">⛔ ${esc(p.blad)}</div>`:''}${p.ostrz?`<div class="bl" style="color:#92400e">⚠ ${esc(p.ostrz)}</div>`:''}</div>`}).join('')+'</div>'}
 function fUlDraw(r){const od=CFG.oddzialy||[];if(!od.includes(OODD))OODD=od[0]||'';const P=r.propozycje,zle=P.some(p=>p.blad),kpl=FOPS.length?'komplet':'razem';
  $('#fUl').innerHTML='<b style="font-size:16px">PDF oferty dla klienta</b> <span class="tag">'+(FOPS.length>1?'jedna strona: felgi × opony, klient wybiera zestaw':'każda propozycja osobno, duże zdjęcie felgi')+' · dane Twojego oddziału</span>'+
- (od.length>1?` <label style="font-size:12px;color:var(--muted)">Oddział na PDF <select onchange="setOdd(this.value)" style="width:auto">${od.map(o=>`<option ${o===OODD?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:'')+'<br>'+
+ (od.length>1?` <label style="font-size:12px;color:var(--muted)">Oddział na PDF <select onchange="setOdd(this.value)" style="width:auto">${od.map(o=>`<option ${o===OODD?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:'')+
+ ` <label style="font-size:12px;color:var(--muted)" title="Za ofertą każda felga na osobnej stronie – duże zdjęcia, parametry i cena"><input type="checkbox" ${FZSTR?'checked':''} onchange="FZSTR=this.checked"> Dołącz strony ze zdjęciami felg</label>`+'<br>'+
  (FOPS.length>1?`<button class="ulk" style="border-color:var(--red);font-weight:700" ${zle||P.some(p=>p.ostrz)?'disabled title="Każda opona musi pasować do każdej felgi – usuń niepasującą felgę albo oponę"':''} onclick="fPdf(this,-1)">⚖ Wybierz felgę i oponę – ${P.length*FOPS.length} ${P.length*FOPS.length<5?'komplety':'kompletów'} (1 strona, zestawy A1, B2…)</button>`:
  (P.length>=2?`<button class="ulk" style="border-color:var(--red);font-weight:700" ${zle?'disabled title="Najpierw usuń felgę, do której nie pasują opony"':''} onclick="fPdf(this,-1)">⚖ Porównanie ${P.length} felg (1 strona) – klient wybiera</button>`:'')+
  P.map((p,i)=>`<button class="ulk" ${p.blad?'disabled title="Opony nie pasują do tej felgi"':''} onclick="fPdf(this,${i})">📄 ${p.nr} · ${esc((FWS[i]||{}).nazwa||'')} – ${kpl} <span>${zl(p.razem)}</span></button>`).join(''))+

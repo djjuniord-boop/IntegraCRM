@@ -1,0 +1,21 @@
+<!-- Strona ze zdjęciami jednej felgi – dokładana za ofertą felg (wszystkie 3 PDF), decyzja właściciela 2026-12-03.
+     Fragment (bez <html>): program wstawia go przed </body> oferty; style tylko z prefiksem .fz, żeby nie ruszać 1. strony. -->
+<style>.page{break-after:page}.page:last-of-type{break-after:auto}
+.fz{width:210mm;height:296mm;padding:11mm 13mm 8mm;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;font:9.5pt/1.4 "Segoe UI",Roboto,Arial,sans-serif;color:#222}
+.fz *{box-sizing:border-box}
+.fz .fzb{margin:-11mm -13mm 0;padding:6mm 13mm 3mm;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #E30613}
+.fz .fzb img{height:30px;display:block}.fz .fzb div{text-align:right;font-size:8pt;color:#555}.fz .fzb b{color:#141414}
+.fz .fzh{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+.fz .fzl{display:inline-block;font-size:8pt;font-weight:800;letter-spacing:.06em;color:#fff;background:#E30613;border-radius:9px;padding:2px 9px;white-space:nowrap}
+.fz h2{font-size:14pt;margin:0;color:#141414;line-height:1.2}
+.fz .fzz{flex:1;display:flex;flex-direction:column;gap:4mm;min-height:0}
+.fz .fzz div{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f6f6f6;border-radius:10px;overflow:hidden}
+.fz .fzz img{width:100%;height:100%;object-fit:contain;display:block}
+.fz .fzp{display:flex;gap:8px;margin-top:6mm}.fz .fzp div{flex:1;border:1px solid #ddd;border-radius:7px;padding:4px 9px;font-size:9pt}.fz .fzp small{display:block;color:#888;font-size:7pt}
+.fz .fzp .c{border-left:5px solid #E30613}.fz .fzp .c b{font-size:12pt;color:#141414}
+.fz .fzf{margin-top:6px;border-top:1px solid #ddd;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5pt;color:#888}</style>
+{{#strony}}<div class="page fz"><div class="fzb"><img src="{{{logo}}}" alt="Latex"><div><b>{{o_nazwa}}</b><br>Oferta nr {{nr}} · zdjęcia felg</div></div>
+<div class="fzh">{{#lab}}<span class="fzl">{{lab}}</span>{{/lab}}<h2>{{tytul}}</h2></div>
+<div class="fzz">{{#zdj}}<div><img src="{{u}}" alt=""></div>{{/zdj}}</div>
+<div class="fzp">{{#rozmiar}}<div><small>Rozmiar</small><b>{{rozmiar}}</b></div>{{/rozmiar}}{{#et}}<div><small>ET</small><b>{{et}}</b></div>{{/et}}{{#pcd}}<div><small>Rozstaw</small><b>{{pcd}}</b></div>{{/pcd}}{{#otwor}}<div><small>Otwór</small><b>{{otwor}}</b></div>{{/otwor}}<div class="c"><small>Cena felgi 1 szt. brutto</small><b>{{cena}}</b></div></div>
+<div class="fzf"><span>{{o_nazwa}} · tel. {{o_tel}}</span><span>Strona {{s}} z {{wszystkich}}</span></div></div>{{/strony}}
