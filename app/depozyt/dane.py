@@ -16,7 +16,7 @@ def pozycje(session, branch: str, sezon: str = "") -> list:
         rows = session.call("GET", f"/rest/v1/depozyt?select=*&{filtr}&order=id&limit={STRONA}&offset={offset}") or []
         out += rows
         if len(rows) < STRONA:
-            return out
+            return [r for r in out if not r.get("usunieta")]   # usunięte (ukryte) pozycje pomijamy
         offset += STRONA
 
 
@@ -24,6 +24,12 @@ def zmiany(session, branch: str, od: str) -> list:
     """Pozycje oddziału zmienione po chwili `od` (znacznik `zmieniono` z bazy) – małe zapytanie co kilka sekund."""
     return session.call("GET", f"/rest/v1/depozyt?select=*&branch=eq.{_q(branch)}&zmieniono=gt.{_q(od)}"
                                f"&order=zmieniono&limit={STRONA}") or []
+
+
+def usuniete(session, branch: str) -> list:
+    """Usunięte (ukryte) pozycje oddziału – do przywrócenia."""
+    return session.call("GET", f"/rest/v1/depozyt?select=*&branch=eq.{_q(branch)}&usunieta=not.is.null"
+                               f"&order=usunieta.desc&limit={STRONA}") or []
 
 
 def najnowsza_zmiana(rows: list) -> str:

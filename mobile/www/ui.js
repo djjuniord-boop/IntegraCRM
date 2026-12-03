@@ -518,6 +518,7 @@ async function depOdswiez() {
 function depPodmien(zm) {   // podmiana po id (nowe pozycje – na koniec)
   const ix = new Map(DEP.rows.map((r, i) => [r.id, i]));
   for (const r of zm) { if (ix.has(r.id)) DEP.rows[ix.get(r.id)] = r; else { ix.set(r.id, DEP.rows.length); DEP.rows.push(r); } }
+  DEP.rows = DEP.rows.filter((r) => !r.usunieta);   // usunięta w Panelu albo w arkuszu – znika
   const n = Depozyt.najnowsza_zmiana(zm); if (n > DEP.ostatnio) DEP.ostatnio = n;
 }
 function depKarta(p, fz) {

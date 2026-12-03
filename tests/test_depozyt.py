@@ -272,3 +272,21 @@ def test_raport_nie_podstawia_innego_numeru():
     assert "DX6JT48" in w["DX6JT408"]["uwagi"][0] and "podobny numer" in w["DX6JT408"]["uwagi"][0]
     assert w["DXOA123"]["lok"] == "M1.1"                      # O zamiast 0 – to samo auto
     assert w["DX6JT4B"]["lok"] == "K7.1"                      # B zamiast 8 – to samo auto
+
+
+def test_usuniete_pozycje_znikaja():
+    """Usunięta (ukryta) pozycja: pełne wczytanie ją pomija, a zmiana „usunieta” z odświeżania usuwa ją z listy."""
+    from depozyt import dane, zakladka
+
+    class S:
+        def call(self, m, path, body=None, prefer=None):
+            return [{"id": 1, "nr": "DX11111", "sezon": "ZIMA"},
+                    {"id": 2, "nr": "DX22222", "sezon": "ZIMA", "usunieta": "2026-12-03T10:00:00+00:00"}]
+    assert [p["id"] for p in dane.pozycje(S(), "Latex Wrocław")] == [1]
+
+    class Okno(zakladka.DepozytMixin):
+        pass
+    o = Okno()
+    o.dep_rows = [{"id": 1, "nr": "DX11111"}, {"id": 2, "nr": "DX22222"}]
+    o._dep_wyrzuc(2)
+    assert [p["id"] for p in o.dep_rows] == [1]

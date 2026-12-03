@@ -194,6 +194,7 @@ class DepozytMixin:
         if self.session is not None and self.session.is_admin:
             FlatButton(bar, "⚙ Ustawienia", self._dep_ustawienia_okno, "ghost", f.body, 12, 6).pack(side="right", padx=(0, 6))
         FlatButton(bar, "Eksport do Excela", self._dep_eksport, "ghost", f.body, 12, 6).pack(side="right", padx=(0, 6))
+        FlatButton(bar, "Usunięte", self._dep_usuniete, "ghost", f.body, 12, 6).pack(side="right", padx=(0, 6))
         FlatButton(bar, "Duplikaty", self._dep_duplikaty, "ghost", f.body, 12, 6).pack(side="right", padx=(0, 6))
         FlatButton(bar, "Historia zmian", lambda: self._dep_historia(None), "ghost", f.body, 12, 6).pack(side="right", padx=(0, 6))
         FlatButton(bar, "+ Dodaj pozycję", self._dep_dodaj, "ghost", f.body, 12, 6).pack(side="right", padx=(0, 6))
@@ -330,7 +331,9 @@ class DepozytMixin:
             if not rows or branch != self.dep_branch:
                 return
             for r in rows:
-                if self._dep_podmien(r) is None:
+                if r.get("usunieta"):   # usunięta w programie albo w arkuszu – znika z listy
+                    self._dep_wyrzuc(r.get("id"))
+                elif self._dep_podmien(r) is None:
                     self.dep_rows.append(r)
             self.dep_ostatnio = max(self.dep_ostatnio, dane.najnowsza_zmiana(rows))
             self.dep_sezon_cb.config(values=self._dep_sezony_widoczne())
@@ -425,6 +428,9 @@ class DepozytMixin:
             cur.update(nowy)
         return cur
 
+    def _dep_wyrzuc(self, id_):
+        self.dep_rows = [p for p in self.dep_rows if p.get("id") != id_]
+
     def _dep_poz(self, iid) -> dict | None:
         try:
             i = int(iid)
@@ -448,6 +454,12 @@ class DepozytMixin:
                 return
             if isinstance(nowy, list):
                 nowy = nowy[0] if nowy else None
+            if nowy and nowy.get("usunieta"):
+                self._dep_wyrzuc(nowy.get("id"))
+                self._dep_render(zachowaj=True)
+                if po:
+                    po(nowy)
+                return
             wiersz = (self._dep_podmien(nowy) or nowy) if nowy else poz
             self._dep_render(zachowaj=True)
             if po:
@@ -509,7 +521,22 @@ class DepozytMixin:
             m.add_command(label=nazwa, command=lambda p=pole, n=nazwa: self._dep_edytuj(poz, p, n))
         m.add_separator()
         m.add_command(label="Historia tej pozycji", command=lambda: self._dep_historia(poz))
+        m.add_separator()
+        m.add_command(label="Usuń pozycję…", command=lambda: self._dep_usun(poz))
         m.tk_popup(e.x_root, e.y_root)
+
+    def _dep_usun(self, poz):
+        if not messagebox.askyesno("Usunąć pozycję?",
+                                   f"Usunąć {poz.get('nr')} ({poz.get('lok')}, {poz.get('marka') or 'bez marki'}) ze spisu?\n\n"
+                                   "Pozycja zniknie z programu, z arkusza Google i z telefonów.\n"
+                                   "Można ją przywrócić: przycisk „Usunięte”."):
+            return
+        self._dep_zapisz(poz, "usunieta", True,
+                         po=lambda p: self.dep_stat.config(text=f"Usunięto {p.get('nr')} ({p.get('lok')}) – "
+                                                                 f"przywrócisz w „Usunięte”.", fg=MUTED))
+
+    def _dep_usuniete(self):
+        UsunieteOkno(self)
 
     def _dep_edytuj(self, poz, pole, nazwa):
         v = zapytaj(self, nazwa.rstrip("…"), f"{nazwa.rstrip('…')} – {poz.get('nr')}:",
@@ -976,4 +1003,85 @@ class UstawieniaOkno(tk.Toplevel):
             app._dep_render()
             if self.winfo_exists():
                 self.destroy()
+        threading.Thread(target=work, daemon=True).start()
+
+
+class UsunieteOkno(tk.Toplevel):
+    """Usunięte (ukryte) pozycje oddziału z przyciskiem „Przywróć”."""
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.app, self.rows = app, []
+        f = app.fonts
+        self.title("Usunięte pozycje – depozyt")
+        set_icon(self)
+        self.geometry("820x480")
+        self.configure(bg=BG)
+        bar = tk.Frame(self, bg=BG)
+        bar.pack(fill="x", padx=12, pady=(10, 6))
+        self.info = tk.Label(bar, text="Wczytywanie…", font=f.body, bg=BG, fg=MUTED, anchor="w")
+        self.info.pack(side="left", fill="x", expand=True)
+        FlatButton(bar, "Przywróć zaznaczone", self._przywroc, "primary", f.body, 14, 6).pack(side="right")
+        box = tk.Frame(self, bg=BG)
+        box.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        kol = (("nr", "Nr rej.", 110), ("lok", "Lok.", 70), ("marka", "Marka", 130), ("sezon", "Sezon", 110),
+               ("kiedy", "Usunięto", 130), ("kto", "Kto", 170))
+        self.tree = ttk.Treeview(box, columns=[k for k, _, _ in kol], show="headings", selectmode="extended")
+        for k, t, w in kol:
+            self.tree.heading(k, text=t)
+            self.tree.column(k, width=w, anchor="w")
+        przewijanie(box, self.tree)
+        self._wczytaj()
+
+    def _wczytaj(self):
+        branch = self.app.dep_branch
+
+        def work():
+            try:
+                rows, err = dane.usuniete(self.app.session, branch), None
+            except Exception as e:
+                rows, err = None, e
+            self.app.after(0, lambda: self._pokaz(rows, err))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _pokaz(self, rows, err):
+        if not self.winfo_exists():
+            return
+        if err is not None:
+            self.info.config(text=f"Nie udało się wczytać: {opis_bledu(err)}", fg=RED)
+            return
+        self.rows = rows or []
+        self.tree.delete(*self.tree.get_children())
+        for p in self.rows:
+            self.tree.insert("", "end", iid=str(p.get("id")),
+                             values=(p.get("nr") or "", p.get("lok") or "", p.get("marka") or "", p.get("sezon") or "",
+                                     czas(p.get("usunieta")), p.get("usunieta_kto") or ""))
+        self.info.config(text=f"Usuniętych: {len(self.rows)}" if self.rows else "Brak usuniętych pozycji.", fg=MUTED)
+
+    def _przywroc(self):
+        ids = [int(i) for i in self.tree.selection()]
+        if not ids:
+            self.info.config(text="Zaznacz pozycje do przywrócenia.", fg=RED)
+            return
+        session = self.app.session
+
+        def work():
+            wrocone, bledy = [], []
+            for i in ids:
+                try:
+                    nowy = dane.zmien(session, i, "usunieta", False)
+                    wrocone.append(nowy[0] if isinstance(nowy, list) else nowy)
+                except Exception as e:
+                    bledy.append(opis_bledu(e))
+            self.app.after(0, lambda: koniec(wrocone, bledy))
+
+        def koniec(wrocone, bledy):
+            for p in wrocone:
+                if p and self.app._dep_podmien(p) is None:
+                    self.app.dep_rows.append(p)
+            self.app._dep_render(zachowaj=True)
+            if bledy:
+                messagebox.showerror("Depozyt", "Nie przywrócono:\n" + "\n".join(bledy[:5]), parent=self)
+            if self.winfo_exists():
+                self._wczytaj()
         threading.Thread(target=work, daemon=True).start()
