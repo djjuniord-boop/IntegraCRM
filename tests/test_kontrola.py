@@ -264,3 +264,26 @@ def test_kreator_auto_sprawdzenie_po_obu_plikach():
     o.check_busy = True
     o._kontrola_pliki_zmienione()
     assert o.sprawdzenia == 1                               # w trakcie sprawdzania nie startuje drugi raz
+
+
+def test_eksport_historii_bez_formul():
+    """Audyt 2026-12: tekst z bazy (wpis innego pracownika) nie może trafić do Excela jako formuła."""
+    import tempfile
+    from pathlib import Path
+    from kontrola import history
+
+    class _S:
+        def call(self, metoda, sciezka, *a, **k):
+            return [{"created_at": "2026-12-01T09:00:00+00:00", "pdf_name": '=HYPERLINK("http://x","r")',
+                     "n_integra": 3, "n_crm": 2, "missing": ["=1+1", "DW12345"], "uncertain": [],
+                     "mail_to": "@SUM(1+1)", "user_email": "a@x.pl", "branches": ["Latex Wrocław"]}]
+    stary = history.SESSION
+    history.SESSION = _S()
+    try:
+        plik = Path(tempfile.mkdtemp()) / "h.csv"
+        history.export_csv(plik)
+        wiersz = list(csv.DictReader(plik.open(encoding="utf-8-sig"), delimiter=";"))[0]
+    finally:
+        history.SESSION = stary
+    assert wiersz["plik_pdf"].startswith("'=") and wiersz["brakuje"] == "'=1+1 DW12345"
+    assert wiersz["mail_wyslany_do"] == "'@SUM(1+1)" and wiersz["kto"] == "a@x.pl"

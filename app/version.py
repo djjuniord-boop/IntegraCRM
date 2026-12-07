@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.42"
+VERSION = "1.2.43"
 RELEASED = "2026-12-03"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,12 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.43",
+        "date": "2026-12-07",
+        "changes": ["Bezpieczeństwo: historia ofert – pola „ilość” i „TPMS” przyjmują tylko liczby (zabezpieczenie przed wklejeniem kodu przez zapisaną ofertę; to samo w aplikacji na telefon)",
+                    "Bezpieczeństwo: eksport DEPOZYTU do Excela i historii KONTROLI do CSV zapisuje teksty zawsze jako tekst – Excel nie potraktuje ich jak formuły"],
+    },
     {
         "version": "1.2.42",
         "date": "2026-12-03",

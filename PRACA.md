@@ -7,4 +7,3 @@ powiedz właścicielowi.
 
 | Od kiedy | Rozmowa (temat) | Gałąź robocza | Moduły / pliki |
 |---|---|---|---|
-| 2026-12-07 | Poprawki z audytu (XSS historia ofert, formuły w eksportach) | praca/audyt-poprawki | app/oferty/index.html, mobile/www/ui.js, app/depozyt/zakladka.py, app/kontrola/history.py |
