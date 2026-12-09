@@ -964,7 +964,7 @@ async function grOtworz(){if(!FR||!FR.propozycje||!FR.propozycje.length){msg('#f
  GR_OID=sig;grForm();grdlg.showModal();grRys();msg('#foMsg',info)}
 // oferta zmieniona po otwarciu grafiki (np. dołożona felga): komplety, ceny i ikony z oferty, a teksty i wygląd ustawione przez użytkownika zostają
 function grPolacz(st,nw){const K=['tlo','logo','sezPok','sez','tytul','hasloPok','haslo','dlaEt','ikPok','stPok','stN','stA','stTel'];for(const k of K)if(k in st)nw[k]=st[k];
- nw.kpl.forEach(k=>{const o=st.kpl.find(x=>x.fid&&x.fid===k.fid);if(o)for(const x of ['zoom','dx','dy','fn','foto','bt','opona','ozdj','ozn','nag'])if(x in o)k[x]=o[x]});
+ nw.kpl.forEach(k=>{const o=st.kpl.find(x=>x.fid&&x.fid===k.fid);if(o)for(const x of ['zoom','dx','dy','fn','foto','bt','opona','ozdj','ozn'])if(x in o)k[x]=o[x]});
  nw.ik.forEach((k,i)=>{const o=st.ik[i];if(o&&o.ik===k.ik)k.t=o.t});return nw}
 let GR_OID='';
 function grPrzywroc(){if(!confirm('Przywrócić grafikę z oferty? Twoje zmiany w grafice zostaną usunięte.'))return;GR=grZOferty();GR_OID=FOID+'|'+fSig();grForm();grRys()}
@@ -1030,11 +1030,20 @@ function grOpona(c,x,y,r,ri){const P=Math.PI*2;
  c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=3;c.beginPath();c.arc(x,y,ri+1,0,P);c.stroke()}
 // zdjęcie felgi bez białego tła (piksele prawie białe -> przezroczyste), żeby między ramionami było widać ciemne wnętrze koła
 const GRBT=new Map();
-function grBezTla(im){let k=GRBT.get(im);if(k)return k;try{const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);
- const d=x.getImageData(0,0,cv.width,cv.height),a=d.data;for(let i=0;i<a.length;i+=4){const mx=Math.max(a[i],a[i+1],a[i+2]),mn=Math.min(a[i],a[i+1],a[i+2]);
-  if(mn>=246&&mx-mn<12)a[i+3]=0;else if(mn>=232&&mx-mn<16)a[i+3]=Math.round(255*(246-mn)/14)}x.putImageData(d,0,0);k=cv}catch(e){k=im}GRBT.set(im,k);return k}
+// usuwanie białego tła zdjęcia felgi (2026-12-09 v2): tylko tło połączone z brzegiem zdjęcia i duże, płaskie białe „okna” między
+// ramionami; jasne odbłyski na ramionach zostają (v1 wycinało każdy jasny piksel – felgi wyglądały na poszarpane)
+function grBezTla(im){let k=GRBT.get(im);if(k)return k;try{const W=im.naturalWidth,H=im.naturalHeight,N=W*H,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(im,0,0);
+ const d=x.getImageData(0,0,W,H),a=d.data,mn=new Uint8Array(N),bia=new Uint8Array(N),tlo=new Uint8Array(N),lab=new Int32Array(N).fill(-1),st=new Int32Array(N);
+ for(let p=0,i=0;p<N;p++,i+=4){const M=Math.max(a[i],a[i+1],a[i+2]),m=Math.min(a[i],a[i+1],a[i+2]);mn[p]=m;bia[p]=m>=226&&M-m<20?1:0}
+ let nr=0;for(let p0=0;p0<N;p0++){if(!bia[p0]||lab[p0]>=0)continue;let n=0,sp=0,brzeg=false,suma=0;st[sp++]=p0;lab[p0]=nr;const czl=[];
+  while(sp){const p=st[--sp];czl.push(p);n++;suma+=mn[p];const px=p%W,py=(p-px)/W;if(px===0||py===0||px===W-1||py===H-1)brzeg=true;
+   for(const q of [px>0?p-1:-1,px<W-1?p+1:-1,py>0?p-W:-1,py<H-1?p+W:-1])if(q>=0&&bia[q]&&lab[q]<0){lab[q]=nr;st[sp++]=q}}
+  if(brzeg||(n>=N*.0015&&suma/n>=243))for(const p of czl)tlo[p]=1;nr++}
+ for(let p=0,i=0;p<N;p++,i+=4){if(tlo[p]){a[i+3]=0;continue}const px=p%W;   // brzeg felgi: łagodne przejście zamiast schodków
+  if((px>0&&tlo[p-1])||(px<W-1&&tlo[p+1])||(p>=W&&tlo[p-W])||(p<N-W&&tlo[p+W]))a[i+3]=Math.max(60,Math.min(255,Math.round((255-mn[p])*255/45)))}
+ x.putImageData(d,0,0);k=cv}catch(e){k=im}GRBT.set(im,k);return k}
 function grLinie(c,t,maxW){const w=String(t||'').split(/\s+/),L=[];let a='';for(const x of w){const n=a?a+' '+x:x;if(c.measureText(n).width>maxW&&a){L.push(a);a=x}else a=n}if(a)L.push(a);return L}
-function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2d'),G=GR,M=GR_MOTYW[G.tlo]||GR_MOTYW.zima,W=1080,H=1350,R='#E30613';c.clearRect(0,0,W,H);
+function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2d'),G=GR,M=GR_MOTYW[G.tlo]||GR_MOTYW.zima,W=1080,H=1350,R='#E30613';c.clearRect(0,0,W,H);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';   // zmniejszanie zdjęć bez ząbków
  // tło
  let g;if(G.tlo==='zima'){g=c.createRadialGradient(540,860,40,540,860,820);g.addColorStop(0,'#3a4250');g.addColorStop(.45,'#1c2129');g.addColorStop(1,'#0d1014')}
  else if(G.tlo==='calo'){g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#33373e');g.addColorStop(1,'#121417')}
@@ -1078,7 +1087,7 @@ function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2
   else{grFont(c,400,20);c.fillStyle='#999';c.textAlign='center';c.fillText('brak zdjęcia',x,cy+7)}
   if(op){const g2=c.createRadialGradient(x,cy,ri*.82,x,cy,ri);g2.addColorStop(0,'rgba(0,0,0,0)');g2.addColorStop(1,'rgba(0,0,0,.35)');c.fillStyle=g2;c.fillRect(x-ri,cy-ri,2*ri,2*ri)}c.restore();
   const oz=(GROPZ[(FOPS[k.op||0]||{}).id]||[]),oim=k.ozdj===false?null:grObraz(oz[k.ozn||0]||oz[0]);   // zdjęcie opony (bieżnik) obok koła
-  if(oim){const sz=n===1?150:116,ox=x+r*.5,oy=Math.min(cy+r*.28,cy+r-sz);c.save();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle='#fff';c.beginPath();c.roundRect(ox,oy,sz,sz,12);c.fill();c.restore();
+  if(oim){const sz=n===1?150:116,ox=Math.min(x+r*.5,W-sz-14),oy=Math.min(cy+r*.28,cy+r-sz);c.save();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle='#fff';c.beginPath();c.roundRect(ox,oy,sz,sz,12);c.fill();c.restore();
    c.save();c.beginPath();c.roundRect(ox+4,oy+4,sz-8,sz-8,9);c.clip();const s2=Math.min((sz-8)/oim.naturalWidth,(sz-8)/oim.naturalHeight);c.drawImage(oim,ox+sz/2-oim.naturalWidth*s2/2,oy+sz/2-oim.naturalHeight*s2/2,oim.naturalWidth*s2,oim.naturalHeight*s2);c.restore()}
   c.textAlign='center';const cw=n===1?620:310;c.fillStyle=M.s;grTxt(c,600,k.nag,22,cw,15,x,812);c.fillStyle=M.t;grTxt(c,800,k.roz,52,cw,24,x,870);
   c.fillStyle=M.m;grTxt(c,400,k.l1,19,cw,15,x,905);grTxt(c,400,k.l2,19,cw,15,x,930);

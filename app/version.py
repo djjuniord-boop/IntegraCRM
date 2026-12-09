@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.50"
+VERSION = "1.2.51"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,12 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.51",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: felgi wyraźniejsze – białe tło usuwane tylko wokół felgi i między ramionami, jasne miejsca na ramionach zostają (koniec z „dziurami”); zdjęcia zmniejszane gładko",
+                    "Grafika na Facebooka: zdjęcie opony przy trzecim kole nie wychodzi poza grafikę; po dołożeniu opon nagłówek zmienia się na „Komplet kół …”"],
+    },
     {
         "version": "1.2.50",
         "date": "2026-12-09",
