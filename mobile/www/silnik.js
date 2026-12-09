@@ -747,6 +747,7 @@
       snieg: !!(cechy["Przyczepność na śniegu"] || "").trim(), lod: !!(cechy["Przyczepność na lodzie"] || "").trim(),
       eprel, eprel_img: eprel ? `https://eprel.ec.europa.eu/api/products/tyres/${eprel}/labels?format=PNG` : "",
       cena_szt: pl(p.cena_brutto), cena_szt_netto: pl(r2(p.cena_brutto / (1 + vat / 100))),
+      uslugi: poz.length > 1,
       pozycje: poz.map((x) => ({ nazwa: x.nazwa, ilosc: x.q + " " + x.j, cena: pl(x.c), rab: x.r ? "−" + g(x.r) + "%" : "",
         cena_po: pl(x.po !== undefined ? x.po : x.c), wartosc: pl(r2(x.q * (x.po !== undefined ? x.po : x.c))) })),
       oszczednosc: pl(r2(rabat_kw + rabat_wym_kw)), cena_szt_przed: przed_szt > p.cena_brutto ? pl(przed_szt) : "",

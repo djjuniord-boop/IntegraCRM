@@ -640,6 +640,8 @@ def test_pdf_wszystkie_w_jednym():
     h = S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": fot}})[1]["html"]
     assert 'class="foto" src="%s"' % fot in h and not any((r.get("p") or {}).get("foto") == fot for r in S.OSTATNIA["rows"])
     assert 'class="foto"' not in S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": "https://zly.pl/x.jpg"}})[1]["html"]
+    # 2026-12-09: stopka zawsze pod treścią (strona zmniejsza się, gdy się nie mieści); „Razem” gdy w ofercie same opony
+    assert "margin-top:auto" in h and "p.style.zoom=z" in h
 
 
 def test_nosnosc_predkosc_rant():

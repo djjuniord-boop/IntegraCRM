@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.49"
+VERSION = "1.2.50"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,14 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.50",
+        "date": "2026-12-09",
+        "changes": ["PDF oferty na opony: dół oferty (kalkulacja, telefony) nie nachodzi już na stopkę – gdy treść się nie mieści, strona zmniejsza się proporcjonalnie (jak w PDF felg); to samo w porównaniu opon",
+                    "PDF oferty na opony ze zdjęciem: etykieta UE pod ceną, mniejsza",
+                    "PDF oferty na opony: gdy w ofercie są same opony, w ramce ceny jest „Razem” zamiast „Komplet z usługami”",
+                    "Aplikacja na telefon: te same poprawki PDF"],
+    },
     {
         "version": "1.2.49",
         "date": "2026-12-09",

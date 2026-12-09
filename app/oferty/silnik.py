@@ -1374,6 +1374,7 @@ def pdf_dane(cfg, req, rows, pid, oddzial, kto="", logo=""):
         "snieg": bool((cechy.get("Przyczepność na śniegu") or "").strip()), "lod": bool((cechy.get("Przyczepność na lodzie") or "").strip()),
         "eprel": eprel, "eprel_img": EPREL_IMG % eprel if eprel else "",
         "cena_szt": pl(p["cena_brutto"]), "cena_szt_netto": pl(round(p["cena_brutto"] / (1 + vat / 100), 2)),
+        "uslugi": len(poz) > 1,   # same opony -> w ramce ceny „Razem”, nie „Komplet z usługami” (2026-12-09)
         "pozycje": [{"nazwa": x["nazwa"], "ilosc": "%d %s" % (x["q"], x["j"]), "cena": pl(x["c"]),
                      "rab": ("−" + ("%g" % x["r"]).replace(".", ",") + "%") if x.get("r") else "",
                      "cena_po": pl(x.get("po", x["c"])), "wartosc": pl(round(x["q"] * x.get("po", x["c"]), 2))} for x in poz],
