@@ -934,7 +934,7 @@ function fKzDraw(r){const b=$('#fKz');if(!CFG.zamawianie){b.style.display='none'
  '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij to, co wybrał klient (jedną felgę i opony) – trafi do koszyka z ilością z oferty, ceny i stany sprawdzę na żywo.</span>'}
 // ===== GRAFIKA NA FACEBOOKA (post pionowy 1080×1350) z oferty felg – wszystko edytowalne (decyzja właściciela 2026-12-09) =====
 // Rysowana w przeglądarce na <canvas> (bez dodatkowych bibliotek), zapis PNG przez program do folderu ofert.
-let GR=null,GRLOGO={};const GRIMG=new Map();
+let GR=null,GRLOGO={},GROPZ={};/* GROPZ: zdjęcia opon z bazy {id:[data:]} */const GRIMG=new Map();
 const GR_TLA={zima:'❄ Zima (ciemne, śnieg)',lato:'☀ Lato (jasne, słońce)',calo:'⛅ Całoroczne (grafit)',jasne:'◻ Jasne (białe)'};
 const GR_IK={kolo:'Koło / felga',klucz:'Montaż (klucz)',tpms:'Czujniki TPMS',magazyn:'Przechowalnia',tarcza:'Gwarancja (tarcza)',kal:'Termin (kalendarz)',gw:'Jakość (gwiazdka)',auto:'Auto',proc:'Rabat (procent)',sniez:'Zima (śnieżynka)',slonce:'Lato (słońce)'};
 function grFelgaKrotko(n){return String(n||'').replace(/\b\d{1,2}[xX]\d{3}(\.\d+)?\b|\bET\s?-?\d+(\.\d+)?(\/\d+(\.\d+)?)?\b|\b\d{2,3}\.\d\b(?![xX])|\bFELGA\b|\bOBR[EĘ]CZ\b/gi,' ').replace(/\s+/g,' ').trim()||String(n||'')}
@@ -957,6 +957,7 @@ function grZOferty(){const P=(FR&&FR.propozycje)||[],sz=grSezon(),sw={zima:'zimo
   kpl,ikPok:true,ik,stPok:true,stN:D.nazwa||'',stA:[D.adres,D.www].filter(Boolean).join(' · '),stTel:D.tel||''}}
 async function grOtworz(){if(!FR||!FR.propozycje||!FR.propozycje.length){msg('#foMsg','Najpierw wybierz felgę.',1);return}
  msg('#foMsg','Przygotowuję grafikę…');try{await fPelne()}catch(e){}if(!GRLOGO.logo){try{GRLOGO=await api('/api/logo')}catch(e){}}
+ const brakO=FOPS.map(o=>o.id).filter(id=>!(id in GROPZ));if(brakO.length){msg('#foMsg','Pobieram zdjęcia opon…');try{const z=(await api('/api/opony_zdjecia',{ids:brakO})).zdjecia||{};for(const id of brakO)GROPZ[id]=z[id]||[]}catch(e){}}
  if(!GR||GR_OID!==FOID){GR=grZOferty();GR_OID=FOID}grForm();grdlg.showModal();grRys();msg('#foMsg','')}
 let GR_OID='';
 function grPrzywroc(){if(!confirm('Przywrócić grafikę z oferty? Twoje zmiany w grafice zostaną usunięte.'))return;GR=grZOferty();GR_OID=FOID;grForm();grRys()}
@@ -977,7 +978,7 @@ function grForm(){const G=GR,inp=(lab,val,on,w)=>`<label class="grl">${lab}<inpu
  ${chk(G.hasloPok,"grF('hasloPok',this.checked)",'Czerwony pasek')} ${inp('Tekst na pasku',G.haslo,"grF('haslo',this.value)")}
  ${chk(G.dlaPok,"grF('dlaPok',this.checked)",'Linia „Dobrane do”')} <div class="grr">${inp('Początek',G.dlaEt,"grF('dlaEt',this.value)",'110px')}${inp('Auto',G.dla,"grF('dla',this.value)")}</div>
  ${chk(G.odPok,"grF('odPok',this.checked)",'Cena „od” w prawym górnym rogu')}<div class="grr">${inp('Nad ceną',G.odEt,"grF('odEt',this.value)")}${inp('Cena',G.odCena,"grF('odCena',this.value)",'110px')}</div>${inp('Pod ceną',G.odPod,"grF('odPod',this.value)")}</div>`+
- G.kpl.map((k,i)=>`<div class="grs"><b>Komplet ${i+1}</b> <div class="grr">${chk(k.pok,`grK(${i},'pok',this.checked)`,'pokaż')}${chk(k.foto!==false,`grK(${i},'foto',this.checked)`,'zdjęcie felgi')}${FOPS.length?chk(k.opona!==false,`grK(${i},'opona',this.checked)`,'opona dookoła'):''}${FOPS.length&&k.opona!==false?chk(k.bt!==false,`grK(${i},'bt',this.checked)`,'bez białego tła'):''}</div>
+ G.kpl.map((k,i)=>`<div class="grs"><b>Komplet ${i+1}</b> <div class="grr">${chk(k.pok,`grK(${i},'pok',this.checked)`,'pokaż')}${chk(k.foto!==false,`grK(${i},'foto',this.checked)`,'zdjęcie felgi')}${FOPS.length?chk(k.opona!==false,`grK(${i},'opona',this.checked)`,'opona dookoła'):''}${FOPS.length&&k.opona!==false?chk(k.bt!==false,`grK(${i},'bt',this.checked)`,'bez białego tła'):''}${(GROPZ[(FOPS[k.op||0]||{}).id]||[]).length?chk(k.ozdj!==false,`grK(${i},'ozdj',this.checked)`,'zdjęcie opony'):''}${(GROPZ[(FOPS[k.op||0]||{}).id]||[]).length>1?`<select style="width:auto" onchange="grK(${i},'ozn',+this.value)">${GROPZ[(FOPS[k.op||0]||{}).id].map((z,j)=>`<option value="${j}" ${(k.ozn||0)===j?'selected':''}>opona: zdjęcie ${j+1}</option>`).join('')}</select>`:''}</div>
  <div class="grr"><label class="grl">Powiększenie zdjęcia<input type="range" min="0.8" max="1.6" step="0.02" value="${+k.zoom||1}" oninput="grK(${i},'zoom',+this.value)"></label><label class="grl">W lewo / prawo<input type="range" min="-60" max="60" step="1" value="${+k.dx||0}" oninput="grK(${i},'dx',+this.value)"></label><label class="grl">W górę / dół<input type="range" min="-60" max="60" step="1" value="${+k.dy||0}" oninput="grK(${i},'dy',+this.value)"></label>${(FPEL[k.fid]||[]).length>1?`<select style="width:auto" onchange="grK(${i},'fn',+this.value)">${FPEL[k.fid].map((z,j)=>`<option value="${j}" ${(k.fn||0)===j?'selected':''}>zdjęcie ${j+1}</option>`).join('')}</select>`:''}</div>
  ${FOPS.length>1?`<label class="grl">Opona w komplecie<select onchange="grK(${i},'op',+this.value)">${FOPS.map((o,j)=>`<option value="${j}" ${k.op===j?'selected':''}>${j+1} · ${esc(((FR.opony||[])[j]||{}).krotka||o.nazwa)}</option>`).join('')}</select></label>`:''}
  <div class="grr">${inp('Nagłówek',k.nag,`grK(${i},'nag',this.value)`)}${inp('Rozmiar',k.roz,`grK(${i},'roz',this.value)`,'70px')}</div>
@@ -1069,6 +1070,9 @@ function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2
   if(k.foto===false){}else if(im){const b=(op?2*ri:250)*zm,s=Math.min(b/im.naturalWidth,b/im.naturalHeight),src2=op&&k.bt!==false?grBezTla(im):im;c.drawImage(src2,x-im.naturalWidth*s/2+(+k.dx||0),cy-im.naturalHeight*s/2+(+k.dy||0),im.naturalWidth*s,im.naturalHeight*s)}
   else{grFont(c,400,20);c.fillStyle='#999';c.textAlign='center';c.fillText('brak zdjęcia',x,cy+7)}
   if(op){const g2=c.createRadialGradient(x,cy,ri*.82,x,cy,ri);g2.addColorStop(0,'rgba(0,0,0,0)');g2.addColorStop(1,'rgba(0,0,0,.35)');c.fillStyle=g2;c.fillRect(x-ri,cy-ri,2*ri,2*ri)}c.restore();
+  const oz=(GROPZ[(FOPS[k.op||0]||{}).id]||[]),oim=k.ozdj===false?null:grObraz(oz[k.ozn||0]||oz[0]);   // zdjęcie opony (bieżnik) obok koła
+  if(oim){const sz=n===1?150:116,ox=x+r*.5,oy=Math.min(cy+r*.28,cy+r-sz);c.save();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle='#fff';c.beginPath();c.roundRect(ox,oy,sz,sz,12);c.fill();c.restore();
+   c.save();c.beginPath();c.roundRect(ox+4,oy+4,sz-8,sz-8,9);c.clip();const s2=Math.min((sz-8)/oim.naturalWidth,(sz-8)/oim.naturalHeight);c.drawImage(oim,ox+sz/2-oim.naturalWidth*s2/2,oy+sz/2-oim.naturalHeight*s2/2,oim.naturalWidth*s2,oim.naturalHeight*s2);c.restore()}
   c.textAlign='center';const cw=n===1?620:310;c.fillStyle=M.s;grTxt(c,600,k.nag,22,cw,15,x,812);c.fillStyle=M.t;grTxt(c,800,k.roz,52,cw,24,x,870);
   c.fillStyle=M.m;grTxt(c,400,k.l1,19,cw,15,x,905);grTxt(c,400,k.l2,19,cw,15,x,930);
   if(k.cena){const p3=grFit(c,900,k.cena,46,cw-60,24),w=Math.min(c.measureText(k.cena).width,cw-60)+48;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;grSkos(c,x-w/2+7,950,w,62,R);c.restore();c.fillStyle='#fff';grTxt(c,900,k.cena,p3,cw-60,24,x,950+31+p3*.36)}

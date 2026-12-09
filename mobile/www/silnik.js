@@ -782,6 +782,12 @@
   S.porownanie_html = (cfg, req, rows, pids, oddzial, kto, logo) => wypelnij(root.PDF_POROWNANIE || "", S.porownanie_dane(cfg, req, rows, pids, oddzial, kto, logo));
   S.pdf_html = (cfg, req, rows, pid, oddzial, kto, logo) => wypelnij(S.wzor_pdf(), S.pdf_dane(cfg, req, rows, pid, oddzial, kto, logo));
   // uwagi dla klienta na PDF (jak uwagi_klienta / uwagi_pdf w silnik.py, 2026-12-02)
+  // zdjęcie opony z bazy do PDF (jak z_fotami w silnik.py, 2026-12-09) – kopie wierszy, oferta w pamięci bez zmian
+  S.z_fotami = function (rows, fotos) {
+    if (!fotos || typeof fotos !== "object") return rows;
+    return rows.map((r) => { const u = r.p ? fotos[String(r.p.id)] : null;
+      return typeof u === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/]{100,600000}={0,2}$/.test(u) ? Object.assign({}, r, { p: Object.assign({}, r.p, { foto: u }) }) : r; });
+  };
   S.uwagi_klienta = (body, req) => { let t = (body || {}).uwagi_kl; if ((t === undefined || t === null) && req) t = req.uwagi_kl; return String(t || "").replace(/\s+/g, " ").trim().slice(0, 300); };
   S.uwagi_pdf = function (html, txt) {
     if (!txt) return html;
@@ -845,8 +851,9 @@
         for (const pid of ids) if (!CECHY[pid] && S.KONTO.katalog_cechy) { try { zapamietaj_cechy({ id: pid, attrs: (await S.KONTO.katalog_cechy(pid)) || {} }); } catch (e) { /* bez cech z pliku */ } }
         const [o, dane] = S.oddzial_oferty({ oddzial: body.oddzial || OSTATNIA.req.oddzial });
         const ukl = S.uwagi_klienta(body, OSTATNIA.req);
-        if (body.porownanie) return [200, { html: S.uwagi_pdf(S.porownanie_html(cfg, OSTATNIA.req, OSTATNIA.rows, ids, dane, S.KONTO.kto || "", body.logo || ""), ukl), oddzial: o, stron: 1 }];
-        const strony = ids.map((pid) => S.pdf_html(cfg, OSTATNIA.req, OSTATNIA.rows, pid, dane, S.KONTO.kto || "", body.logo || ""));
+        const wiersze = S.z_fotami(OSTATNIA.rows, body.fotos_opon);
+        if (body.porownanie) return [200, { html: S.uwagi_pdf(S.porownanie_html(cfg, OSTATNIA.req, wiersze, ids, dane, S.KONTO.kto || "", body.logo || ""), ukl), oddzial: o, stron: 1 }];
+        const strony = ids.map((pid) => S.pdf_html(cfg, OSTATNIA.req, wiersze, pid, dane, S.KONTO.kto || "", body.logo || ""));
         return [200, { html: S.uwagi_pdf(S.polacz_strony(strony), ukl), oddzial: o, stron: strony.length }];
       }
       if (route === "/api/status") {

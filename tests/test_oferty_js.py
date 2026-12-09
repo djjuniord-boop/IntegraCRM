@@ -528,6 +528,9 @@ def test_zdjecia_felg_z_bazy_w_oknie():
                 pg.evaluate("GR.haslo='MOJE';grdlg.close();grOtworz()")
                 pg.wait_for_timeout(300)
                 assert pg.evaluate("GR.haslo") == "MOJE"
+                # zdjęcie opony z bazy przy kole (można wyłączyć)
+                pg.evaluate("GROPZ[101]=[$('#grCv').toDataURL('image/jpeg')];grForm();grRys()")
+                assert "zdjęcie opony" in pg.inner_text("#grForm")
                 # obce zdjęcie (nie z bazy) nie blokuje zapisu PNG
                 assert pg.evaluate("grObraz('https://example.com/x.jpg')") is None
                 pg.evaluate("grdlg.close()")

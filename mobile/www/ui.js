@@ -278,7 +278,9 @@ async function pdfOferta(b, wszystkie) {
   b.disabled = true; toast("Tworzę PDF…");
   try {
     // logo z plików aplikacji (PDF ładuje się z android_asset/www); „wszystkie” – jeden plik, strona na oponę
-    const j = await api("/api/pdf", wszystkie ? { ids: ULS.map((u) => u.id), porownanie: wszystkie === 2 ? 1 : 0, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value } : { id: +b.dataset.id, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value });
+    let fotos_opon = {};
+    try { fotos_opon = await Aplikacja.fotoOpon(wszystkie ? ULS.map((u) => u.id) : [+b.dataset.id]); } catch (e) {}
+    const j = await api("/api/pdf", Object.assign({ fotos_opon }, wszystkie ? { ids: ULS.map((u) => u.id), porownanie: wszystkie === 2 ? 1 : 0, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value } : { id: +b.dataset.id, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value }));
     const r = await Aplikacja.pdf(j.html, "Oferta " + (OID || "") + " " + (wszystkie === 2 ? "porownanie" : wszystkie ? "wszystkie " + ULS.length : b.dataset.n));
     if (!r.ok) msg("#oMsg", r.msg, 1);
     else if (window.Native) pdfGotowy(r.msg);

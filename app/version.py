@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.47"
+VERSION = "1.2.48"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,14 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.48",
+        "date": "2026-12-09",
+        "changes": ["Zdjęcia opon: program sam zapisuje w bazie zdjęcia opon z xPartner (bieżnik) – dla opon, które pojawiają się w ofertach",
+                    "PDF oferty na opony: przy oponie jest jej zdjęcie (gdy jest w bazie); bez zdjęcia PDF wygląda jak dotąd",
+                    "Grafika na Facebooka: przy każdym kole małe zdjęcie opony; można je wyłączyć albo wybrać inne zdjęcie",
+                    "Aplikacja na telefon: zdjęcie opony także w PDF oferty"],
+    },
     {
         "version": "1.2.47",
         "date": "2026-12-09",

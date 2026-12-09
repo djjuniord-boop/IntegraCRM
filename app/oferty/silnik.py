@@ -1287,6 +1287,17 @@ def _data_oid(oid, dni=0):
         d = datetime.date.today()
     return (d + datetime.timedelta(days=dni)).strftime("%d.%m.%Y")
 
+def z_fotami(rows, fotos):
+    """Wiersze oferty ze zdjęciem opony z bazy (data:image/jpeg) zamiast pustego pola – kopie, oferta w pamięci bez zmian."""
+    if not isinstance(fotos, dict) or not fotos:
+        return rows
+    out = []
+    for r in rows:
+        u = fotos.get(str((r.get("p") or {}).get("id"))) if r.get("p") else None
+        out.append(dict(r, p=dict(r["p"], foto=u)) if isinstance(u, str) and FOTO_DATA.fullmatch(u) else r)
+    return out
+
+
 def pdf_dane(cfg, req, rows, pid, oddzial, kto="", logo=""):
     """Dane PDF dla jednego modelu opony: pojazdy z tą oponą, każda usługa osobno, rabat, netto/VAT/brutto."""
     R = [r for r in rows if r.get("p") and r["p"]["id"] == pid]
@@ -2239,6 +2250,7 @@ def handle(path, body=None, open_path=None):
         if route == "/api/pdf":
             if not OSTATNIA.get("rows"):
                 return 400, {"error": "Najpierw wygeneruj ofertę."}
+            wiersze = z_fotami(OSTATNIA["rows"], body.get("fotos_opon"))
             # id – jedna opona; ids – kilka opon w jednym pliku (strona na oponę)
             ids = [int(x) for x in (body.get("ids") or [body.get("id") or 0])][:30]
             for pid in ids:
@@ -2249,10 +2261,10 @@ def handle(path, body=None, open_path=None):
                         pass
             o, dane = oddzial_oferty({"oddzial": body.get("oddzial") or OSTATNIA["req"].get("oddzial")})
             if body.get("porownanie"):
-                return 200, {"html": uwagi_pdf(teksty_pdf(porownanie_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], ids, dane, KONTO.get("kto") or "", body.get("logo") or ""), dane, True),
+                return 200, {"html": uwagi_pdf(teksty_pdf(porownanie_html(cfg, OSTATNIA["req"], wiersze, ids, dane, KONTO.get("kto") or "", body.get("logo") or ""), dane, True),
                                                uwagi_klienta(body, OSTATNIA["req"])),
                              "oddzial": o, "stron": 1}
-            strony = [pdf_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], pid, dane, KONTO.get("kto") or "", body.get("logo") or "") for pid in ids]
+            strony = [pdf_html(cfg, OSTATNIA["req"], wiersze, pid, dane, KONTO.get("kto") or "", body.get("logo") or "") for pid in ids]
             return 200, {"html": uwagi_pdf(teksty_pdf(polacz_strony(strony), dane), uwagi_klienta(body, OSTATNIA["req"])), "oddzial": o, "stron": len(strony)}
         if route == "/api/status":
             st = body.get("status")

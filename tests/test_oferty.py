@@ -635,6 +635,11 @@ def test_pdf_wszystkie_w_jednym():
     h = S.handle("/api/pdf", {"ids": [1, 2]})[1]["html"]
     assert h.count('class="ukl"') == 2 and "Montaż w cenie" in h and "marż" not in h.lower()
     assert "Inne uwagi" in S.handle("/api/pdf", {"id": 1, "uwagi_kl": "Inne uwagi", "porownanie": 0})[1]["html"]
+    # 2026-12-09: zdjęcie opony z bazy w PDF (tylko data:image/jpeg; inne pomija), oferta w pamięci bez zmian
+    fot = "data:image/jpeg;base64,/9j/" + "A" * 200
+    h = S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": fot}})[1]["html"]
+    assert 'class="foto" src="%s"' % fot in h and not any((r.get("p") or {}).get("foto") == fot for r in S.OSTATNIA["rows"])
+    assert 'class="foto"' not in S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": "https://zly.pl/x.jpg"}})[1]["html"]
 
 
 def test_nosnosc_predkosc_rant():

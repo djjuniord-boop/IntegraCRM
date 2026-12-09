@@ -833,6 +833,34 @@ class Api:
         self._karta_puste = [k for k, v in (d.get("zdjecia") or {}).items() if isinstance(v, list) and not v]
         return {k: v for k, v in (d.get("zdjecia") or {}).items() if v}
 
+    def _opony_zdjecia(self, ids):
+        """Zdjęcia opon (2026-12-09): ta sama baza i schowek co felgi (klucz = indeks xPartner – nie powtarza się między felgami
+        i oponami). Pracownicy czytają z bazy; administrator dopisuje brakujące z karty produktu xPartner (ukryte okno, jak felgi).
+        Zwraca {id: [data:image/jpeg… (640 px)]}."""
+        from oferty import silnik
+        ids = list(dict.fromkeys(int(x) for x in ids if str(x).isdigit()))[:20]
+        if not ids:
+            return {}
+        znane = {int(w["id"]) for w in _foto_wiersze(ids) or []}
+        brak = [i for i in ids if i not in znane]
+        if brak and silnik.KONTO.get("admin") and self._xp_lock.acquire(timeout=5):
+            try:
+                self._karta_puste = []
+                adresy = {str(k): list(dict.fromkeys(v))[:MAX_ADRESOW] for k, v in self._zdjecia_karta(brak, pokaz=True).items()}
+                puste = set(self._karta_puste or ())
+                mapa = self._male(sorted({u for v in adresy.values() for u in v}))
+                for i in brak:
+                    us = adresy.get(str(i)) or []
+                    obrazy = [mapa[u] for u in us if u in mapa]
+                    if us and not obrazy:
+                        continue   # są adresy, ale pobieranie się nie udało – spróbujemy później
+                    if not us and str(i) not in puste:
+                        continue   # nie wiadomo, czy zdjęcia są – spróbujemy później
+                    self.foto().zapisz(i, [o["d"] for o in obrazy], obrazy[0]["m"] if obrazy else None)
+            finally:
+                self._xp_lock.release()
+        return {str(k): v for k, v in self.foto().pelne(ids).items() if v}
+
     def call(self, path, body=None):
         from oferty import silnik
         try:
@@ -849,10 +877,22 @@ class Api:
                 return {"code": 200, "body": {"ok": True}}
             except Exception as e:
                 return {"code": 502, "body": {"error": f"Nie zapisano danych oddziałów: {e}"}}
+        if path == "/api/opony_zdjecia":   # zdjęcia opon z bazy (grafika na Facebooka, PDF ofert opon)
+            try:
+                return {"code": 200, "body": {"zdjecia": self._opony_zdjecia((body or {}).get("ids") or [])}}
+            except Exception as e:
+                return {"code": 502, "body": {"error": f"Nie udało się pobrać zdjęć opon: {e}"}}
         if path == "/api/logo":   # logo do grafiki na Facebooka (rysowanej w Panelu)
             return {"code": 200, "body": {"logo": logo_uri(), "ciemne": logo_uri("logo_fb_ciemne.png"), "jasne": logo_uri("logo_fb_jasne.png")}}
         if path in ("/api/pdf", "/api/felgi_pdf"):
-            code, res = silnik.handle(path, dict(body or {}, logo=logo_uri()), open_path=_open_path)
+            extra = {"logo": logo_uri()}
+            if path == "/api/pdf":   # zdjęcie opony w PDF – z bazy (2026-12-09); bez zdjęcia PDF jak dotąd
+                try:
+                    ids = [int(x) for x in ((body or {}).get("ids") or [(body or {}).get("id") or 0])][:30]
+                    extra["fotos_opon"] = {k: v[0] for k, v in self._opony_zdjecia(ids).items() if v}
+                except Exception:
+                    pass
+            code, res = silnik.handle(path, dict(body or {}, **extra), open_path=_open_path)
             if code != 200:
                 return {"code": code, "body": res}
             html = res["html"]
