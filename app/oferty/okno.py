@@ -833,9 +833,10 @@ class Api:
         self._karta_puste = [k for k, v in (d.get("zdjecia") or {}).items() if isinstance(v, list) and not v]
         return {k: v for k, v in (d.get("zdjecia") or {}).items() if v}
 
-    def _opony_zdjecia(self, ids):
+    def _opony_zdjecia(self, ids, pobierz=True):
         """Zdjęcia opon (2026-12-09): ta sama baza i schowek co felgi (klucz = indeks xPartner – nie powtarza się między felgami
         i oponami). Pracownicy czytają z bazy; administrator dopisuje brakujące z karty produktu xPartner (ukryte okno, jak felgi).
+        pobierz=False – tylko baza (PDF: bez czekania na xPartner; brakujące administrator dociąga w tle, bez okien).
         Zwraca {id: [data:image/jpeg… (640 px)]}."""
         from oferty import silnik
         ids = list(dict.fromkeys(int(x) for x in ids if str(x).isdigit()))[:20]
@@ -843,23 +844,43 @@ class Api:
             return {}
         znane = {int(w["id"]) for w in _foto_wiersze(ids) or []}
         brak = [i for i in ids if i not in znane]
-        if brak and silnik.KONTO.get("admin") and self._xp_lock.acquire(timeout=5):
+        if brak and silnik.KONTO.get("admin") and not pobierz:
+            threading.Thread(target=self._opony_dociagnij, args=(brak,), daemon=True).start()
+        elif brak and silnik.KONTO.get("admin") and self._xp_lock.acquire(timeout=5):
             try:
-                self._karta_puste = []
-                adresy = {str(k): list(dict.fromkeys(v))[:MAX_ADRESOW] for k, v in self._zdjecia_karta(brak, pokaz=True).items()}
-                puste = set(self._karta_puste or ())
-                mapa = self._male(sorted({u for v in adresy.values() for u in v}))
-                for i in brak:
-                    us = adresy.get(str(i)) or []
-                    obrazy = [mapa[u] for u in us if u in mapa]
-                    if us and not obrazy:
-                        continue   # są adresy, ale pobieranie się nie udało – spróbujemy później
-                    if not us and str(i) not in puste:
-                        continue   # nie wiadomo, czy zdjęcia są – spróbujemy później
-                    self.foto().zapisz(i, [o["d"] for o in obrazy], obrazy[0]["m"] if obrazy else None)
+                self._opony_karta(brak, pokaz=True)
             finally:
                 self._xp_lock.release()
-        return {str(k): v for k, v in self.foto().pelne(ids).items() if v}
+        out = {}
+        for i in range(0, len(ids), 3):   # pelne() oddaje najwyżej 3 naraz
+            out.update({str(k): v for k, v in self.foto().pelne(ids[i:i + 3]).items() if v})
+        return out
+
+    def _opony_dociagnij(self, brak):
+        """W tle (po PDF administratora): brakujące zdjęcia opon z xPartner, bez pokazywania okna logowania."""
+        if not self._xp_lock.acquire(timeout=1):
+            return
+        try:
+            self._opony_karta(brak, pokaz=False)
+        except Exception:
+            pass
+        finally:
+            self._xp_lock.release()
+
+    def _opony_karta(self, brak, pokaz):
+        """Adresy zdjęć z karty produktu xPartner → zmniejszone kopie do bazy (wywołujący trzyma _xp_lock)."""
+        self._karta_puste = []
+        adresy = {str(k): list(dict.fromkeys(v))[:MAX_ADRESOW] for k, v in self._zdjecia_karta(brak, pokaz=pokaz).items()}
+        puste = set(self._karta_puste or ())
+        mapa = self._male(sorted({u for v in adresy.values() for u in v}))
+        for i in brak:
+            us = adresy.get(str(i)) or []
+            obrazy = [mapa[u] for u in us if u in mapa]
+            if us and not obrazy:
+                continue   # są adresy, ale pobieranie się nie udało – spróbujemy później
+            if not us and str(i) not in puste:
+                continue   # nie wiadomo, czy zdjęcia są – spróbujemy później
+            self.foto().zapisz(i, [o["d"] for o in obrazy], obrazy[0]["m"] if obrazy else None)
 
     def call(self, path, body=None):
         from oferty import silnik
@@ -889,7 +910,8 @@ class Api:
             if path == "/api/pdf":   # zdjęcie opony w PDF – z bazy (2026-12-09); bez zdjęcia PDF jak dotąd
                 try:
                     ids = [int(x) for x in ((body or {}).get("ids") or [(body or {}).get("id") or 0])][:30]
-                    extra["fotos_opon"] = {k: v[0] for k, v in self._opony_zdjecia(ids).items() if v}
+                    if not (body or {}).get("porownanie"):   # porównanie nie ma miejsca na zdjęcie
+                        extra["fotos_opon"] = {k: v[0] for k, v in self._opony_zdjecia(ids, pobierz=False).items() if v}
                 except Exception:
                     pass
             code, res = silnik.handle(path, dict(body or {}, **extra), open_path=_open_path)

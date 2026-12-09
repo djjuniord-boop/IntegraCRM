@@ -774,7 +774,7 @@
         if (p.halas && baza.halas && parseInt(baza.halas, 10) - parseInt(p.halas, 10) >= 2) plusy.push("ciszej o " + (parseInt(baza.halas, 10) - parseInt(p.halas, 10)) + " dB");
       }
       return { poziom: poziomy[i], best: i === 1, tytul: d.tytul, sezon: d.tag.replace("OPONA ", ""), indeks: d.indeks, dot: d.dot, snieg: d.snieg,
-        mokra: p.mokra || "", opory: p.opory || "", halas: d.halas, plusy: plusy.map((t) => ({ t })), cena_szt: d.cena_szt, brutto: d.brutto, netto: d.netto };
+        mokra: p.mokra || "", opory: p.opory || "", halas: d.halas, plusy: plusy.map((t) => ({ t })), cena_szt: d.cena_szt, brutto: d.brutto, netto: d.netto, z_usl: d.uslugi };
     });
     const d0 = D[0], uslugi = d0.pozycje.map((x) => x.nazwa).filter((n) => !n.startsWith("Opona")), out = {};
     for (const k of ["logo", "nr", "data", "wazna", "o_nazwa", "o_adres", "o_tel", "o_www", "o_kom", "klient", "pojazd", "kto", "rozmiar", "vat_proc", "rabaty"]) out[k] = d0[k];

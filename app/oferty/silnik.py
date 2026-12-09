@@ -1264,7 +1264,7 @@ def porownanie_dane(cfg, req, rows, pids, oddzial, kto="", logo=""):
         kol.append({"poziom": poziomy[i], "best": (i == 1) if len(D) == 3 else (i == 1), "tytul": d["tytul"],
                     "sezon": d["tag"].replace("OPONA ", "", 1), "indeks": d["indeks"], "dot": d["dot"], "snieg": d["snieg"],
                     "mokra": p.get("mokra") or "", "opory": p.get("opory") or "", "halas": d["halas"],
-                    "plusy": [{"t": t} for t in plusy], "cena_szt": d["cena_szt"], "brutto": d["brutto"], "netto": d["netto"]})
+                    "plusy": [{"t": t} for t in plusy], "cena_szt": d["cena_szt"], "brutto": d["brutto"], "netto": d["netto"], "z_usl": d["uslugi"]})
     d0 = D[0]
     uslugi = [x["nazwa"] for x in d0["pozycje"] if not x["nazwa"].startswith("Opona")]
     return dict({k: d0[k] for k in ("logo", "nr", "data", "wazna", "o_nazwa", "o_adres", "o_tel", "o_www", "o_kom", "klient", "pojazd",

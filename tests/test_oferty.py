@@ -642,6 +642,9 @@ def test_pdf_wszystkie_w_jednym():
     assert 'class="foto"' not in S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": "https://zly.pl/x.jpg"}})[1]["html"]
     # 2026-12-09: stopka zawsze pod treścią (strona zmniejsza się, gdy się nie mieści); „Razem” gdy w ofercie same opony
     assert "margin-top:auto" in h and "p.style.zoom=z" in h
+    # porównanie: „razem” przy samych oponach (recenzja 1.2.54)
+    hp = S.handle("/api/pdf", {"ids": [1, 2], "porownanie": 1})[1]["html"]
+    assert "komplet z usługami</small>" not in hp and "razem</small>" in hp and "min-height:296mm" in hp
 
 
 def test_nosnosc_predkosc_rant():

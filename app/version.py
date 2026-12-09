@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.54"
+VERSION = "1.2.55"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -12,6 +12,14 @@ STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz3
 
 CHANGELOG = [
     {
+        "version": "1.2.55",
+        "date": "2026-12-09",
+        "changes": ["PDF oferty na opony: zdjęcia przy wszystkich oponach (wcześniej tylko przy pierwszych trzech); PDF administratora nie czeka na xPartner – brakujące zdjęcia dociągają się w tle",
+                    "PDF porównania opon: przy samych oponach „razem” zamiast „komplet z usługami”",
+                    "Aplikacja na telefon: długa oferta PDF przechodzi na drugą stronę zamiast ucinać dół",
+                    "Grafika na Facebooka: podgląd mieści się na niższym ekranie, mniejsze zdjęcie opony przy 2–3 kompletach, sezon letni od września z przyszłym rokiem, poprawione teksty tła „jasne”"],
+    },
+    {
         "version": "1.2.54",
         "date": "2026-12-09",
         "changes": ["Grafika na Facebooka: gdy felga ma kilka zdjęć, program sam wybiera to od frontu (najbardziej okrągłe)",
@@ -20,7 +28,7 @@ CHANGELOG = [
     {
         "version": "1.2.53",
         "date": "2026-12-09",
-        "changes": ["Grafika na Facebooka: przy każdym komplecie suwaki „Obrót” i „Szerokość (felga pod kątem)” – do wyprostowania felgi sfotografowanej z boku; przycisk „↺ prosto” przywraca"],
+        "changes": ["Grafika na Facebooka: przy każdym komplecie suwaki „Obrót” i „Szerokość” – do wyprostowania felgi sfotografowanej z boku; przycisk „↺ prosto” przywraca"],
     },
     {
         "version": "1.2.52",

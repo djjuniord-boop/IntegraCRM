@@ -4,7 +4,7 @@
 <style>
 @page{size:A4;margin:0}*{box-sizing:border-box}
 body{margin:0;font:10pt/1.4 "Segoe UI",Roboto,Arial,sans-serif;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{width:210mm;height:296mm;padding:14mm 15mm 9mm;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.page{width:210mm;min-height:296mm;padding:14mm 15mm 9mm;position:relative;overflow:hidden;display:flex;flex-direction:column}.page+.page{break-before:page}
 .r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}
 .band{margin:-14mm -15mm 0;padding:8mm 15mm 5mm;background:#fff;color:#141414;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #E30613}
 .lg img{height:40px;display:block}
@@ -60,7 +60,7 @@ h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;
 <div class="foot"><span>Przygotował{{#kto}}: {{kto}}{{/kto}} · {{o_nazwa}}</span><span>Oferta ważna do {{wazna}}</span></div>
 </div>
 <script>/* gdy treść się nie mieści – strona zmniejsza się proporcjonalnie, stopka zawsze osobno (jak PDF felg, 2026-12-09) */
-document.querySelectorAll('.page').forEach(function(p){if(p.scrollHeight<=p.clientHeight+1)return;var z=Math.max(.75,p.clientHeight/p.scrollHeight);
+document.querySelectorAll('.page').forEach(function(p){var F=296*96/25.4,h=p.getBoundingClientRect().height;if(h<=F+1){p.style.height='296mm';return}var z=Math.max(.75,F/h);
 p.style.zoom=z;p.style.width=(210/z)+'mm';p.style.height=(296/z)+'mm'});</script>
 </body></html>
 <!--etykieta-->{{#eprel}}<object class="eprel" data="{{eprel_img}}" type="image/png">{{>rysowana}}</object><div class="eprel-t">Etykieta UE – rejestr EPREL nr {{eprel}} (eprel.ec.europa.eu)</div>{{/eprel}}{{^eprel}}{{>rysowana}}{{/eprel}}
