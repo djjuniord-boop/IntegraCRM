@@ -528,6 +528,11 @@ def test_zdjecia_felg_z_bazy_w_oknie():
                 pg.evaluate("GR.haslo='MOJE';grdlg.close();grOtworz()")
                 pg.wait_for_timeout(300)
                 assert pg.evaluate("GR.haslo") == "MOJE"
+                # dołożona felga po otwarciu grafiki – nowy komplet w grafice, teksty użytkownika zostają (zgłoszenie 2026-12-09)
+                pg.evaluate("""grdlg.close();FWS.push(Object.assign({},FWS[1],{id:998,nazwa:'MAK STOCKHOLM 8X19 SILVER'}));
+                  FR.propozycje.push({nr:3,razem:6500,blad:'',warianty:[{op:1,razem:6500},{op:2,razem:6400}]});grOtworz()""")
+                pg.wait_for_timeout(300)
+                assert pg.evaluate("GR.kpl.length") == 3 and pg.evaluate("GR.haslo") == "MOJE" and "MAK" in pg.evaluate("GR.kpl[2].l1")
                 # zdjęcie opony z bazy przy kole (można wyłączyć)
                 pg.evaluate("GROPZ[101]=[$('#grCv').toDataURL('image/jpeg')];grForm();grRys()")
                 assert "zdjęcie opony" in pg.inner_text("#grForm")

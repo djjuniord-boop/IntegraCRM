@@ -958,9 +958,16 @@ function grZOferty(){const P=(FR&&FR.propozycje)||[],sz=grSezon(),sw={zima:'zimo
 async function grOtworz(){if(!FR||!FR.propozycje||!FR.propozycje.length){msg('#foMsg','Najpierw wybierz felgę.',1);return}
  msg('#foMsg','Przygotowuję grafikę…');try{await fPelne()}catch(e){}if(!GRLOGO.logo){try{GRLOGO=await api('/api/logo')}catch(e){}}
  const brakO=FOPS.map(o=>o.id).filter(id=>!(id in GROPZ));if(brakO.length){msg('#foMsg','Pobieram zdjęcia opon…');try{const z=(await api('/api/opony_zdjecia',{ids:brakO})).zdjecia||{};for(const id of brakO)GROPZ[id]=z[id]||[]}catch(e){}}
- if(!GR||GR_OID!==FOID){GR=grZOferty();GR_OID=FOID}grForm();grdlg.showModal();grRys();msg('#foMsg','')}
+ const sig=FOID+'|'+fSig();let info='';
+ if(!GR||GR_OID.split('|')[0]!==String(FOID)){GR=grZOferty()}
+ else if(GR_OID!==sig){GR=grPolacz(GR,grZOferty());info='Oferta się zmieniła – komplety i ceny w grafice wczytane od nowa, Twoje teksty zostały.'}
+ GR_OID=sig;grForm();grdlg.showModal();grRys();msg('#foMsg',info)}
+// oferta zmieniona po otwarciu grafiki (np. dołożona felga): komplety, ceny i ikony z oferty, a teksty i wygląd ustawione przez użytkownika zostają
+function grPolacz(st,nw){const K=['tlo','logo','sezPok','sez','tytul','hasloPok','haslo','dlaEt','ikPok','stPok','stN','stA','stTel'];for(const k of K)if(k in st)nw[k]=st[k];
+ nw.kpl.forEach(k=>{const o=st.kpl.find(x=>x.fid&&x.fid===k.fid);if(o)for(const x of ['zoom','dx','dy','fn','foto','bt','opona','ozdj','ozn','nag'])if(x in o)k[x]=o[x]});
+ nw.ik.forEach((k,i)=>{const o=st.ik[i];if(o&&o.ik===k.ik)k.t=o.t});return nw}
 let GR_OID='';
-function grPrzywroc(){if(!confirm('Przywrócić grafikę z oferty? Twoje zmiany w grafice zostaną usunięte.'))return;GR=grZOferty();GR_OID=FOID;grForm();grRys()}
+function grPrzywroc(){if(!confirm('Przywrócić grafikę z oferty? Twoje zmiany w grafice zostaną usunięte.'))return;GR=grZOferty();GR_OID=FOID+'|'+fSig();grForm();grRys()}
 function grF(k,v){if(k==='tlo'){const st=grTeksty(GR.tlo),nw=grTeksty(v);for(const x of ['sez','tytul'])if(GR[x]===st[x])GR[x]=nw[x];GR.kpl.forEach(q=>{if(q.nag===st.nag)q.nag=nw.nag});GR[k]=v;grForm()}else GR[k]=v;grRys()}
 // teksty zależne od sezonu (zmiana tła zmienia je, jeśli nie były poprawiane ręcznie)
 function grTeksty(sz){const rok=new Date().getFullYear(),m=new Date().getMonth(),sw={zima:'zimowych',lato:'letnich',calo:'całorocznych',jasne:'kompletnych'}[sz];
