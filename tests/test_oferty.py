@@ -1262,3 +1262,22 @@ def test_zdjecia_felg_z_bazy():
         assert st == 200 and d in r["html"] and "javascript:x" not in r["html"]   # zdjęcie z bazy wbudowane w PDF
     finally:
         S.KONTO.pop("katalog", None)
+
+
+def test_grafika_png():
+    """2026-12-09: grafika na Facebooka – zapis tylko prawdziwego PNG do folderu ofert, bez znaków specjalnych w nazwie."""
+    import base64, io, tempfile
+    from PIL import Image
+    _setup()
+    b = io.BytesIO()
+    Image.new("RGB", (40, 50), "red").save(b, "PNG")
+    png = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+    otwarte = []
+    with tempfile.TemporaryDirectory() as d:
+        S.OUT_DIR = d
+        c, r = S.handle("/api/grafika_png", {"png": png, "nazwa": "Grafika felgi ../../x <zima>"}, open_path=otwarte.append)
+        assert c == 200 and os.path.dirname(r["plik"]) == d and r["plik"].endswith(".png") and otwarte == [r["plik"]]
+        assert open(r["plik"], "rb").read()[:8] == b"\x89PNG\r\n\x1a\n" and ".." not in os.path.basename(r["plik"]).replace(".png", "")
+        assert S.handle("/api/grafika_png", {"png": "data:image/png;base64," + base64.b64encode(b"GIF89a....").decode()})[0] != 200
+        assert S.handle("/api/grafika_png", {"png": "data:text/html;base64,PHNjcmlwdD4="})[0] != 200
+        assert S.handle("/api/grafika_png", {"png": png, "bez_otwierania": 1}, open_path=otwarte.append)[0] == 200 and len(otwarte) == 1

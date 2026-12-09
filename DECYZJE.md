@@ -59,6 +59,7 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
   własnych tekstach PDF ceny / PDF w telefonie mogą się różnić od Panelu.
 
 ## OFERTY NA FELGI (decyzje 2026-11-26)
+- Grafika na Facebooka z oferty felg: post pionowy 1080×1350, bez zdjęć aut (brak praw do zdjęć) i bez logo marek samochodów; tła: zima, lato, całoroczne, jasne; **wszystko edytowalne** w programie; zapis PNG / WhatsApp. Pierwsze wydanie na betę. (2026-12-09)
 - Za ofertą felg (każdy z 3 PDF) – każda felga ze zdjęciem na osobnej stronie: duże zdjęcia z bazy (640 px, bez osobnego HD), parametry, cena 1 szt.; pole „Dołącz strony ze zdjęciami felg”, domyślnie zaznaczone. (2026-12-03)
 - Nowa część OFERT: felgi z pliku oferty xPartner (asortyment FELGA), **zdjęcia z usługi zdjęć xPartner po indeksie**
   (`konfigurator-api.xpartner.net.pl/xpartner-product-images/<indeks>`) – właściciel ma zgodę xPartner.

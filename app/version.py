@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.43"
+VERSION = "1.2.44"
 RELEASED = "2026-12-03"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,12 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.44",
+        "date": "2026-12-09",
+        "changes": ["Felgi: nowy przycisk „🖼 Grafika na Facebooka” – z oferty felg program składa gotowy post pionowy 1080×1350 (zdjęcia felg, rozmiary, ceny kompletów, zalety, dane oddziału)",
+                    "W edytorze grafiki można zmienić wszystko: tło (zima, lato, całoroczne, jasne), tytuł, pasek, auto, cenę „od”, każdy komplet (nagłówek, rozmiar, opisy, cena, opona), ikony zalet i stopkę; zapis do PNG albo od razu do WhatsApp"],
+    },
     {
         "version": "1.2.43",
         "date": "2026-12-07",

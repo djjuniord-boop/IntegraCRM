@@ -849,6 +849,8 @@ class Api:
                 return {"code": 200, "body": {"ok": True}}
             except Exception as e:
                 return {"code": 502, "body": {"error": f"Nie zapisano danych oddziałów: {e}"}}
+        if path == "/api/logo":   # logo do grafiki na Facebooka (rysowanej w Panelu)
+            return {"code": 200, "body": {"logo": logo_uri()}}
         if path in ("/api/pdf", "/api/felgi_pdf"):
             code, res = silnik.handle(path, dict(body or {}, logo=logo_uri()), open_path=_open_path)
             if code != 200:
@@ -903,13 +905,13 @@ class Api:
 
 
 def whatsapp_pdf(plik):
-    """Kopiuje PDF oferty do schowka Windows (jak „Kopiuj” w Eksploratorze) i otwiera aplikację WhatsApp.
+    """Kopiuje PDF oferty (albo grafikę PNG na Facebooka) do schowka Windows (jak „Kopiuj” w Eksploratorze) i otwiera aplikację WhatsApp.
     Pracownik wybiera klienta w WhatsApp i wkleja Ctrl+V. Tylko pliki PDF z folderu ofert."""
     import subprocess
     from oferty import silnik
     p = os.path.realpath(plik)
     folder = os.path.realpath(silnik.OUT_DIR)
-    if not (p.lower().endswith(".pdf") and os.path.isfile(p) and os.path.dirname(p) == folder):
+    if not (p.lower().endswith((".pdf", ".png")) and os.path.isfile(p) and os.path.dirname(p) == folder):
         raise ValueError("Najpierw utwórz PDF oferty (plik z folderu ofert).")
     if os.name != "nt":   # pragma: no cover – Linux (testy)
         return {"schowek": False, "whatsapp": False, "plik": p}

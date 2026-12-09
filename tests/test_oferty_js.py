@@ -497,6 +497,18 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             pg.evaluate("fPelne()")
             pg.wait_for_timeout(300)
             assert pg.evaluate("FWS.length>0 && FWS.every(f=>FZDJ.has(+f.id))") and pg.evaluate("fCialo(1).fotos[FWS[0].id].length") >= 1
+            # 2026-12-09: grafika na Facebooka z oferty felg – edytor, każdy element do zmiany, rysunek bez błędów
+            if pg.evaluate("!!(FR&&FR.propozycje&&FR.propozycje.length)"):
+                pg.evaluate("grOtworz()")
+                pg.wait_for_timeout(500)
+                assert pg.evaluate("grdlg.open") and pg.evaluate("GR.kpl.length") >= 1 and pg.evaluate("/zł$/.test(GR.kpl[0].cena)")
+                for t in ("zima", "lato", "calo", "jasne"):
+                    pg.evaluate("t=>{GR.tlo=t;grRys()}", t)
+                pg.fill("#grForm textarea", "Super\nkoła")
+                assert pg.evaluate("GR.tytul") == "Super\nkoła"
+                assert pg.evaluate("grZl(12304.4)") == "12 304 zł" and pg.evaluate("grZl(999)") == "999 zł"
+                assert len(pg.evaluate("$('#grCv').toDataURL('image/png')")) > 20000   # coś narysowane
+                pg.evaluate("grdlg.close()")
             # 2026-12-01: do 3 opon w ofercie felg – macierz felgi × opony
             pg.evaluate("FOPS=[{id:11,nazwa:'OPONA A'},{id:12,nazwa:'OPONA B'}];fWybrane()")
             assert pg.evaluate("fCialo().opony.map(o=>o.id).join()") == "11,12" and pg.evaluate("fCialo().opona.id") == 11

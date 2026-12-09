@@ -1416,6 +1416,36 @@ def uwagi_pdf(html, txt):
     return html.replace('<div class="cta">', ramka + '<div class="cta">')
 
 
+GRAFIKA_MAX = 15_000_000
+
+
+def grafika_png(body, open_path=None):
+    """Grafika na Facebooka (PNG narysowany w Panelu) -> plik w folderze ofert; zwraca {"plik": ścieżka}.
+    Przyjmuje tylko prawdziwy PNG (nagłówek pliku), najwyżej 15 MB; nazwa pliku bez znaków specjalnych."""
+    import base64
+    import binascii
+    import datetime
+    m = re.fullmatch(r"data:image/png;base64,([A-Za-z0-9+/]+={0,2})", str(body.get("png") or ""))
+    if not m:
+        raise ApiError("Brak grafiki do zapisania.")
+    try:
+        dane = base64.b64decode(m.group(1), validate=True)
+    except (binascii.Error, ValueError):
+        raise ApiError("Grafika jest uszkodzona.")
+    if dane[:8] != b"\x89PNG\r\n\x1a\n" or len(dane) > GRAFIKA_MAX:
+        raise ApiError("Grafika jest uszkodzona albo za duża.")
+    os.makedirs(OUT_DIR, exist_ok=True)
+    nazwa = re.sub(r"[^0-9A-Za-z_-]+", "_", str(body.get("nazwa") or "grafika")).strip("_")[:90] or "grafika"
+    p = os.path.join(OUT_DIR, "%s_%s.png" % (nazwa, datetime.datetime.now().strftime("%H%M%S")))
+    tmp = p + ".tmp"
+    with open(tmp, "wb") as fh:
+        fh.write(dane)
+    os.replace(tmp, p)
+    if open_path and not body.get("bez_otwierania"):
+        open_path(p)
+    return {"plik": p}
+
+
 def polacz_strony(strony):
     """Kilka PDF-ów (pełne strony HTML z tego samego wzoru) -> jeden dokument, każda opona na osobnej stronie A4."""
     if len(strony) == 1:
@@ -1810,7 +1840,8 @@ def felgi_route(cfg, route, body):
     if route == "/api/felgi_oferta":
         return 200, {"propozycje": [dict({k: p[k] for k in ("nr", "pozycje", "razem", "blad", "ostrz", "marza")},
                                          warianty=[{"op": x["op"], "razem": x["razem"], "marza": x["marza"]} for x in p["warianty"]]) for p in w["props"]],
-                     "opony": [{"nr": o["nr"], "id": o["id"], "nazwa": o["nazwa"], "cena": o["cena_brutto"]} for o in w["opony"]],
+                     "opony": [{"nr": o["nr"], "id": o["id"], "nazwa": o["nazwa"], "cena": o["cena_brutto"], "krotka": o.get("krotka") or "",
+                                "rozmiar": o.get("rozmiar") or "", "sezon": o.get("sezon") or ""} for o in w["opony"]],
                      "edycja": w["edycja"], "wymiany": w["wymiany"], "uwagi": uwagi}
     o, dane = oddzial_oferty(body)
     if not all((dane.get(k) or "").strip() for k in ("nazwa", "adres", "tel")):
@@ -2241,6 +2272,10 @@ def handle(path, body=None, open_path=None):
             return 200, {"ok": True}
         if route == "/api/tpms" and not modul("tpms"):
             return 403, {"error": "Brak dostępu do czujników TPMS – poproś administratora (UŻYTKOWNICY → Oferty – czujniki TPMS)."}
+        if route == "/api/grafika_png":   # grafika na Facebooka z oferty felg (2026-12-09)
+            if not modul("felgi"):
+                return 403, {"error": "Brak dostępu do felg – poproś administratora (UŻYTKOWNICY → Oferty – felgi)."}
+            return 200, grafika_png(body, open_path)
         if route in ("/api/felgi", "/api/felgi_oferta", "/api/felgi_pdf") and not modul("felgi"):
             return 403, {"error": "Brak dostępu do felg – poproś administratora (UŻYTKOWNICY → Oferty – felgi)."}
         if route == "/api/tpms":   # zakładka „Czujniki TPMS”: samo wyszukiwanie w kopii pliku + wspólny koszyk (2026-11-17)
