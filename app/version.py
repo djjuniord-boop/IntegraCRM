@@ -1,7 +1,7 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.44"
-RELEASED = "2026-12-03"
+VERSION = "1.2.45"
+RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
 # w Ustawieniach (data/config.json -> update_source). Puste = aktualizacje wyłączone.
@@ -11,6 +11,14 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.45",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: długie teksty nie wychodzą poza grafikę (mniejsza czcionka, potem „…”), stopka i cena „od” nie nachodzą na inne elementy",
+                    "Grafika: tytuł do 3 linii, zalety można dodawać i usuwać, w każdym komplecie można wyłączyć albo zmienić zdjęcie felgi",
+                    "Grafika: zmiana tła zmienia też teksty sezonu (jeśli nie były zmieniane ręcznie); zmiany zostają po zamknięciu okna, „Przywróć z oferty” pyta przed skasowaniem",
+                    "Grafika: zapis czeka na wczytanie zdjęć, czytelny komunikat zamiast błędu po angielsku; plik z datą w nazwie"],
+    },
     {
         "version": "1.2.44",
         "date": "2026-12-09",

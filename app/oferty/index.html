@@ -230,7 +230,7 @@ function autoSzukaj(){if(typeof RES!=='undefined'&&RES&&$('#resCard').style.disp
 <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)"><b style="font-size:16px">🖼 Grafika na Facebooka <span class="muted" style="font-size:12px;font-weight:400">post pionowy 1080×1350 · wszystko można zmienić</span></b><button class="sec" onclick="grdlg.close()" style="padding:2px 10px">✕</button></div>
 <div style="display:flex;gap:16px;padding:12px 18px;align-items:flex-start"><div id="grForm" style="flex:1;max-height:72vh;overflow:auto;padding-right:6px"></div>
 <div style="width:452px;flex:none"><canvas id="grCv" width="1080" height="1350" style="width:452px;height:565px;border:1px solid var(--line);border-radius:6px;display:block"></canvas>
-<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button onclick="grZapisz(this)">💾 Zapisz PNG</button><button onclick="grZapisz(this,1)" style="background:#25D366;border-color:#25D366;color:#fff">WhatsApp</button><button class="sec" onclick="GR=grZOferty();grForm();grRys()">↺ Przywróć z oferty</button></div>
+<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button onclick="grZapisz(this)">💾 Zapisz PNG</button><button onclick="grZapisz(this,1)" style="background:#25D366;border-color:#25D366;color:#fff">WhatsApp</button><button class="sec" onclick="grPrzywroc()">↺ Przywróć z oferty</button></div>
 <div id="grMsg" class="muted" style="font-size:12px;margin-top:6px;word-break:break-all"></div></div></div>
 </dialog>
 <dialog id="hdlg" style="max-width:1100px;padding:0">
@@ -951,39 +951,49 @@ function grZOferty(){const P=(FR&&FR.propozycje)||[],sz=grSezon(),sw={zima:'zimo
  const ceny=kpl.filter(k=>k.pok).map(k=>parseInt(k.cena.replace(/\D/g,''))||0).filter(x=>x>0);
  const ik=[{pok:true,ik:'kolo',t:FOPS.length?'Felgi i opony':'Felgi aluminiowe'},{pok:!!FMON,ik:'klucz',t:'Montaż i wyważenie'},{pok:!!(FCZ&&FTP),ik:'tpms',t:'Czujniki TPMS'},
   {pok:!!FDEP,ik:'magazyn',t:'Przechowalnia opon'},{pok:false,ik:'tarcza',t:'Gwarancja jakości'}];
- return{tlo:sz,logo:true,sezPok:true,sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=9?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):rok),
+ return{tlo:sz,logo:true,sezPok:true,sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):rok),
   tytul:'Koła\n'+(sz==='zima'?'zimowe':sz==='lato'?'letnie':sz==='calo'?'całoroczne':'kompletne'),odPok:ceny.length>1,odEt:'komplety już od',odCena:ceny.length?grZl(Math.min(...ceny)):'',
   odPod:il+' koła · felgi'+(FOPS.length?' + opony':'')+(FMON?' · z montażem':''),hasloPok:true,haslo:'Komplety gotowe do montażu',dlaPok:!!FAUTO,dlaEt:'Dobrane do:',dla:FAUTO?FAUTO.nazwa:'',
   kpl,ikPok:true,ik,stPok:true,stN:D.nazwa||'',stA:[D.adres,D.www].filter(Boolean).join(' · '),stTel:D.tel||''}}
 async function grOtworz(){if(!FR||!FR.propozycje||!FR.propozycje.length){msg('#foMsg','Najpierw wybierz felgę.',1);return}
  msg('#foMsg','Przygotowuję grafikę…');try{await fPelne()}catch(e){}if(!GRLOGO){try{GRLOGO=(await api('/api/logo')).logo||''}catch(e){}}
- GR=grZOferty();grForm();grdlg.showModal();grRys();msg('#foMsg','')}
-function grF(k,v){GR[k]=v;grRys()}
+ if(!GR||GR_OID!==FOID){GR=grZOferty();GR_OID=FOID}grForm();grdlg.showModal();grRys();msg('#foMsg','')}
+let GR_OID='';
+function grPrzywroc(){if(!confirm('Przywrócić grafikę z oferty? Twoje zmiany w grafice zostaną usunięte.'))return;GR=grZOferty();GR_OID=FOID;grForm();grRys()}
+function grF(k,v){if(k==='tlo'){const st=grTeksty(GR.tlo),nw=grTeksty(v);for(const x of ['sez','tytul'])if(GR[x]===st[x])GR[x]=nw[x];GR.kpl.forEach(q=>{if(q.nag===st.nag)q.nag=nw.nag});GR[k]=v;grForm()}else GR[k]=v;grRys()}
+// teksty zależne od sezonu (zmiana tła zmienia je, jeśli nie były poprawiane ręcznie)
+function grTeksty(sz){const rok=new Date().getFullYear(),m=new Date().getMonth(),sw={zima:'zimowych',lato:'letnich',calo:'całorocznych',jasne:'kompletnych'}[sz];
+ return{sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):rok),
+  tytul:'Koła\n'+(sz==='zima'?'zimowe':sz==='lato'?'letnie':sz==='calo'?'całoroczne':'kompletne'),nag:FOPS.length?'Komplet kół '+sw:'Komplet felg'}}
 function grK(i,k,v){GR.kpl[i][k]=v;if(k==='op'){const p=FR.propozycje[i],o=FOPS[v];if(o){const q=(FR.opony||[])[v]||{};GR.kpl[i].l2=q.krotka?q.krotka+(q.rozmiar?' · '+q.rozmiar:''):o.nazwa}const w=p&&p.warianty&&p.warianty[v];if(w)GR.kpl[i].cena=grZl(w.razem);grForm()}grRys()}
 function grI(i,k,v){GR.ik[i][k]=v;grRys()}
-function grForm(){const G=GR,inp=(lab,val,on,w)=>`<label class="grl">${lab}<input value="${esc(val||'')}" oninput="${on}" ${w?'style="width:'+w+'"':''}></label>`,
+function grForm(){const G=GR,inp=(lab,val,on,w)=>`<label class="grl">${lab}<input value="${esc(val||'')}" maxlength="90" oninput="${on}" ${w?'style="width:'+w+'"':''}></label>`,
  chk=(val,on,t)=>`<label class="grc"><input type="checkbox" ${val?'checked':''} onchange="${on}"> ${t}</label>`;
  $('#grForm').innerHTML=`<div class="grs"><b>Tło i nagłówek</b>
  <label class="grl">Tło<select onchange="grF('tlo',this.value)">${Object.entries(GR_TLA).map(([k,t])=>`<option value="${k}" ${G.tlo===k?'selected':''}>${t}</option>`).join('')}</select></label>
  ${chk(G.logo,"grF('logo',this.checked)",'Logo Latex')} ${chk(G.sezPok,"grF('sezPok',this.checked)",'Plakietka sezonu')}
  ${inp('Plakietka sezonu',G.sez,"grF('sez',this.value)")}
- <label class="grl">Tytuł (Enter = nowa linia)<textarea rows="2" oninput="grF('tytul',this.value)">${esc(G.tytul)}</textarea></label>
+ <label class="grl">Tytuł (Enter = nowa linia, najwyżej 3 linie)<textarea rows="3" oninput="grF('tytul',this.value)">${esc(G.tytul)}</textarea></label>
  ${chk(G.hasloPok,"grF('hasloPok',this.checked)",'Czerwony pasek')} ${inp('Tekst na pasku',G.haslo,"grF('haslo',this.value)")}
  ${chk(G.dlaPok,"grF('dlaPok',this.checked)",'Linia „Dobrane do”')} <div class="grr">${inp('Początek',G.dlaEt,"grF('dlaEt',this.value)",'110px')}${inp('Auto',G.dla,"grF('dla',this.value)")}</div>
  ${chk(G.odPok,"grF('odPok',this.checked)",'Cena „od” w prawym górnym rogu')}<div class="grr">${inp('Nad ceną',G.odEt,"grF('odEt',this.value)")}${inp('Cena',G.odCena,"grF('odCena',this.value)",'110px')}</div>${inp('Pod ceną',G.odPod,"grF('odPod',this.value)")}</div>`+
- G.kpl.map((k,i)=>`<div class="grs"><b>Komplet ${i+1}</b> ${chk(k.pok,`grK(${i},'pok',this.checked)`,'pokaż')}
+ G.kpl.map((k,i)=>`<div class="grs"><b>Komplet ${i+1}</b> <div class="grr">${chk(k.pok,`grK(${i},'pok',this.checked)`,'pokaż')}${chk(k.foto!==false,`grK(${i},'foto',this.checked)`,'zdjęcie felgi')}${(FPEL[k.fid]||[]).length>1?`<select style="width:auto" onchange="grK(${i},'fn',+this.value)">${FPEL[k.fid].map((z,j)=>`<option value="${j}" ${(k.fn||0)===j?'selected':''}>zdjęcie ${j+1}</option>`).join('')}</select>`:''}</div>
  ${FOPS.length>1?`<label class="grl">Opona w komplecie<select onchange="grK(${i},'op',+this.value)">${FOPS.map((o,j)=>`<option value="${j}" ${k.op===j?'selected':''}>${j+1} · ${esc(((FR.opony||[])[j]||{}).krotka||o.nazwa)}</option>`).join('')}</select></label>`:''}
  <div class="grr">${inp('Nagłówek',k.nag,`grK(${i},'nag',this.value)`)}${inp('Rozmiar',k.roz,`grK(${i},'roz',this.value)`,'70px')}</div>
  ${inp('Linia 1 (felga)',k.l1,`grK(${i},'l1',this.value)`)}${inp('Linia 2 (opona)',k.l2,`grK(${i},'l2',this.value)`)}
  <div class="grr">${inp('Cena',k.cena,`grK(${i},'cena',this.value)`,'110px')}${inp('Pod ceną',k.pod,`grK(${i},'pod',this.value)`)}</div></div>`).join('')+
- `<div class="grs"><b>Pasek zalet</b> ${chk(G.ikPok,"grF('ikPok',this.checked)",'pokaż')}${G.ik.map((x,i)=>`<div class="grr">${chk(x.pok,`grI(${i},'pok',this.checked)`,'')}
+ `<div class="grs"><b>Pasek zalet</b> ${chk(G.ikPok,"grF('ikPok',this.checked)",'pokaż')}${G.ik.map((x,i)=>`<div class="grr">${chk(x.pok,`grI(${i},'pok',this.checked)`,'pokaż')}
  <select onchange="grI(${i},'ik',this.value)" style="width:150px">${Object.entries(GR_IK).map(([k,t])=>`<option value="${k}" ${x.ik===k?'selected':''}>${t}</option>`).join('')}</select>
- <input value="${esc(x.t)}" oninput="grI(${i},'t',this.value)"></div>`).join('')}</div>
+ <input value="${esc(x.t)}" maxlength="60" oninput="grI(${i},'t',this.value)"><button class="sec" style="padding:2px 8px" title="Usuń zaletę" onclick="GR.ik.splice(${i},1);grForm();grRys()">✕</button></div>`).join('')}
+ ${G.ik.length<6?`<button class="sec" style="align-self:flex-start;padding:3px 10px" onclick="GR.ik.push({pok:true,ik:'gw',t:'Nowa zaleta'});grForm();grRys()">＋ Dodaj zaletę</button>`:''}</div>
  <div class="grs"><b>Stopka</b> ${chk(G.stPok,"grF('stPok',this.checked)",'pokaż')}${inp('Nazwa',G.stN,"grF('stN',this.value)")}${inp('Adres / strona',G.stA,"grF('stA',this.value)")}${inp('Telefon',G.stTel,"grF('stTel',this.value)")}</div>`}
-function grObraz(src){if(!src)return null;let im=GRIMG.get(src);if(!im){im=new Image();im.onload=()=>grRys();im.src=src;GRIMG.set(src,im)}return im.complete&&im.naturalWidth?im:null}
+function grObraz(src){if(!src||!/^data:image\//.test(src))return null;   // tylko zdjęcia z bazy (data:) – obce adresy blokują zapis PNG
+ let im=GRIMG.get(src);if(!im){im=new Image();im.onload=()=>grRys();im.src=src;GRIMG.set(src,im)}return im.complete&&im.naturalWidth?im:null}
 const GR_MOTYW={zima:{t:'#fff',s:'#cfd6df',m:'#aab3bd',l:'rgba(255,255,255,.17)',sn:1},calo:{t:'#fff',s:'#d5d9de',m:'#a9b0b8',l:'rgba(255,255,255,.17)'},
  lato:{t:'#141414',s:'#333',m:'#5f5f5f',l:'rgba(0,0,0,.14)'},jasne:{t:'#141414',s:'#333',m:'#666',l:'rgba(0,0,0,.12)'}};
 function grFont(c,w,px){c.font=`${w} ${px}px "Segoe UI",Roboto,Arial,sans-serif`}
+// tekst w danym miejscu: zmniejsza czcionkę do minimum, a dalej skraca z „…” – nic nie wychodzi poza grafikę (recenzja 1.2.44)
+function grTxt(c,w,t,px,maxW,min,x,y){t=String(t||'');grFit(c,w,t,px,maxW,min);if(c.measureText(t).width>maxW){while(t.length>1&&c.measureText(t+'…').width>maxW)t=t.slice(0,-1);t=t.trimEnd()+'…'}c.fillText(t,x,y);return c.measureText(t).width}
 function grFit(c,w,t,px,maxW,min){let p=px;grFont(c,w,p);while(p>(min||12)&&c.measureText(t).width>maxW){p-=2;grFont(c,w,p)}return p}
 function grSkos(c,x,y,w,h,kol){c.save();c.translate(x,y);c.transform(1,0,-0.21,1,0,0);c.fillStyle=kol;c.fillRect(0,0,w,h);c.restore()}
 function grIkona(c,typ,x,y,s,kol){c.save();c.translate(x,y);c.scale(s/48,s/48);c.strokeStyle=kol;c.fillStyle=kol;c.lineWidth=2.6;c.lineCap=c.lineJoin='round';c.beginPath();
@@ -1015,39 +1025,43 @@ function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2
  // góra: logo i plakietka
  if(G.logo){const im=grObraz(GRLOGO);c.fillStyle='#fff';c.beginPath();c.roundRect(64,48,208,80,14);c.fill();if(!ciem){c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=2;c.stroke()}
   if(im){const h=56,w=im.naturalWidth*h/im.naturalHeight;c.drawImage(im,64+(208-w)/2,48+12,w,h)}}
- if(G.sezPok&&G.sez){grFit(c,700,G.sez.toUpperCase(),22,520,14);c.letterSpacing='4px';const t=G.sez.toUpperCase(),tw=c.measureText(t).width+44;c.strokeStyle=ciem?'rgba(255,255,255,.3)':'rgba(0,0,0,.25)';c.lineWidth=2;
+ if(G.sezPok&&G.sez){c.letterSpacing='4px';let t=G.sez.toUpperCase();grFit(c,700,t,22,520,14);while(t.length>1&&c.measureText(t).width>520)t=t.slice(0,-1);const tw=c.measureText(t).width+44;c.strokeStyle=ciem?'rgba(255,255,255,.3)':'rgba(0,0,0,.25)';c.lineWidth=2;
   c.beginPath();c.roundRect(1016-tw,58,tw,52,26);c.stroke();c.fillStyle=M.s;c.textBaseline='middle';c.fillText(t,1016-tw+22,85);c.letterSpacing='0px'}
  c.textBaseline='alphabetic';
  // tytuł
- const tl=String(G.tytul||'').split('\n').slice(0,2),tw=G.odPok?560:950;let px=88;for(const l of tl)px=Math.min(px,grFit(c,900,l,88,tw,40));
- grFont(c,900,px);c.fillStyle=M.t;tl.forEach((l,i)=>c.fillText(l,64,165+px*.95*(i+1)-10));
+ let odW=0;if(G.odPok){grFit(c,600,(G.odEt||'').toUpperCase(),24,400,14);odW=c.measureText((G.odEt||'').toUpperCase()).width+(G.odEt||'').length*3;grFit(c,900,G.odCena||'',92,420,40);odW=Math.max(odW,c.measureText(G.odCena||'').width);grFit(c,400,G.odPod||'',20,420,12);odW=Math.max(odW,c.measureText(G.odPod||'').width)}
+ const tl=String(G.tytul||'').split('\n').filter((l,i,a)=>l||i<a.length-1).slice(0,3),tw=G.odPok?Math.max(300,1016-Math.min(odW,420)-40-64):950,ph=tl.length>2?66:88;let px=ph;for(const l of tl)px=Math.min(px,grFit(c,900,l,ph,tw,34));
+ c.fillStyle=M.t;tl.forEach((l,i)=>grTxt(c,900,l,px,tw,px,64,165+px*.95*(i+1)-10));
  // cena „od”
- if(G.odPok){c.textAlign='right';grFit(c,600,(G.odEt||'').toUpperCase(),24,400,14);c.letterSpacing='3px';c.fillStyle=M.s;c.fillText((G.odEt||'').toUpperCase(),1016,215);c.letterSpacing='0px';
-  grFit(c,900,G.odCena||'',92,420,40);c.fillStyle=M.t;c.fillText(G.odCena||'',1016,300);grFit(c,400,G.odPod||'',20,420,12);c.fillStyle=M.m;c.fillText(G.odPod||'',1016,336);c.textAlign='left'}
+ if(G.odPok){c.textAlign='right';c.letterSpacing='3px';c.fillStyle=M.s;grTxt(c,600,(G.odEt||'').toUpperCase(),24,400,14,1016,215);c.letterSpacing='0px';
+  c.fillStyle=M.t;grTxt(c,900,G.odCena||'',92,420,40,1016,300);c.fillStyle=M.m;grTxt(c,400,G.odPod||'',20,420,12,1016,336);c.textAlign='left'}
  // pasek i „dobrane do”
- if(G.hasloPok&&G.haslo){const p2=grFit(c,700,G.haslo,46,880,22);const w=c.measureText(G.haslo).width+70;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=24;c.shadowOffsetY=8;grSkos(c,40,350,w,84,R);c.restore();
-  c.fillStyle='#fff';grFont(c,700,p2);c.fillText(G.haslo,64,350+42+p2*.36)}
- if(G.dlaPok&&(G.dla||G.dlaEt)){grFont(c,400,28);c.fillStyle=M.s;c.fillText((G.dlaEt||'')+' ',64,470);const x=64+c.measureText((G.dlaEt||'')+' ').width;grFit(c,700,G.dla||'',28,1016-x,16);c.fillStyle=M.t;c.fillText(G.dla||'',x,470)}
+ if(G.hasloPok&&G.haslo){const p2=grFit(c,700,G.haslo,46,900,22);const w=Math.min(c.measureText(G.haslo).width,900)+70;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=24;c.shadowOffsetY=8;grSkos(c,40,350,w,84,R);c.restore();
+  c.fillStyle='#fff';grTxt(c,700,G.haslo,p2,900,22,64,350+42+p2*.36)}
+ if(G.dlaPok&&(G.dla||G.dlaEt)){c.fillStyle=M.s;const x=64+grTxt(c,400,(G.dlaEt||'')+' ',28,400,16,64,470)+8;c.fillStyle=M.t;grTxt(c,700,G.dla||'',28,Math.max(100,1016-x),16,x,470)}
  // komplety
  const K=G.kpl.filter(k=>k.pok),n=K.length,cx=n===1?[540]:n===2?[330,750]:[200,540,880],r=135,cy=505+r;
  K.forEach((k,i)=>{const x=cx[i];c.save();c.shadowColor='rgba(0,0,0,'+(ciem?.6:.25)+')';c.shadowBlur=50;c.shadowOffsetY=24;const gw=c.createRadialGradient(x,cy,10,x,cy,r);gw.addColorStop(0,'#fff');gw.addColorStop(.6,'#eef1f4');gw.addColorStop(1,'#cfd5db');
   c.fillStyle=gw;c.beginPath();c.arc(x,cy,r,0,7);c.fill();c.restore();c.strokeStyle=ciem?'rgba(255,255,255,.1)':'rgba(0,0,0,.08)';c.lineWidth=6;c.beginPath();c.arc(x,cy,r+3,0,7);c.stroke();
-  const f=FWS.find(z=>z.id===k.fid)||{},src=(FPEL[f.id]||[])[0]||fFoto(f),im=grObraz(src);
-  c.save();c.beginPath();c.arc(x,cy,r-8,0,7);c.clip();if(im){const s=Math.min(250/im.naturalWidth,250/im.naturalHeight);c.drawImage(im,x-im.naturalWidth*s/2,cy-im.naturalHeight*s/2,im.naturalWidth*s,im.naturalHeight*s)}
+  const f=FWS.find(z=>z.id===k.fid)||{},src=k.foto===false?'':(FPEL[f.id]||[])[k.fn||0]||(FPEL[f.id]||[])[0]||fFoto(f),im=grObraz(src);
+  c.save();c.beginPath();c.arc(x,cy,r-8,0,7);c.clip();if(k.foto===false){}else if(im){const s=Math.min(250/im.naturalWidth,250/im.naturalHeight);c.drawImage(im,x-im.naturalWidth*s/2,cy-im.naturalHeight*s/2,im.naturalWidth*s,im.naturalHeight*s)}
   else{grFont(c,400,20);c.fillStyle='#999';c.textAlign='center';c.fillText('brak zdjęcia',x,cy+7)}c.restore();
-  c.textAlign='center';const cw=n===1?620:310;grFit(c,600,k.nag||'',22,cw,14);c.fillStyle=M.s;c.fillText(k.nag||'',x,812);grFit(c,800,k.roz||'',52,cw,24);c.fillStyle=M.t;c.fillText(k.roz||'',x,870);
-  c.fillStyle=M.m;grFit(c,400,k.l1||'',19,cw,12);c.fillText(k.l1||'',x,905);grFit(c,400,k.l2||'',19,cw,12);c.fillText(k.l2||'',x,930);
-  if(k.cena){const p3=grFit(c,900,k.cena,46,cw-60,24),w=c.measureText(k.cena).width+48;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;grSkos(c,x-w/2+7,950,w,62,R);c.restore();c.fillStyle='#fff';grFont(c,900,p3);c.fillText(k.cena,x,950+31+p3*.36)}
-  grFit(c,400,k.pod||'',19,cw,12);c.fillStyle=M.s;c.fillText(k.pod||'',x,1046);c.textAlign='left'});
+  c.textAlign='center';const cw=n===1?620:310;c.fillStyle=M.s;grTxt(c,600,k.nag,22,cw,15,x,812);c.fillStyle=M.t;grTxt(c,800,k.roz,52,cw,24,x,870);
+  c.fillStyle=M.m;grTxt(c,400,k.l1,19,cw,15,x,905);grTxt(c,400,k.l2,19,cw,15,x,930);
+  if(k.cena){const p3=grFit(c,900,k.cena,46,cw-60,24),w=Math.min(c.measureText(k.cena).width,cw-60)+48;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;grSkos(c,x-w/2+7,950,w,62,R);c.restore();c.fillStyle='#fff';grTxt(c,900,k.cena,p3,cw-60,24,x,950+31+p3*.36)}
+  c.fillStyle=M.s;grTxt(c,400,k.pod,19,cw,14,x,1046);c.textAlign='left'});
  // pasek zalet
  const I=G.ikPok?G.ik.filter(x=>x.pok&&x.t):[];if(I.length){c.strokeStyle=M.l;c.lineWidth=1.5;c.beginPath();c.moveTo(40,1128);c.lineTo(1040,1128);c.moveTo(40,1212);c.lineTo(1040,1212);c.stroke();
-  const bw=1000/I.length;I.forEach((x,i)=>{const bx=40+i*bw;if(i){c.beginPath();c.moveTo(bx,1144);c.lineTo(bx,1196);c.stroke()}grFont(c,400,19);let L=grLinie(c,x.t,bw-80).slice(0,2);let fs=19;
-   while(fs>13&&L.some(l=>c.measureText(l).width>bw-80)){fs--;grFont(c,400,fs)}const tw=Math.max(...L.map(l=>c.measureText(l).width)),ox=bx+(bw-(tw+54))/2;
+  const bw=1000/I.length;I.forEach((x,i)=>{const bx=40+i*bw;if(i){c.beginPath();c.moveTo(bx,1144);c.lineTo(bx,1196);c.stroke()}let fs=19,L;
+   for(;;){grFont(c,400,fs);L=grLinie(c,x.t,bw-80);if((L.length<=2&&!L.some(l=>c.measureText(l).width>bw-80))||fs<=13)break;fs--}
+   if(L.length>2){L=[L[0],L.slice(1).join(' ')]}L=L.map(l=>{if(c.measureText(l).width<=bw-80)return l;while(l.length>1&&c.measureText(l+'…').width>bw-80)l=l.slice(0,-1);return l.trimEnd()+'…'});
+   const tw=Math.max(...L.map(l=>c.measureText(l).width)),ox=bx+(bw-(tw+54))/2;
    grIkona(c,x.ik,ox,1149,42,ciem?'#fff':'#141414');c.fillStyle=ciem?'#e5e9ee':'#222';L.forEach((l,j)=>c.fillText(l,ox+54,1170+(j-(L.length-1)/2)*23+6))})}
  // stopka
- if(G.stPok){grFit(c,700,G.stN||'',24,560,14);c.fillStyle=M.t;c.fillText(G.stN||'',64,1272);grFit(c,400,G.stA||'',21,560,12);c.fillStyle=M.s;c.fillText(G.stA||'',64,1304);
-  if(G.stTel){const t='☎ '+G.stTel,p4=grFit(c,800,t,36,380,20),w=c.measureText(t).width+52;c.strokeStyle=M.t;c.lineWidth=3;c.strokeRect(1016-w,1244,w,70);c.fillStyle=M.t;c.textAlign='center';c.fillText(t,1016-w/2,1279+p4*.36);c.textAlign='left'}}}
-async function grZapisz(b,wa){b.disabled=true;try{grRys();const png=$('#grCv').toDataURL('image/png');
+ if(G.stPok){let w=0;if(G.stTel){const t='☎ '+G.stTel,p4=grFit(c,800,t,36,380,20);w=Math.min(c.measureText(t).width,380)+52;c.strokeStyle=M.t;c.lineWidth=3;c.strokeRect(1016-w,1244,w,70);c.fillStyle=M.t;c.textAlign='center';grTxt(c,800,t,p4,380,20,1016-w/2,1279+p4*.36);c.textAlign='left'}
+  const sw=1016-w-24-64;c.fillStyle=M.t;grTxt(c,700,G.stN,24,sw,14,64,1272);c.fillStyle=M.s;grTxt(c,400,G.stA,21,sw,13,64,1304)}}
+async function grZapisz(b,wa){b.disabled=true;try{for(let i=0;i<20&&[...GRIMG.values()].some(im=>!im.complete);i++)await new Promise(z=>setTimeout(z,100));grRys();
+ let png;try{png=$('#grCv').toDataURL('image/png')}catch(e){throw new Error('Nie można zapisać grafiki – jedno ze zdjęć nie pochodzi z bazy. Wyłącz to zdjęcie w komplecie i spróbuj jeszcze raz.')}
  const r=await api('/api/grafika_png',{png,nazwa:'Grafika felgi '+(FOID||'')+' '+GR.tlo,bez_otwierania:wa?1:0});$('#grMsg').textContent='Zapisano: '+r.plik;
  if(wa){const w=await api('/api/whatsapp',{plik:r.plik});$('#grMsg').textContent=w.schowek?'Grafika w schowku – w WhatsApp wybierz klienta i wklej Ctrl+V.':'Zapisano: '+r.plik}}
  catch(e){$('#grMsg').textContent=e.message}finally{b.disabled=false}}

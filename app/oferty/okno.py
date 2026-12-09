@@ -912,7 +912,7 @@ def whatsapp_pdf(plik):
     p = os.path.realpath(plik)
     folder = os.path.realpath(silnik.OUT_DIR)
     if not (p.lower().endswith((".pdf", ".png")) and os.path.isfile(p) and os.path.dirname(p) == folder):
-        raise ValueError("Najpierw utwórz PDF oferty (plik z folderu ofert).")
+        raise ValueError("Najpierw utwórz PDF oferty albo zapisz grafikę (plik z folderu ofert).")
     if os.name != "nt":   # pragma: no cover – Linux (testy)
         return {"schowek": False, "whatsapp": False, "plik": p}
     lit = p.replace("'", "''")

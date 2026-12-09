@@ -498,7 +498,10 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             pg.wait_for_timeout(300)
             assert pg.evaluate("FWS.length>0 && FWS.every(f=>FZDJ.has(+f.id))") and pg.evaluate("fCialo(1).fotos[FWS[0].id].length") >= 1
             # 2026-12-09: grafika na Facebooka z oferty felg – edytor, każdy element do zmiany, rysunek bez błędów
-            if pg.evaluate("!!(FR&&FR.propozycje&&FR.propozycje.length)"):
+            pg.evaluate("""FR={propozycje:[{nr:1,razem:9123.5,blad:'',warianty:[{op:1,razem:9123.5},{op:2,razem:8800}]},{nr:2,razem:7000,blad:'',warianty:[{op:1,razem:7000},{op:2,razem:6900}]}],
+              opony:[{nr:1,id:101,nazwa:'MICHELIN X',krotka:'MICHELIN Pilot Alpin 5',rozmiar:'245/40 R19',sezon:'Zimowa'},{nr:2,id:102,nazwa:'CONTI',krotka:'CONTINENTAL TS870P',rozmiar:'245/40 R19',sezon:'Zimowa'}]};
+              FWS=[Object.assign({},FWS[0],{id:FWS[0].id,sred:'19'}),Object.assign({},FWS[0],{id:999,nazwa:'GMP SPARTA 8X19 5X112 ET39 CZARNY',sred:'19'})];FOPS=[{id:101,nazwa:'MICHELIN X'},{id:102,nazwa:'CONTI'}];GR=null""")
+            if True:
                 pg.evaluate("grOtworz()")
                 pg.wait_for_timeout(500)
                 assert pg.evaluate("grdlg.open") and pg.evaluate("GR.kpl.length") >= 1 and pg.evaluate("/zł$/.test(GR.kpl[0].cena)")
@@ -508,6 +511,25 @@ def test_zdjecia_felg_z_bazy_w_oknie():
                 assert pg.evaluate("GR.tytul") == "Super\nkoła"
                 assert pg.evaluate("grZl(12304.4)") == "12 304 zł" and pg.evaluate("grZl(999)") == "999 zł"
                 assert len(pg.evaluate("$('#grCv').toDataURL('image/png')")) > 20000   # coś narysowane
+                assert pg.evaluate("GR.kpl[0].cena") == "9 124 zł" and pg.evaluate("GR.kpl[0].l2") == "MICHELIN Pilot Alpin 5 · 245/40 R19"
+                assert pg.evaluate("GR.kpl[1].l1") == "GMP SPARTA 8X19 CZARNY"
+                pg.evaluate("grK(0,'op',1)")
+                assert pg.evaluate("GR.kpl[0].cena") == "8 800 zł" and "CONTINENTAL" in pg.evaluate("GR.kpl[0].l2")
+                # zmiana tła zmienia teksty sezonu, o ile nie były poprawiane ręcznie
+                pg.evaluate("GR.tlo='zima';grF('tlo','lato')")
+                assert pg.evaluate("GR.tytul") == "Super\nkoła" and "letnich" in pg.evaluate("GR.kpl[0].nag")
+                # bardzo długie teksty – nic nie wychodzi poza grafikę (licznik rysowań poza 0..1080 × 0..1350)
+                poza = pg.evaluate("""()=>{const c=$('#grCv').getContext('2d'),o=c.fillText.bind(c);let zle=0;
+                  c.fillText=(t,x,y)=>{const w=c.measureText(t).width,a=c.textAlign,l=a==='center'?x-w/2:a==='right'?x-w:x;if(l<-1||l+w>1081||y<0||y>1351)zle++;o(t,x,y)};
+                  const D='X'.repeat(240),S=('Bardzo długi tekst ').repeat(14);for(const k of ['sez','tytul','haslo','dla','dlaEt','odEt','odCena','odPod','stN','stA','stTel'])GR[k]=k==='tytul'?S+'\\n'+D+'\\n'+S:D;
+                  GR.kpl.forEach(k=>{for(const q of ['nag','roz','l1','l2','cena','pod'])k[q]=S});GR.ik.forEach(i=>i.t=S);grRys();delete c.fillText;return zle}""")
+                assert poza == 0, poza
+                # zmiany zostają po zamknięciu i ponownym otwarciu tej samej oferty
+                pg.evaluate("GR.haslo='MOJE';grdlg.close();grOtworz()")
+                pg.wait_for_timeout(300)
+                assert pg.evaluate("GR.haslo") == "MOJE"
+                # obce zdjęcie (nie z bazy) nie blokuje zapisu PNG
+                assert pg.evaluate("grObraz('https://example.com/x.jpg')") is None
                 pg.evaluate("grdlg.close()")
             # 2026-12-01: do 3 opon w ofercie felg – macierz felgi × opony
             pg.evaluate("FOPS=[{id:11,nazwa:'OPONA A'},{id:12,nazwa:'OPONA B'}];fWybrane()")

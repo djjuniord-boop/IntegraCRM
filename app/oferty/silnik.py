@@ -1425,7 +1425,10 @@ def grafika_png(body, open_path=None):
     import base64
     import binascii
     import datetime
-    m = re.fullmatch(r"data:image/png;base64,([A-Za-z0-9+/]+={0,2})", str(body.get("png") or ""))
+    u = body.get("png")
+    if isinstance(u, str) and len(u) > GRAFIKA_MAX * 4 // 3 + 64:
+        raise ApiError("Grafika jest za duża.")
+    m = re.fullmatch(r"data:image/png;base64,([A-Za-z0-9+/]+={0,2})", u if isinstance(u, str) else "")
     if not m:
         raise ApiError("Brak grafiki do zapisania.")
     try:
@@ -1436,7 +1439,7 @@ def grafika_png(body, open_path=None):
         raise ApiError("Grafika jest uszkodzona albo za duża.")
     os.makedirs(OUT_DIR, exist_ok=True)
     nazwa = re.sub(r"[^0-9A-Za-z_-]+", "_", str(body.get("nazwa") or "grafika")).strip("_")[:90] or "grafika"
-    p = os.path.join(OUT_DIR, "%s_%s.png" % (nazwa, datetime.datetime.now().strftime("%H%M%S")))
+    p = os.path.join(OUT_DIR, "%s_%s.png" % (nazwa, datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]))
     tmp = p + ".tmp"
     with open(tmp, "wb") as fh:
         fh.write(dane)
