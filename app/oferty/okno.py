@@ -520,8 +520,8 @@ def zrob_pdf(html: str, nazwa: str) -> str:
             pass
 
 
-def logo_uri() -> str:
-    p = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
+def logo_uri(plik: str = "logo.png") -> str:
+    p = Path(__file__).resolve().parent.parent / "assets" / plik
     try:
         return "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except OSError:
@@ -850,7 +850,7 @@ class Api:
             except Exception as e:
                 return {"code": 502, "body": {"error": f"Nie zapisano danych oddziałów: {e}"}}
         if path == "/api/logo":   # logo do grafiki na Facebooka (rysowanej w Panelu)
-            return {"code": 200, "body": {"logo": logo_uri()}}
+            return {"code": 200, "body": {"logo": logo_uri(), "ciemne": logo_uri("logo_fb_ciemne.png"), "jasne": logo_uri("logo_fb_jasne.png")}}
         if path in ("/api/pdf", "/api/felgi_pdf"):
             code, res = silnik.handle(path, dict(body or {}, logo=logo_uri()), open_path=_open_path)
             if code != 200:

@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.45"
+VERSION = "1.2.46"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,12 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.46",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: koła z oponą – wokół zdjęcia felgi rysowana jest opona (można wyłączyć); suwaki powiększenia i położenia zdjęcia w każdym komplecie",
+                    "Grafika: nowe logo Latex bez tła – białe na ciemnych tłach, kolorowe na jasnych (do wyboru też dawne logo w białej ramce)"],
+    },
     {
         "version": "1.2.45",
         "date": "2026-12-09",
