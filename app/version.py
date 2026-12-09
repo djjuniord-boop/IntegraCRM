@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.46"
+VERSION = "1.2.47"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,12 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.47",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: ładniejsza opona – ciemna guma ze światłem, bieżnik na obwodzie, białe tło zdjęcia felgi usuwane (między ramionami widać wnętrze koła); można to wyłączyć",
+                    "Grafika: na ciemnych tłach logo „LATEX AUTO SERWIS” w bieli (ten sam styl, bez napisu „Opony Felgi Serwis”)"],
+    },
     {
         "version": "1.2.46",
         "date": "2026-12-09",

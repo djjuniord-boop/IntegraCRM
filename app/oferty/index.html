@@ -965,7 +965,7 @@ function grF(k,v){if(k==='tlo'){const st=grTeksty(GR.tlo),nw=grTeksty(v);for(con
 function grTeksty(sz){const rok=new Date().getFullYear(),m=new Date().getMonth(),sw={zima:'zimowych',lato:'letnich',calo:'całorocznych',jasne:'kompletnych'}[sz];
  return{sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):rok),
   tytul:'Koła\n'+(sz==='zima'?'zimowe':sz==='lato'?'letnie':sz==='calo'?'całoroczne':'kompletne'),nag:FOPS.length?'Komplet kół '+sw:'Komplet felg'}}
-function grK(i,k,v){GR.kpl[i][k]=v;if(k==='op'){const p=FR.propozycje[i],o=FOPS[v];if(o){const q=(FR.opony||[])[v]||{};GR.kpl[i].l2=q.krotka?q.krotka+(q.rozmiar?' · '+q.rozmiar:''):o.nazwa}const w=p&&p.warianty&&p.warianty[v];if(w)GR.kpl[i].cena=grZl(w.razem);grForm()}grRys()}
+function grK(i,k,v){GR.kpl[i][k]=v;if(k==='opona')grForm();if(k==='op'){const p=FR.propozycje[i],o=FOPS[v];if(o){const q=(FR.opony||[])[v]||{};GR.kpl[i].l2=q.krotka?q.krotka+(q.rozmiar?' · '+q.rozmiar:''):o.nazwa}const w=p&&p.warianty&&p.warianty[v];if(w)GR.kpl[i].cena=grZl(w.razem);grForm()}grRys()}
 function grI(i,k,v){GR.ik[i][k]=v;grRys()}
 function grForm(){const G=GR,inp=(lab,val,on,w)=>`<label class="grl">${lab}<input value="${esc(val||'')}" maxlength="90" oninput="${on}" ${w?'style="width:'+w+'"':''}></label>`,
  chk=(val,on,t)=>`<label class="grc"><input type="checkbox" ${val?'checked':''} onchange="${on}"> ${t}</label>`;
@@ -977,7 +977,7 @@ function grForm(){const G=GR,inp=(lab,val,on,w)=>`<label class="grl">${lab}<inpu
  ${chk(G.hasloPok,"grF('hasloPok',this.checked)",'Czerwony pasek')} ${inp('Tekst na pasku',G.haslo,"grF('haslo',this.value)")}
  ${chk(G.dlaPok,"grF('dlaPok',this.checked)",'Linia „Dobrane do”')} <div class="grr">${inp('Początek',G.dlaEt,"grF('dlaEt',this.value)",'110px')}${inp('Auto',G.dla,"grF('dla',this.value)")}</div>
  ${chk(G.odPok,"grF('odPok',this.checked)",'Cena „od” w prawym górnym rogu')}<div class="grr">${inp('Nad ceną',G.odEt,"grF('odEt',this.value)")}${inp('Cena',G.odCena,"grF('odCena',this.value)",'110px')}</div>${inp('Pod ceną',G.odPod,"grF('odPod',this.value)")}</div>`+
- G.kpl.map((k,i)=>`<div class="grs"><b>Komplet ${i+1}</b> <div class="grr">${chk(k.pok,`grK(${i},'pok',this.checked)`,'pokaż')}${chk(k.foto!==false,`grK(${i},'foto',this.checked)`,'zdjęcie felgi')}${FOPS.length?chk(k.opona!==false,`grK(${i},'opona',this.checked)`,'opona dookoła'):''}</div>
+ G.kpl.map((k,i)=>`<div class="grs"><b>Komplet ${i+1}</b> <div class="grr">${chk(k.pok,`grK(${i},'pok',this.checked)`,'pokaż')}${chk(k.foto!==false,`grK(${i},'foto',this.checked)`,'zdjęcie felgi')}${FOPS.length?chk(k.opona!==false,`grK(${i},'opona',this.checked)`,'opona dookoła'):''}${FOPS.length&&k.opona!==false?chk(k.bt!==false,`grK(${i},'bt',this.checked)`,'bez białego tła'):''}</div>
  <div class="grr"><label class="grl">Powiększenie zdjęcia<input type="range" min="0.8" max="1.6" step="0.02" value="${+k.zoom||1}" oninput="grK(${i},'zoom',+this.value)"></label><label class="grl">W lewo / prawo<input type="range" min="-60" max="60" step="1" value="${+k.dx||0}" oninput="grK(${i},'dx',+this.value)"></label><label class="grl">W górę / dół<input type="range" min="-60" max="60" step="1" value="${+k.dy||0}" oninput="grK(${i},'dy',+this.value)"></label>${(FPEL[k.fid]||[]).length>1?`<select style="width:auto" onchange="grK(${i},'fn',+this.value)">${FPEL[k.fid].map((z,j)=>`<option value="${j}" ${(k.fn||0)===j?'selected':''}>zdjęcie ${j+1}</option>`).join('')}</select>`:''}</div>
  ${FOPS.length>1?`<label class="grl">Opona w komplecie<select onchange="grK(${i},'op',+this.value)">${FOPS.map((o,j)=>`<option value="${j}" ${k.op===j?'selected':''}>${j+1} · ${esc(((FR.opony||[])[j]||{}).krotka||o.nazwa)}</option>`).join('')}</select></label>`:''}
  <div class="grr">${inp('Nagłówek',k.nag,`grK(${i},'nag',this.value)`)}${inp('Rozmiar',k.roz,`grK(${i},'roz',this.value)`,'70px')}</div>
@@ -1012,11 +1012,19 @@ function grIkona(c,typ,x,y,s,kol){c.save();c.translate(x,y);c.scale(s/48,s/48);c
  else if(typ==='slonce'){arc(24,24,8);for(let i=0;i<8;i++){const a=i*Math.PI/4;c.moveTo(24+13*Math.cos(a),24+13*Math.sin(a));c.lineTo(24+19*Math.cos(a),24+19*Math.sin(a))}}
  c.stroke();c.restore()}
 // opona dookoła zdjęcia felgi (rysowana – w bazie są tylko zdjęcia felg): bok, bieżnik na obwodzie, rant przy feldze
-function grOpona(c,x,y,r,ri){const g=c.createRadialGradient(x,y,ri,x,y,r);g.addColorStop(0,'#050505');g.addColorStop(.18,'#1d1d1f');g.addColorStop(.55,'#2c2c2f');g.addColorStop(.86,'#18181a');g.addColorStop(1,'#060606');
- c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.arc(x,y,ri,0,7,true);c.fill();
- c.save();c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=3;for(let i=0;i<72;i++){const a=i*Math.PI/36,b=a+.035;c.beginPath();c.moveTo(x+(r-2)*Math.cos(a),y+(r-2)*Math.sin(a));c.lineTo(x+(r-13)*Math.cos(b),y+(r-13)*Math.sin(b));c.stroke()}
- const h=c.createLinearGradient(x-r,y-r,x+r,y+r);h.addColorStop(0,'rgba(255,255,255,.16)');h.addColorStop(.5,'rgba(255,255,255,0)');h.addColorStop(1,'rgba(255,255,255,.05)');c.strokeStyle=h;c.lineWidth=10;c.beginPath();c.arc(x,y,(r+ri)/2+6,0,7);c.stroke();
- c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=2;c.beginPath();c.arc(x,y,ri+3,0,7);c.stroke();c.restore()}
+function grOpona(c,x,y,r,ri){const P=Math.PI*2;
+ // bok opony: ciemna guma, delikatne światło z lewej góry, bieżnik jako ciemne bloki na obwodzie (wersja 2 – 2026-12-09)
+ const g=c.createRadialGradient(x,y,ri,x,y,r);g.addColorStop(0,'#08080a');g.addColorStop(.12,'#1b1b1e');g.addColorStop(.5,'#26262a');g.addColorStop(.8,'#1c1c1f');g.addColorStop(1,'#0c0c0e');
+ c.save();c.beginPath();c.arc(x,y,r,0,P);c.arc(x,y,ri,0,P,true);c.closePath();c.fillStyle=g;c.fill('evenodd');c.clip('evenodd');
+ const sw=c.createLinearGradient(x-r,y-r,x+r,y+r);sw.addColorStop(0,'rgba(255,255,255,.13)');sw.addColorStop(.45,'rgba(255,255,255,.02)');sw.addColorStop(1,'rgba(0,0,0,.25)');c.fillStyle=sw;c.fillRect(x-r,y-r,2*r,2*r);
+ const t=r*.07;c.fillStyle='rgba(0,0,0,.42)';for(let k=0;k<84;k++){const a=k*P/84,d=P/84*.45;c.beginPath();c.arc(x,y,r,a,a+d);c.arc(x,y,r-t,a+d*.85,a+d*.15,true);c.closePath();c.fill()}
+ c.strokeStyle='rgba(255,255,255,.05)';c.lineWidth=1.5;c.beginPath();c.arc(x,y,r-t-2,0,P);c.stroke();c.beginPath();c.arc(x,y,r-1,0,P);c.stroke();c.restore();
+ c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=3;c.beginPath();c.arc(x,y,ri+1,0,P);c.stroke()}
+// zdjęcie felgi bez białego tła (piksele prawie białe -> przezroczyste), żeby między ramionami było widać ciemne wnętrze koła
+const GRBT=new Map();
+function grBezTla(im){let k=GRBT.get(im);if(k)return k;try{const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);
+ const d=x.getImageData(0,0,cv.width,cv.height),a=d.data;for(let i=0;i<a.length;i+=4){const mx=Math.max(a[i],a[i+1],a[i+2]),mn=Math.min(a[i],a[i+1],a[i+2]);
+  if(mn>=246&&mx-mn<12)a[i+3]=0;else if(mn>=232&&mx-mn<16)a[i+3]=Math.round(255*(246-mn)/14)}x.putImageData(d,0,0);k=cv}catch(e){k=im}GRBT.set(im,k);return k}
 function grLinie(c,t,maxW){const w=String(t||'').split(/\s+/),L=[];let a='';for(const x of w){const n=a?a+' '+x:x;if(c.measureText(n).width>maxW&&a){L.push(a);a=x}else a=n}if(a)L.push(a);return L}
 function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2d'),G=GR,M=GR_MOTYW[G.tlo]||GR_MOTYW.zima,W=1080,H=1350,R='#E30613';c.clearRect(0,0,W,H);
  // tło
@@ -1050,13 +1058,15 @@ function grRys(){const cv=$('#grCv');if(!cv||!GR)return;const c=cv.getContext('2
  if(G.dlaPok&&(G.dla||G.dlaEt)){c.fillStyle=M.s;const x=64+grTxt(c,400,(G.dlaEt||'')+' ',28,400,16,64,470)+8;c.fillStyle=M.t;grTxt(c,700,G.dla||'',28,Math.max(100,1016-x),16,x,470)}
  // komplety
  const K=G.kpl.filter(k=>k.pok),n=K.length,cx=n===1?[540]:n===2?[330,750]:[200,540,880],r=135,cy=505+r;
- K.forEach((k,i)=>{const x=cx[i],op=k.opona!==false&&FOPS.length>0,ri=op?Math.round(r*.71):r-8,zm=+k.zoom||1;
-  c.save();c.shadowColor='rgba(0,0,0,'+(ciem?.6:.25)+')';c.shadowBlur=50;c.shadowOffsetY=24;c.fillStyle=op?'#111':'#fff';c.beginPath();c.arc(x,cy,r,0,7);c.fill();c.restore();
+ K.forEach((k,i)=>{const x=cx[i],op=k.opona!==false&&FOPS.length>0,ri=op?Math.round(r*.72):r-8,zm=+k.zoom||1;
+  c.save();c.shadowColor='rgba(0,0,0,'+(ciem?.6:.25)+')';c.shadowBlur=50;c.shadowOffsetY=24;c.fillStyle=op?'#111':'#fff';c.beginPath();c.arc(x,cy,r,0,Math.PI*2);c.fill();c.restore();
   if(op){grOpona(c,x,cy,r,ri)}else{const gw=c.createRadialGradient(x,cy,10,x,cy,r);gw.addColorStop(0,'#fff');gw.addColorStop(.6,'#eef1f4');gw.addColorStop(1,'#cfd5db');c.fillStyle=gw;c.beginPath();c.arc(x,cy,r,0,7);c.fill();
    c.strokeStyle=ciem?'rgba(255,255,255,.1)':'rgba(0,0,0,.08)';c.lineWidth=6;c.beginPath();c.arc(x,cy,r+3,0,7);c.stroke()}
   const f=FWS.find(z=>z.id===k.fid)||{},src=k.foto===false?'':(FPEL[f.id]||[])[k.fn||0]||(FPEL[f.id]||[])[0]||fFoto(f),im=grObraz(src);
-  c.save();c.beginPath();c.arc(x,cy,ri,0,7);c.clip();c.fillStyle='#fff';c.fill();
-  if(k.foto===false){}else if(im){const b=(op?2*ri:250)*zm,s=Math.min(b/im.naturalWidth,b/im.naturalHeight);c.drawImage(im,x-im.naturalWidth*s/2+(+k.dx||0),cy-im.naturalHeight*s/2+(+k.dy||0),im.naturalWidth*s,im.naturalHeight*s)}
+  c.save();c.beginPath();c.arc(x,cy,ri,0,Math.PI*2);c.clip();
+  if(op){const w=c.createRadialGradient(x,cy,0,x,cy,ri);w.addColorStop(0,'#3a3a3e');w.addColorStop(.55,'#1d1d20');w.addColorStop(1,'#0a0a0b');c.fillStyle=w}else c.fillStyle='#fff';c.fillRect(x-ri,cy-ri,2*ri,2*ri);
+  if(op){c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=ri*.18;c.beginPath();c.arc(x,cy,ri*.55,0,Math.PI*2);c.stroke()}   // tarcza hamulcowa w tle
+  if(k.foto===false){}else if(im){const b=(op?2*ri:250)*zm,s=Math.min(b/im.naturalWidth,b/im.naturalHeight),src2=op&&k.bt!==false?grBezTla(im):im;c.drawImage(src2,x-im.naturalWidth*s/2+(+k.dx||0),cy-im.naturalHeight*s/2+(+k.dy||0),im.naturalWidth*s,im.naturalHeight*s)}
   else{grFont(c,400,20);c.fillStyle='#999';c.textAlign='center';c.fillText('brak zdjęcia',x,cy+7)}
   if(op){const g2=c.createRadialGradient(x,cy,ri*.82,x,cy,ri);g2.addColorStop(0,'rgba(0,0,0,0)');g2.addColorStop(1,'rgba(0,0,0,.35)');c.fillStyle=g2;c.fillRect(x-ri,cy-ri,2*ri,2*ri)}c.restore();
   c.textAlign='center';const cw=n===1?620:310;c.fillStyle=M.s;grTxt(c,600,k.nag,22,cw,15,x,812);c.fillStyle=M.t;grTxt(c,800,k.roz,52,cw,24,x,870);
