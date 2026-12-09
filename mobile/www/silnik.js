@@ -747,6 +747,7 @@
       snieg: !!(cechy["Przyczepność na śniegu"] || "").trim(), lod: !!(cechy["Przyczepność na lodzie"] || "").trim(),
       eprel, eprel_img: eprel ? `https://eprel.ec.europa.eu/api/products/tyres/${eprel}/labels?format=PNG` : "",
       cena_szt: pl(p.cena_brutto), cena_szt_netto: pl(r2(p.cena_brutto / (1 + vat / 100))),
+      uslugi: poz.length > 1,
       pozycje: poz.map((x) => ({ nazwa: x.nazwa, ilosc: x.q + " " + x.j, cena: pl(x.c), rab: x.r ? "−" + g(x.r) + "%" : "",
         cena_po: pl(x.po !== undefined ? x.po : x.c), wartosc: pl(r2(x.q * (x.po !== undefined ? x.po : x.c))) })),
       oszczednosc: pl(r2(rabat_kw + rabat_wym_kw)), cena_szt_przed: przed_szt > p.cena_brutto ? pl(przed_szt) : "",
@@ -773,7 +774,7 @@
         if (p.halas && baza.halas && parseInt(baza.halas, 10) - parseInt(p.halas, 10) >= 2) plusy.push("ciszej o " + (parseInt(baza.halas, 10) - parseInt(p.halas, 10)) + " dB");
       }
       return { poziom: poziomy[i], best: i === 1, tytul: d.tytul, sezon: d.tag.replace("OPONA ", ""), indeks: d.indeks, dot: d.dot, snieg: d.snieg,
-        mokra: p.mokra || "", opory: p.opory || "", halas: d.halas, plusy: plusy.map((t) => ({ t })), cena_szt: d.cena_szt, brutto: d.brutto, netto: d.netto };
+        mokra: p.mokra || "", opory: p.opory || "", halas: d.halas, plusy: plusy.map((t) => ({ t })), cena_szt: d.cena_szt, brutto: d.brutto, netto: d.netto, z_usl: d.uslugi };
     });
     const d0 = D[0], uslugi = d0.pozycje.map((x) => x.nazwa).filter((n) => !n.startsWith("Opona")), out = {};
     for (const k of ["logo", "nr", "data", "wazna", "o_nazwa", "o_adres", "o_tel", "o_www", "o_kom", "klient", "pojazd", "kto", "rozmiar", "vat_proc", "rabaty"]) out[k] = d0[k];
@@ -782,6 +783,12 @@
   S.porownanie_html = (cfg, req, rows, pids, oddzial, kto, logo) => wypelnij(root.PDF_POROWNANIE || "", S.porownanie_dane(cfg, req, rows, pids, oddzial, kto, logo));
   S.pdf_html = (cfg, req, rows, pid, oddzial, kto, logo) => wypelnij(S.wzor_pdf(), S.pdf_dane(cfg, req, rows, pid, oddzial, kto, logo));
   // uwagi dla klienta na PDF (jak uwagi_klienta / uwagi_pdf w silnik.py, 2026-12-02)
+  // zdjęcie opony z bazy do PDF (jak z_fotami w silnik.py, 2026-12-09) – kopie wierszy, oferta w pamięci bez zmian
+  S.z_fotami = function (rows, fotos) {
+    if (!fotos || typeof fotos !== "object") return rows;
+    return rows.map((r) => { const u = r.p ? fotos[String(r.p.id)] : null;
+      return typeof u === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/]{100,600000}={0,2}$/.test(u) ? Object.assign({}, r, { p: Object.assign({}, r.p, { foto: u }) }) : r; });
+  };
   S.uwagi_klienta = (body, req) => { let t = (body || {}).uwagi_kl; if ((t === undefined || t === null) && req) t = req.uwagi_kl; return String(t || "").replace(/\s+/g, " ").trim().slice(0, 300); };
   S.uwagi_pdf = function (html, txt) {
     if (!txt) return html;
@@ -845,8 +852,9 @@
         for (const pid of ids) if (!CECHY[pid] && S.KONTO.katalog_cechy) { try { zapamietaj_cechy({ id: pid, attrs: (await S.KONTO.katalog_cechy(pid)) || {} }); } catch (e) { /* bez cech z pliku */ } }
         const [o, dane] = S.oddzial_oferty({ oddzial: body.oddzial || OSTATNIA.req.oddzial });
         const ukl = S.uwagi_klienta(body, OSTATNIA.req);
-        if (body.porownanie) return [200, { html: S.uwagi_pdf(S.porownanie_html(cfg, OSTATNIA.req, OSTATNIA.rows, ids, dane, S.KONTO.kto || "", body.logo || ""), ukl), oddzial: o, stron: 1 }];
-        const strony = ids.map((pid) => S.pdf_html(cfg, OSTATNIA.req, OSTATNIA.rows, pid, dane, S.KONTO.kto || "", body.logo || ""));
+        const wiersze = S.z_fotami(OSTATNIA.rows, body.fotos_opon);
+        if (body.porownanie) return [200, { html: S.uwagi_pdf(S.porownanie_html(cfg, OSTATNIA.req, wiersze, ids, dane, S.KONTO.kto || "", body.logo || ""), ukl), oddzial: o, stron: 1 }];
+        const strony = ids.map((pid) => S.pdf_html(cfg, OSTATNIA.req, wiersze, pid, dane, S.KONTO.kto || "", body.logo || ""));
         return [200, { html: S.uwagi_pdf(S.polacz_strony(strony), ukl), oddzial: o, stron: strony.length }];
       }
       if (route === "/api/status") {

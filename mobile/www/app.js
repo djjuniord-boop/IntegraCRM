@@ -40,6 +40,24 @@
     if (Date.now() > (ses.exp || 0)) await auth({ refresh_token: ses.refresh }, "refresh_token");
     return ses.access;
   }
+  // zdjęcia opon z bazy (zapisuje je Panel administratora z xPartner) -> {id: data:image/jpeg} – do PDF oferty (2026-12-09)
+  A.fotoOpon = async function (ids) {
+    const out = {};
+    ids = [...new Set(ids.map((x) => parseInt(x, 10)).filter((x) => x > 0))].slice(0, 20);
+    if (!ids.length) return out;
+    let w = [];
+    try { w = (await A.db("GET", "/rest/v1/xp_felgi_foto?select=id,pliki&id=in.(" + ids.join(",") + ")")) || []; } catch (e) { return out; }
+    const t = await token();
+    await Promise.all(w.filter((x) => +x.pliki > 0).map(async (x) => {
+      try {
+        const r = await fetch(SB + "/storage/v1/object/authenticated/felgi-foto/" + (+x.id) + "_1.jpg", { headers: { apikey: ANON, Authorization: "Bearer " + t } });
+        if (!r.ok) return;
+        const b = await r.blob();
+        out[String(x.id)] = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(""); f.readAsDataURL(b); });
+      } catch (e) {}
+    }));
+    return out;
+  };
   A.db = async function (method, path, body, prefer) {
     const h = { apikey: ANON, Authorization: "Bearer " + (await token()), "Content-Type": "application/json", Prefer: prefer || "return=representation" };
     let r = await A.http(SB + path, method, h, body == null ? null : JSON.stringify(body));

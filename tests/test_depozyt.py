@@ -290,3 +290,24 @@ def test_usuniete_pozycje_znikaja():
     o.dep_rows = [{"id": 1, "nr": "DX11111"}, {"id": 2, "nr": "DX22222"}]
     o._dep_wyrzuc(2)
     assert [p["id"] for p in o.dep_rows] == [1]
+
+
+def test_eksport_excel_bez_formul():
+    """Audyt 2026-12: komentarz/marka zaczynające się od „=” zapisują się w .xlsx jako tekst, nie formuła."""
+    import types
+    import zipfile
+    from depozyt import zakladka
+    plik = Path(tempfile.mkdtemp()) / "spis.xlsx"
+    stare = zakladka.filedialog.asksaveasfilename, zakladka.messagebox.showinfo
+    zakladka.filedialog.asksaveasfilename = lambda **k: str(plik)
+    zakladka.messagebox.showinfo = lambda *a, **k: None
+    try:
+        wiersz = {"id": 1, "nr": "DX1", "lok": "K1", "marka": '=HYPERLINK("HTTP://X","KLIK")', "komentarz": "=1+1",
+                  "uwagi": "", "ilosc": "4", "rodzaj": "zima", "przywiezione": False}
+        okno = types.SimpleNamespace(dep_sezon_var=types.SimpleNamespace(get=lambda: "2026/27"),
+                                     _dep_sezonu=lambda: [wiersz])
+        zakladka.DepozytMixin._dep_eksport(okno)
+    finally:
+        zakladka.filedialog.asksaveasfilename, zakladka.messagebox.showinfo = stare
+    xml = zipfile.ZipFile(plik).read("xl/worksheets/sheet1.xml").decode()
+    assert "<f>" not in xml and "HYPERLINK" in xml

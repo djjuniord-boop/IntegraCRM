@@ -653,6 +653,9 @@ class DepozytMixin:
                        "PRZYWIEZIONE" if p.get("przywiezione") else "",
                        ("wg Excela" if not p.get("przywiezione_at") else czas(p["przywiezione_at"]))
                        if p.get("przywiezione") else "", p.get("przywiezione_kto") or ""])
+            for c in ws[ws.max_row]:   # teksty wpisane przez pracowników zawsze jako tekst – nigdy formuła Excela
+                if isinstance(c.value, str):
+                    c.data_type = "s"
             fill = red if p.get("przywiezione") else None
             if fill:
                 for c in ws[ws.max_row]:

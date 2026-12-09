@@ -520,8 +520,8 @@ def zrob_pdf(html: str, nazwa: str) -> str:
             pass
 
 
-def logo_uri() -> str:
-    p = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
+def logo_uri(plik: str = "logo.png") -> str:
+    p = Path(__file__).resolve().parent.parent / "assets" / plik
     try:
         return "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except OSError:
@@ -833,6 +833,55 @@ class Api:
         self._karta_puste = [k for k, v in (d.get("zdjecia") or {}).items() if isinstance(v, list) and not v]
         return {k: v for k, v in (d.get("zdjecia") or {}).items() if v}
 
+    def _opony_zdjecia(self, ids, pobierz=True):
+        """Zdjęcia opon (2026-12-09): ta sama baza i schowek co felgi (klucz = indeks xPartner – nie powtarza się między felgami
+        i oponami). Pracownicy czytają z bazy; administrator dopisuje brakujące z karty produktu xPartner (ukryte okno, jak felgi).
+        pobierz=False – tylko baza (PDF: bez czekania na xPartner; brakujące administrator dociąga w tle, bez okien).
+        Zwraca {id: [data:image/jpeg… (640 px)]}."""
+        from oferty import silnik
+        ids = list(dict.fromkeys(int(x) for x in ids if str(x).isdigit()))[:20]
+        if not ids:
+            return {}
+        znane = {int(w["id"]) for w in _foto_wiersze(ids) or []}
+        brak = [i for i in ids if i not in znane]
+        if brak and silnik.KONTO.get("admin") and not pobierz:
+            threading.Thread(target=self._opony_dociagnij, args=(brak,), daemon=True).start()
+        elif brak and silnik.KONTO.get("admin") and self._xp_lock.acquire(timeout=5):
+            try:
+                self._opony_karta(brak, pokaz=True)
+            finally:
+                self._xp_lock.release()
+        out = {}
+        for i in range(0, len(ids), 3):   # pelne() oddaje najwyżej 3 naraz
+            out.update({str(k): v for k, v in self.foto().pelne(ids[i:i + 3]).items() if v})
+        return out
+
+    def _opony_dociagnij(self, brak):
+        """W tle (po PDF administratora): brakujące zdjęcia opon z xPartner, bez pokazywania okna logowania."""
+        if not self._xp_lock.acquire(timeout=1):
+            return
+        try:
+            self._opony_karta(brak, pokaz=False)
+        except Exception:
+            pass
+        finally:
+            self._xp_lock.release()
+
+    def _opony_karta(self, brak, pokaz):
+        """Adresy zdjęć z karty produktu xPartner → zmniejszone kopie do bazy (wywołujący trzyma _xp_lock)."""
+        self._karta_puste = []
+        adresy = {str(k): list(dict.fromkeys(v))[:MAX_ADRESOW] for k, v in self._zdjecia_karta(brak, pokaz=pokaz).items()}
+        puste = set(self._karta_puste or ())
+        mapa = self._male(sorted({u for v in adresy.values() for u in v}))
+        for i in brak:
+            us = adresy.get(str(i)) or []
+            obrazy = [mapa[u] for u in us if u in mapa]
+            if us and not obrazy:
+                continue   # są adresy, ale pobieranie się nie udało – spróbujemy później
+            if not us and str(i) not in puste:
+                continue   # nie wiadomo, czy zdjęcia są – spróbujemy później
+            self.foto().zapisz(i, [o["d"] for o in obrazy], obrazy[0]["m"] if obrazy else None)
+
     def call(self, path, body=None):
         from oferty import silnik
         try:
@@ -849,8 +898,23 @@ class Api:
                 return {"code": 200, "body": {"ok": True}}
             except Exception as e:
                 return {"code": 502, "body": {"error": f"Nie zapisano danych oddziałów: {e}"}}
+        if path == "/api/opony_zdjecia":   # zdjęcia opon z bazy (grafika na Facebooka, PDF ofert opon)
+            try:
+                return {"code": 200, "body": {"zdjecia": self._opony_zdjecia((body or {}).get("ids") or [])}}
+            except Exception as e:
+                return {"code": 502, "body": {"error": f"Nie udało się pobrać zdjęć opon: {e}"}}
+        if path == "/api/logo":   # logo do grafiki na Facebooka (rysowanej w Panelu)
+            return {"code": 200, "body": {"logo": logo_uri(), "ciemne": logo_uri("logo_fb_ciemne.png"), "jasne": logo_uri("logo_fb_jasne.png")}}
         if path in ("/api/pdf", "/api/felgi_pdf"):
-            code, res = silnik.handle(path, dict(body or {}, logo=logo_uri()), open_path=_open_path)
+            extra = {"logo": logo_uri()}
+            if path == "/api/pdf":   # zdjęcie opony w PDF – z bazy (2026-12-09); bez zdjęcia PDF jak dotąd
+                try:
+                    ids = [int(x) for x in ((body or {}).get("ids") or [(body or {}).get("id") or 0])][:30]
+                    if not (body or {}).get("porownanie"):   # porównanie nie ma miejsca na zdjęcie
+                        extra["fotos_opon"] = {k: v[0] for k, v in self._opony_zdjecia(ids, pobierz=False).items() if v}
+                except Exception:
+                    pass
+            code, res = silnik.handle(path, dict(body or {}, **extra), open_path=_open_path)
             if code != 200:
                 return {"code": code, "body": res}
             html = res["html"]
@@ -903,14 +967,14 @@ class Api:
 
 
 def whatsapp_pdf(plik):
-    """Kopiuje PDF oferty do schowka Windows (jak „Kopiuj” w Eksploratorze) i otwiera aplikację WhatsApp.
+    """Kopiuje PDF oferty (albo grafikę PNG na Facebooka) do schowka Windows (jak „Kopiuj” w Eksploratorze) i otwiera aplikację WhatsApp.
     Pracownik wybiera klienta w WhatsApp i wkleja Ctrl+V. Tylko pliki PDF z folderu ofert."""
     import subprocess
     from oferty import silnik
     p = os.path.realpath(plik)
     folder = os.path.realpath(silnik.OUT_DIR)
-    if not (p.lower().endswith(".pdf") and os.path.isfile(p) and os.path.dirname(p) == folder):
-        raise ValueError("Najpierw utwórz PDF oferty (plik z folderu ofert).")
+    if not (p.lower().endswith((".pdf", ".png")) and os.path.isfile(p) and os.path.dirname(p) == folder):
+        raise ValueError("Najpierw utwórz PDF oferty albo zapisz grafikę (plik z folderu ofert).")
     if os.name != "nt":   # pragma: no cover – Linux (testy)
         return {"schowek": False, "whatsapp": False, "plik": p}
     lit = p.replace("'", "''")

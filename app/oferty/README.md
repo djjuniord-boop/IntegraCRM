@@ -120,6 +120,14 @@ TPMS (+ tyle czujników), montaż wg cennika wymiany, depozyt wg cennika przecho
 opona o innej średnicy = `blad` propozycji; zapis w Historii po `oid`, `typ_oferty: "felgi"`), `/api/felgi_pdf` (`nr` –
 PDF jednej propozycji `pdf_felgi.html`; `porownanie` – `pdf_felgi_porownanie.html`, 2–3 felgi na stronie; błąd = odmowa). Od 1.2.35: do 3 opon (`body.opony`, `FOPS` w oknie, `OPONY_MAX`) – przy 2–3 oponach PDF zawsze `pdf_felgi_macierz.html` (`felgi_macierz_html`: felgi A–C × opony 1–3, w kratce `warianty[j].razem` z `felgi_licz`). Wszystkie PDF felg: kafelki wspólnych elementów (`_kafelki`) i kalkulacja w grupach Felgi/Opony/Czujniki/Usługi (`_grupy`). Zdjęcia (1.2.12): `okno.Api._zdjecia` – ukryte okno konfiguratora xPartner (ta sama domena co `konfigurator-api…/xpartner-product-images/<indeks>`, ciasteczko logowania xPartner w profilu WebView2); serwery xPartner blokują zapytania spoza przeglądarki (także z Supabase). Brak sesji → okno się pokazuje, użytkownik loguje się sam. Od 1.2.29 (`zdjecia.py`): zdjęcia z bazy – schowek `felgi-foto` (`<indeks>_m.jpg` miniatura 280 px, `<indeks>_<n>.jpg` ≤2 zdjęcia 640 px) + tabela `xp_felgi_foto` (pliki, sprawdzono; RLS: czyta moduł „felgi”, pisze administrator). Panel: `/api/felgi_zdjecia` → `{zdjecia: {id: miniatura|""}, wkrotce}` (miniatury także na dysku `data/felgi_miniatury`), pełne tylko do PDF: `/api/felgi_zdjecia_pelne` (`fPelne`, `fCialo(1)`). Pracownik nigdy nie dostaje okna xPartner. Administrator: brakujące pobiera z xPartner (`_zdjecia_xp` → `_male` zmniejsza w oknie xpartner.net.pl → `ZdjeciaBaza.zapisz`; 0 zdjęć tylko gdy karta produktu wprost ich nie ma), a w tle (`tlo_start` przy Felgach, do `TLO_NA_SESJE`=400 na uruchomienie) nowe felgi i co tydzień te bez zdjęcia; stan: `/api/felgi_foto_stan` (Ustawienia → Felgi). Do PDF: adresy `xpartner.net.pl/descriptionFiles/…` albo `data:image/jpeg` (`silnik.foto_ok`).
 
+## Grafika na Facebooka (od 1.2.44)
+- W ofercie felg przycisk „🖼 Grafika na Facebooka” – edytor (`#grdlg`, funkcje `gr*` w `index.html`) rysuje post pionowy 1080×1350 na `<canvas>`
+  (bez bibliotek). Wypełnia się z oferty (`FR`, `FWS`, `FOPS`, `FAUTO`, dane oddziału), każdy element można zmienić albo ukryć.
+- Rysowane są tylko zdjęcia z bazy (`data:`) – obcy adres zablokowałby zapis PNG. Teksty nie wychodzą poza grafikę (zmniejszanie czcionki, potem „…”).
+- Zapis: `/api/grafika_png` (`silnik.grafika_png`: tylko PNG, najwyżej 15 MB, folder ofert, zapis atomowy); logo: `/api/logo` (okno.py);
+  WhatsApp przyjmuje też PNG z folderu ofert.
+- Zmiany w edytorze zostają dla tej samej oferty (`GR_OID`); „↺ Przywróć z oferty” pyta przed skasowaniem.
+
 ## Ustawienia w zakładkach (od 1.2.21)
 Okno Ustawień (`index.html`: `.ctabs` / `.cpane`, `openCfg` / `saveCfg`). Nowe klucze w `silnik.DEFAULT_CFG` (zakresy pilnuje
 `_normuj_cfg` przy każdym `load_cfg` – zły zapis w bazie nie psuje cen); ceny i reguły w `CENY_WSPOLNE` (Wrocław – admin).

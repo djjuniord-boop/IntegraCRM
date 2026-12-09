@@ -1264,7 +1264,7 @@ def porownanie_dane(cfg, req, rows, pids, oddzial, kto="", logo=""):
         kol.append({"poziom": poziomy[i], "best": (i == 1) if len(D) == 3 else (i == 1), "tytul": d["tytul"],
                     "sezon": d["tag"].replace("OPONA ", "", 1), "indeks": d["indeks"], "dot": d["dot"], "snieg": d["snieg"],
                     "mokra": p.get("mokra") or "", "opory": p.get("opory") or "", "halas": d["halas"],
-                    "plusy": [{"t": t} for t in plusy], "cena_szt": d["cena_szt"], "brutto": d["brutto"], "netto": d["netto"]})
+                    "plusy": [{"t": t} for t in plusy], "cena_szt": d["cena_szt"], "brutto": d["brutto"], "netto": d["netto"], "z_usl": d["uslugi"]})
     d0 = D[0]
     uslugi = [x["nazwa"] for x in d0["pozycje"] if not x["nazwa"].startswith("Opona")]
     return dict({k: d0[k] for k in ("logo", "nr", "data", "wazna", "o_nazwa", "o_adres", "o_tel", "o_www", "o_kom", "klient", "pojazd",
@@ -1286,6 +1286,17 @@ def _data_oid(oid, dni=0):
     except (ValueError, TypeError):
         d = datetime.date.today()
     return (d + datetime.timedelta(days=dni)).strftime("%d.%m.%Y")
+
+def z_fotami(rows, fotos):
+    """Wiersze oferty ze zdjęciem opony z bazy (data:image/jpeg) zamiast pustego pola – kopie, oferta w pamięci bez zmian."""
+    if not isinstance(fotos, dict) or not fotos:
+        return rows
+    out = []
+    for r in rows:
+        u = fotos.get(str((r.get("p") or {}).get("id"))) if r.get("p") else None
+        out.append(dict(r, p=dict(r["p"], foto=u)) if isinstance(u, str) and FOTO_DATA.fullmatch(u) else r)
+    return out
+
 
 def pdf_dane(cfg, req, rows, pid, oddzial, kto="", logo=""):
     """Dane PDF dla jednego modelu opony: pojazdy z tą oponą, każda usługa osobno, rabat, netto/VAT/brutto."""
@@ -1363,6 +1374,7 @@ def pdf_dane(cfg, req, rows, pid, oddzial, kto="", logo=""):
         "snieg": bool((cechy.get("Przyczepność na śniegu") or "").strip()), "lod": bool((cechy.get("Przyczepność na lodzie") or "").strip()),
         "eprel": eprel, "eprel_img": EPREL_IMG % eprel if eprel else "",
         "cena_szt": pl(p["cena_brutto"]), "cena_szt_netto": pl(round(p["cena_brutto"] / (1 + vat / 100), 2)),
+        "uslugi": len(poz) > 1,   # same opony -> w ramce ceny „Razem”, nie „Komplet z usługami” (2026-12-09)
         "pozycje": [{"nazwa": x["nazwa"], "ilosc": "%d %s" % (x["q"], x["j"]), "cena": pl(x["c"]),
                      "rab": ("−" + ("%g" % x["r"]).replace(".", ",") + "%") if x.get("r") else "",
                      "cena_po": pl(x.get("po", x["c"])), "wartosc": pl(round(x["q"] * x.get("po", x["c"]), 2))} for x in poz],
@@ -1414,6 +1426,39 @@ def uwagi_pdf(html, txt):
              'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;'
              'text-transform:uppercase">Uwagi</b>%s</div>' % _esc(txt))
     return html.replace('<div class="cta">', ramka + '<div class="cta">')
+
+
+GRAFIKA_MAX = 15_000_000
+
+
+def grafika_png(body, open_path=None):
+    """Grafika na Facebooka (PNG narysowany w Panelu) -> plik w folderze ofert; zwraca {"plik": ścieżka}.
+    Przyjmuje tylko prawdziwy PNG (nagłówek pliku), najwyżej 15 MB; nazwa pliku bez znaków specjalnych."""
+    import base64
+    import binascii
+    import datetime
+    u = body.get("png")
+    if isinstance(u, str) and len(u) > GRAFIKA_MAX * 4 // 3 + 64:
+        raise ApiError("Grafika jest za duża.")
+    m = re.fullmatch(r"data:image/png;base64,([A-Za-z0-9+/]+={0,2})", u if isinstance(u, str) else "")
+    if not m:
+        raise ApiError("Brak grafiki do zapisania.")
+    try:
+        dane = base64.b64decode(m.group(1), validate=True)
+    except (binascii.Error, ValueError):
+        raise ApiError("Grafika jest uszkodzona.")
+    if dane[:8] != b"\x89PNG\r\n\x1a\n" or len(dane) > GRAFIKA_MAX:
+        raise ApiError("Grafika jest uszkodzona albo za duża.")
+    os.makedirs(OUT_DIR, exist_ok=True)
+    nazwa = re.sub(r"[^0-9A-Za-z_-]+", "_", str(body.get("nazwa") or "grafika")).strip("_")[:90] or "grafika"
+    p = os.path.join(OUT_DIR, "%s_%s.png" % (nazwa, datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]))
+    tmp = p + ".tmp"
+    with open(tmp, "wb") as fh:
+        fh.write(dane)
+    os.replace(tmp, p)
+    if open_path and not body.get("bez_otwierania"):
+        open_path(p)
+    return {"plik": p}
 
 
 def polacz_strony(strony):
@@ -1810,7 +1855,8 @@ def felgi_route(cfg, route, body):
     if route == "/api/felgi_oferta":
         return 200, {"propozycje": [dict({k: p[k] for k in ("nr", "pozycje", "razem", "blad", "ostrz", "marza")},
                                          warianty=[{"op": x["op"], "razem": x["razem"], "marza": x["marza"]} for x in p["warianty"]]) for p in w["props"]],
-                     "opony": [{"nr": o["nr"], "id": o["id"], "nazwa": o["nazwa"], "cena": o["cena_brutto"]} for o in w["opony"]],
+                     "opony": [{"nr": o["nr"], "id": o["id"], "nazwa": o["nazwa"], "cena": o["cena_brutto"], "krotka": o.get("krotka") or "",
+                                "rozmiar": o.get("rozmiar") or "", "sezon": o.get("sezon") or ""} for o in w["opony"]],
                      "edycja": w["edycja"], "wymiany": w["wymiany"], "uwagi": uwagi}
     o, dane = oddzial_oferty(body)
     if not all((dane.get(k) or "").strip() for k in ("nazwa", "adres", "tel")):
@@ -2205,6 +2251,7 @@ def handle(path, body=None, open_path=None):
         if route == "/api/pdf":
             if not OSTATNIA.get("rows"):
                 return 400, {"error": "Najpierw wygeneruj ofertę."}
+            wiersze = z_fotami(OSTATNIA["rows"], body.get("fotos_opon"))
             # id – jedna opona; ids – kilka opon w jednym pliku (strona na oponę)
             ids = [int(x) for x in (body.get("ids") or [body.get("id") or 0])][:30]
             for pid in ids:
@@ -2215,10 +2262,10 @@ def handle(path, body=None, open_path=None):
                         pass
             o, dane = oddzial_oferty({"oddzial": body.get("oddzial") or OSTATNIA["req"].get("oddzial")})
             if body.get("porownanie"):
-                return 200, {"html": uwagi_pdf(teksty_pdf(porownanie_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], ids, dane, KONTO.get("kto") or "", body.get("logo") or ""), dane, True),
+                return 200, {"html": uwagi_pdf(teksty_pdf(porownanie_html(cfg, OSTATNIA["req"], wiersze, ids, dane, KONTO.get("kto") or "", body.get("logo") or ""), dane, True),
                                                uwagi_klienta(body, OSTATNIA["req"])),
                              "oddzial": o, "stron": 1}
-            strony = [pdf_html(cfg, OSTATNIA["req"], OSTATNIA["rows"], pid, dane, KONTO.get("kto") or "", body.get("logo") or "") for pid in ids]
+            strony = [pdf_html(cfg, OSTATNIA["req"], wiersze, pid, dane, KONTO.get("kto") or "", body.get("logo") or "") for pid in ids]
             return 200, {"html": uwagi_pdf(teksty_pdf(polacz_strony(strony), dane), uwagi_klienta(body, OSTATNIA["req"])), "oddzial": o, "stron": len(strony)}
         if route == "/api/status":
             st = body.get("status")
@@ -2241,6 +2288,10 @@ def handle(path, body=None, open_path=None):
             return 200, {"ok": True}
         if route == "/api/tpms" and not modul("tpms"):
             return 403, {"error": "Brak dostępu do czujników TPMS – poproś administratora (UŻYTKOWNICY → Oferty – czujniki TPMS)."}
+        if route == "/api/grafika_png":   # grafika na Facebooka z oferty felg (2026-12-09)
+            if not modul("felgi"):
+                return 403, {"error": "Brak dostępu do felg – poproś administratora (UŻYTKOWNICY → Oferty – felgi)."}
+            return 200, grafika_png(body, open_path)
         if route in ("/api/felgi", "/api/felgi_oferta", "/api/felgi_pdf") and not modul("felgi"):
             return 403, {"error": "Brak dostępu do felg – poproś administratora (UŻYTKOWNICY → Oferty – felgi)."}
         if route == "/api/tpms":   # zakładka „Czujniki TPMS”: samo wyszukiwanie w kopii pliku + wspólny koszyk (2026-11-17)

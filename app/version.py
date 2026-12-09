@@ -1,7 +1,7 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.42"
-RELEASED = "2026-12-03"
+VERSION = "1.2.55"
+RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
 # w Ustawieniach (data/config.json -> update_source). Puste = aktualizacje wyłączone.
@@ -11,6 +11,89 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.55",
+        "date": "2026-12-09",
+        "changes": ["PDF oferty na opony: zdjęcia przy wszystkich oponach (wcześniej tylko przy pierwszych trzech); PDF administratora nie czeka na xPartner – brakujące zdjęcia dociągają się w tle",
+                    "PDF porównania opon: przy samych oponach „razem” zamiast „komplet z usługami”",
+                    "Aplikacja na telefon: długa oferta PDF przechodzi na drugą stronę zamiast ucinać dół",
+                    "Grafika na Facebooka: podgląd mieści się na niższym ekranie, mniejsze zdjęcie opony przy 2–3 kompletach, sezon letni od września z przyszłym rokiem, poprawione teksty tła „jasne”"],
+    },
+    {
+        "version": "1.2.54",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: gdy felga ma kilka zdjęć, program sam wybiera to od frontu (najbardziej okrągłe)",
+                    "Grafika na Facebooka: suwak „Obrót 3D (felga z profilu)” – przybliża widok od frontu felgi sfotografowanej pod kątem (bez AI; czego nie widać na zdjęciu, nie da się pokazać)"],
+    },
+    {
+        "version": "1.2.53",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: przy każdym komplecie suwaki „Obrót” i „Szerokość” – do wyprostowania felgi sfotografowanej z boku; przycisk „↺ prosto” przywraca"],
+    },
+    {
+        "version": "1.2.52",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: podgląd można przybliżyć kółkiem myszy (do 400%), przesunąć przeciągając i wrócić do całości dwuklikiem – np. żeby sprawdzić dopasowanie felgi w oponie"],
+    },
+    {
+        "version": "1.2.51",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: felgi wyraźniejsze – białe tło usuwane tylko wokół felgi i między ramionami, jasne miejsca na ramionach zostają (koniec z „dziurami”); zdjęcia zmniejszane gładko",
+                    "Grafika na Facebooka: zdjęcie opony przy trzecim kole nie wychodzi poza grafikę; po dołożeniu opon nagłówek zmienia się na „Komplet kół …”"],
+    },
+    {
+        "version": "1.2.50",
+        "date": "2026-12-09",
+        "changes": ["PDF oferty na opony: dół oferty (kalkulacja, telefony) nie nachodzi już na stopkę – gdy treść się nie mieści, strona zmniejsza się proporcjonalnie (jak w PDF felg); to samo w porównaniu opon",
+                    "PDF oferty na opony ze zdjęciem: etykieta UE pod ceną, mniejsza",
+                    "PDF oferty na opony: gdy w ofercie są same opony, w ramce ceny jest „Razem” zamiast „Komplet z usługami”",
+                    "Aplikacja na telefon: te same poprawki PDF"],
+    },
+    {
+        "version": "1.2.49",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: po dołożeniu felgi (albo innej zmianie oferty) grafika pokazuje aktualne komplety i ceny; teksty zmienione ręcznie zostają"],
+    },
+    {
+        "version": "1.2.48",
+        "date": "2026-12-09",
+        "changes": ["Zdjęcia opon: program sam zapisuje w bazie zdjęcia opon z xPartner (bieżnik) – dla opon, które pojawiają się w ofertach",
+                    "PDF oferty na opony: przy oponie jest jej zdjęcie (gdy jest w bazie); bez zdjęcia PDF wygląda jak dotąd",
+                    "Grafika na Facebooka: przy każdym kole małe zdjęcie opony; można je wyłączyć albo wybrać inne zdjęcie",
+                    "Aplikacja na telefon: zdjęcie opony także w PDF oferty"],
+    },
+    {
+        "version": "1.2.47",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: ładniejsza opona – ciemna guma ze światłem, bieżnik na obwodzie, białe tło zdjęcia felgi usuwane (między ramionami widać wnętrze koła); można to wyłączyć",
+                    "Grafika: na ciemnych tłach logo „LATEX AUTO SERWIS” w bieli (ten sam styl, bez napisu „Opony Felgi Serwis”)"],
+    },
+    {
+        "version": "1.2.46",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: koła z oponą – wokół zdjęcia felgi rysowana jest opona (można wyłączyć); suwaki powiększenia i położenia zdjęcia w każdym komplecie",
+                    "Grafika: nowe logo Latex bez tła – białe na ciemnych tłach, kolorowe na jasnych (do wyboru też dawne logo w białej ramce)"],
+    },
+    {
+        "version": "1.2.45",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: długie teksty nie wychodzą poza grafikę (mniejsza czcionka, potem „…”), stopka i cena „od” nie nachodzą na inne elementy",
+                    "Grafika: tytuł do 3 linii, zalety można dodawać i usuwać, w każdym komplecie można wyłączyć albo zmienić zdjęcie felgi",
+                    "Grafika: zmiana tła zmienia też teksty sezonu (jeśli nie były zmieniane ręcznie); zmiany zostają po zamknięciu okna, „Przywróć z oferty” pyta przed skasowaniem",
+                    "Grafika: zapis czeka na wczytanie zdjęć, czytelny komunikat zamiast błędu po angielsku; plik z datą w nazwie"],
+    },
+    {
+        "version": "1.2.44",
+        "date": "2026-12-09",
+        "changes": ["Felgi: nowy przycisk „🖼 Grafika na Facebooka” – z oferty felg program składa gotowy post pionowy 1080×1350 (zdjęcia felg, rozmiary, ceny kompletów, zalety, dane oddziału)",
+                    "W edytorze grafiki można zmienić wszystko: tło (zima, lato, całoroczne, jasne), tytuł, pasek, auto, cenę „od”, każdy komplet (nagłówek, rozmiar, opisy, cena, opona), ikony zalet i stopkę; zapis do PNG albo od razu do WhatsApp"],
+    },
+    {
+        "version": "1.2.43",
+        "date": "2026-12-07",
+        "changes": ["Bezpieczeństwo: historia ofert – pola „ilość” i „TPMS” przyjmują tylko liczby (zabezpieczenie przed wklejeniem kodu przez zapisaną ofertę; to samo w aplikacji na telefon)",
+                    "Bezpieczeństwo: eksport DEPOZYTU do Excela i historii KONTROLI do CSV zapisuje teksty zawsze jako tekst – Excel nie potraktuje ich jak formuły"],
+    },
     {
         "version": "1.2.42",
         "date": "2026-12-03",

@@ -140,6 +140,13 @@ def read_all(limit: int = 500) -> list[dict]:
     return out
 
 
+def _bez_formuly(v) -> str:
+    """Tekst do CSV dla Excela: wartość zaczynająca się od = + - @ (albo tabulatora) dostaje apostrof,
+    żeby Excel nie potraktował wpisu innego pracownika jako formuły."""
+    s = "" if v is None else str(v)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
 def export_csv(path) -> None:
     """Zapis historii do pliku CSV (otwiera się w Excelu)."""
     rows = read_all(5000)
@@ -148,7 +155,7 @@ def export_csv(path) -> None:
         w = csv.DictWriter(f, fieldnames=fields, delimiter=";")
         w.writeheader()
         for r in rows:
-            w.writerow({k: r.get(k, "") for k in fields})
+            w.writerow({k: _bez_formuly(r.get(k, "")) for k in fields})
 
 
 def migrate_local() -> int:

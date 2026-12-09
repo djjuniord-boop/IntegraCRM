@@ -74,7 +74,14 @@ let PROD = "";
 function setProd(v) { PROD = v || ""; const n = PROD ? PROD.split(",").filter((x) => x.trim()).length : 0; $("#prodBtn").textContent = n ? (n <= 3 ? PROD : n + " producentów") + " ▾" : "Wszyscy producenci ▾"; }
 
 // ------------------------------------------------ pojazdy (karty)
-function addVeh(v) { VEH.push(Object.assign({ rej: "", pojazd: "", rozmiar: "", ilosc: 4, wymiana: false, typ: "osobowy", tpms: 0, przech: "" }, v)); }
+function addVeh(v) {
+  // dane z historii ofert mogą zawierać dowolny tekst (zapisuje je też inny pracownik) – liczby i teksty normujemy
+  const x = Object.assign({ rej: "", pojazd: "", rozmiar: "", ilosc: 4, wymiana: false, typ: "osobowy", tpms: 0, przech: "" }, v);
+  x.rej = String(x.rej ?? ""); x.pojazd = String(x.pojazd ?? ""); x.rozmiar = String(x.rozmiar ?? "");
+  x.ilosc = x.ilosc == null || x.ilosc === "" ? 4 : Math.min(20, Math.max(0, Math.trunc(+x.ilosc) || 0));
+  x.tpms = Math.min(8, Math.max(0, Math.trunc(+x.tpms) || 0)); x.wymiana = !!x.wymiana;
+  VEH.push(x);
+}
 function drawVeh() {
   const o = (a, b, c) => `<option value="${a}" ${c === a ? "selected" : ""}>${b}</option>`;
   $("#veh").innerHTML = VEH.map((v, i) => `<div class="veh">
@@ -83,9 +90,9 @@ function drawVeh() {
       <label class="full">Rozmiar opony<input value="${esc(v.rozmiar)}" placeholder="205/55 R16" onchange="setVeh(${i},'rozmiar',this.value)"></label>
       <label>Pojazd<input value="${esc(v.pojazd)}" placeholder="np. Octavia" onchange="setVeh(${i},'pojazd',this.value,1)"></label>
       <label>Rejestracja<input value="${esc(v.rej)}" autocapitalize="characters" onchange="setVeh(${i},'rej',this.value.toUpperCase(),1)"></label>
-      <label>Ilość opon<input type="number" inputmode="numeric" min="0" max="20" value="${v.ilosc}" onchange="setVeh(${i},'ilosc',+this.value||0)"></label>
+      <label>Ilość opon<input type="number" inputmode="numeric" min="0" max="20" value="${+v.ilosc || 0}" onchange="setVeh(${i},'ilosc',+this.value||0)"></label>
       <label>Typ<select onchange="setVeh(${i},'typ',this.value)">${o("osobowy", "osobowy", v.typ)}${o("suv", "SUV / 4x4", v.typ)}${o("dostawczy", "dostawczy", v.typ)}</select></label>
-      <label title="Ile kół ma czujniki ciśnienia – dopłata za obsługę czujnika przy wymianie">Koła z TPMS<input type="number" inputmode="numeric" min="0" max="8" value="${v.tpms || 0}" onchange="setVeh(${i},'tpms',+this.value||0)"></label>
+      <label title="Ile kół ma czujniki ciśnienia – dopłata za obsługę czujnika przy wymianie">Koła z TPMS<input type="number" inputmode="numeric" min="0" max="8" value="${+v.tpms || 0}" onchange="setVeh(${i},'tpms',+this.value||0)"></label>
       <label>Przechowalnia<select onchange="setVeh(${i},'przech',this.value)">${o("", "—", v.przech)}${o("opony", "opony", v.przech)}${o("kola", "koła z felgami", v.przech)}</select></label>
       <label class="chk full"><input type="checkbox" ${v.wymiana ? "checked" : ""} onchange="setVeh(${i},'wymiana',this.checked)">Wymiana (montaż i wyważenie)</label>
     </div></div>`).join("");
@@ -271,7 +278,9 @@ async function pdfOferta(b, wszystkie) {
   b.disabled = true; toast("Tworzę PDF…");
   try {
     // logo z plików aplikacji (PDF ładuje się z android_asset/www); „wszystkie” – jeden plik, strona na oponę
-    const j = await api("/api/pdf", wszystkie ? { ids: ULS.map((u) => u.id), porownanie: wszystkie === 2 ? 1 : 0, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value } : { id: +b.dataset.id, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value });
+    let fotos_opon = {};
+    try { fotos_opon = await Aplikacja.fotoOpon(wszystkie ? ULS.map((u) => u.id) : [+b.dataset.id]); } catch (e) {}
+    const j = await api("/api/pdf", Object.assign({ fotos_opon }, wszystkie ? { ids: ULS.map((u) => u.id), porownanie: wszystkie === 2 ? 1 : 0, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value } : { id: +b.dataset.id, oddzial: OODD, logo: "logo.png", uwagi_kl: $("#oukl").value }));
     const r = await Aplikacja.pdf(j.html, "Oferta " + (OID || "") + " " + (wszystkie === 2 ? "porownanie" : wszystkie ? "wszystkie " + ULS.length : b.dataset.n));
     if (!r.ok) msg("#oMsg", r.msg, 1);
     else if (window.Native) pdfGotowy(r.msg);

@@ -635,6 +635,16 @@ def test_pdf_wszystkie_w_jednym():
     h = S.handle("/api/pdf", {"ids": [1, 2]})[1]["html"]
     assert h.count('class="ukl"') == 2 and "Montaż w cenie" in h and "marż" not in h.lower()
     assert "Inne uwagi" in S.handle("/api/pdf", {"id": 1, "uwagi_kl": "Inne uwagi", "porownanie": 0})[1]["html"]
+    # 2026-12-09: zdjęcie opony z bazy w PDF (tylko data:image/jpeg; inne pomija), oferta w pamięci bez zmian
+    fot = "data:image/jpeg;base64,/9j/" + "A" * 200
+    h = S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": fot}})[1]["html"]
+    assert 'class="foto" src="%s"' % fot in h and not any((r.get("p") or {}).get("foto") == fot for r in S.OSTATNIA["rows"])
+    assert 'class="foto"' not in S.handle("/api/pdf", {"id": 1, "fotos_opon": {"1": "https://zly.pl/x.jpg"}})[1]["html"]
+    # 2026-12-09: stopka zawsze pod treścią (strona zmniejsza się, gdy się nie mieści); „Razem” gdy w ofercie same opony
+    assert "margin-top:auto" in h and "p.style.zoom=z" in h
+    # porównanie: „razem” przy samych oponach (recenzja 1.2.54)
+    hp = S.handle("/api/pdf", {"ids": [1, 2], "porownanie": 1})[1]["html"]
+    assert "komplet z usługami</small>" not in hp and "razem</small>" in hp and "min-height:296mm" in hp
 
 
 def test_nosnosc_predkosc_rant():
@@ -1262,3 +1272,22 @@ def test_zdjecia_felg_z_bazy():
         assert st == 200 and d in r["html"] and "javascript:x" not in r["html"]   # zdjęcie z bazy wbudowane w PDF
     finally:
         S.KONTO.pop("katalog", None)
+
+
+def test_grafika_png():
+    """2026-12-09: grafika na Facebooka – zapis tylko prawdziwego PNG do folderu ofert, bez znaków specjalnych w nazwie."""
+    import base64, io, tempfile
+    from PIL import Image
+    _setup()
+    b = io.BytesIO()
+    Image.new("RGB", (40, 50), "red").save(b, "PNG")
+    png = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+    otwarte = []
+    with tempfile.TemporaryDirectory() as d:
+        S.OUT_DIR = d
+        c, r = S.handle("/api/grafika_png", {"png": png, "nazwa": "Grafika felgi ../../x <zima>"}, open_path=otwarte.append)
+        assert c == 200 and os.path.dirname(r["plik"]) == d and r["plik"].endswith(".png") and otwarte == [r["plik"]]
+        assert open(r["plik"], "rb").read()[:8] == b"\x89PNG\r\n\x1a\n" and ".." not in os.path.basename(r["plik"]).replace(".png", "")
+        assert S.handle("/api/grafika_png", {"png": "data:image/png;base64," + base64.b64encode(b"GIF89a....").decode()})[0] != 200
+        assert S.handle("/api/grafika_png", {"png": "data:text/html;base64,PHNjcmlwdD4="})[0] != 200
+        assert S.handle("/api/grafika_png", {"png": png, "bez_otwierania": 1}, open_path=otwarte.append)[0] == 200 and len(otwarte) == 1
