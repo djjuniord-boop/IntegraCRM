@@ -533,6 +533,10 @@ def test_zdjecia_felg_z_bazy_w_oknie():
                   FR.propozycje.push({nr:3,razem:6500,blad:'',warianty:[{op:1,razem:6500},{op:2,razem:6400}]});grOtworz()""")
                 pg.wait_for_timeout(300)
                 assert pg.evaluate("GR.kpl.length") == 3 and pg.evaluate("GR.haslo") == "MOJE" and "MAK" in pg.evaluate("GR.kpl[2].l1")
+                # obrót i szerokość felgi (prostowanie zdjęcia pod kątem)
+                assert "Obrót" in pg.inner_text("#grForm") and "Szerokość" in pg.inner_text("#grForm")
+                pg.evaluate("grK(0,'rot',12);grK(0,'sx',1.2)");assert pg.evaluate("GR.kpl[0].rot") == 12
+                pg.evaluate("grK(0,'rot',0);grK(0,'sx',1)")
                 # lupa podglądu: kółko myszy przybliża, dwuklik wraca; zapis PNG bez zmian (zawsze pełna grafika)
                 pg.hover("#grLupa");pg.mouse.wheel(0,-300);pg.wait_for_timeout(200)
                 assert pg.evaluate("GRL.z") > 1 and "scale" in pg.evaluate("$('#grCv').style.transform")

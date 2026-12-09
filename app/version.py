@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.52"
+VERSION = "1.2.53"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,11 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.53",
+        "date": "2026-12-09",
+        "changes": ["Grafika na Facebooka: przy każdym komplecie suwaki „Obrót” i „Szerokość (felga pod kątem)” – do wyprostowania felgi sfotografowanej z boku; przycisk „↺ prosto” przywraca"],
+    },
     {
         "version": "1.2.52",
         "date": "2026-12-09",
