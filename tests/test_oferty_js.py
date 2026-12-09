@@ -536,7 +536,8 @@ def test_zdjecia_felg_z_bazy_w_oknie():
                 # obrót i szerokość felgi (prostowanie zdjęcia pod kątem)
                 assert "Obrót" in pg.inner_text("#grForm") and "Szerokość" in pg.inner_text("#grForm")
                 pg.evaluate("grK(0,'rot',12);grK(0,'sx',1.2)");assert pg.evaluate("GR.kpl[0].rot") == 12
-                pg.evaluate("grK(0,'rot',0);grK(0,'sx',1)")
+                pg.evaluate("grK(0,'t3',25);grRys()");assert "Obrót 3D" in pg.inner_text("#grForm")
+                pg.evaluate("grK(0,'rot',0);grK(0,'sx',1);grK(0,'t3',0)")
                 # lupa podglądu: kółko myszy przybliża, dwuklik wraca; zapis PNG bez zmian (zawsze pełna grafika)
                 pg.hover("#grLupa");pg.mouse.wheel(0,-300);pg.wait_for_timeout(200)
                 assert pg.evaluate("GRL.z") > 1 and "scale" in pg.evaluate("$('#grCv').style.transform")
