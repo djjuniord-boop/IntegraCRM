@@ -951,7 +951,7 @@ function grZOferty(){const P=(FR&&FR.propozycje)||[],sz=grSezon(),sw={zima:'zimo
  const ceny=kpl.filter(k=>k.pok).map(k=>parseInt(k.cena.replace(/\D/g,''))||0).filter(x=>x>0);
  const ik=[{pok:true,ik:'kolo',t:FOPS.length?'Felgi i opony':'Felgi aluminiowe'},{pok:!!FMON,ik:'klucz',t:'Montaż i wyważenie'},{pok:!!(FCZ&&FTP),ik:'tpms',t:'Czujniki TPMS'},
   {pok:!!FDEP,ik:'magazyn',t:'Przechowalnia opon'},{pok:false,ik:'tarcza',t:'Gwarancja jakości'}];
- return{tlo:sz,logo:true,sezPok:true,sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):(m>=8?rok+1:rok)),
+ return{tlo:sz,logo:true,sezPok:true,sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):(sz==='lato'&&m>=8?rok+1:rok)),
   tytul:'Koła\n'+(sz==='zima'?'zimowe':sz==='lato'?'letnie':sz==='calo'?'całoroczne':'na sezon'),odPok:ceny.length>1,odEt:'komplety już od',odCena:ceny.length?grZl(Math.min(...ceny)):'',
   odPod:il+' koła · felgi'+(FOPS.length?' + opony':'')+(FMON?' · z montażem':''),hasloPok:true,haslo:'Komplety gotowe do montażu',dlaPok:!!FAUTO,dlaEt:'Dobrane do:',dla:FAUTO?FAUTO.nazwa:'',
   kpl,ikPok:true,ik,stPok:true,stN:D.nazwa||'',stA:[D.adres,D.www].filter(Boolean).join(' · '),stTel:D.tel||''}}
@@ -998,7 +998,7 @@ function grPrzywroc(){if(!confirm('Przywrócić grafikę z oferty? Twoje zmiany 
 function grF(k,v){if(k==='tlo'){const st=grTeksty(GR.tlo),nw=grTeksty(v);for(const x of ['sez','tytul'])if(GR[x]===st[x])GR[x]=nw[x];GR.kpl.forEach(q=>{if(q.nag===st.nag)q.nag=nw.nag});GR[k]=v;grForm()}else GR[k]=v;grRys()}
 // teksty zależne od sezonu (zmiana tła zmienia je, jeśli nie były poprawiane ręcznie)
 function grTeksty(sz){const rok=new Date().getFullYear(),m=new Date().getMonth(),sw={zima:'zimowych',lato:'letnich',calo:'całorocznych',jasne:''}[sz];
- return{sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):(m>=8?rok+1:rok)),
+ return{sez:{zima:'❄ Sezon zimowy ',lato:'☀ Sezon letni ',calo:'Sezon ',jasne:'Sezon '}[sz]+(sz==='zima'?(m>=8?rok+'/'+String(rok+1).slice(2):(rok-1)+'/'+String(rok).slice(2)):(sz==='lato'&&m>=8?rok+1:rok)),
   tytul:'Koła\n'+(sz==='zima'?'zimowe':sz==='lato'?'letnie':sz==='calo'?'całoroczne':'na sezon'),nag:FOPS.length?('Komplet kół '+sw).trim():'Komplet felg'}}
 function grK(i,k,v){GR.kpl[i][k]=v;if(k==='opona')grForm();if(k==='op'){const p=FR.propozycje[i],o=FOPS[v];if(o){const q=(FR.opony||[])[v]||{};GR.kpl[i].l2=q.krotka?q.krotka+(q.rozmiar?' · '+q.rozmiar:''):o.nazwa}const w=p&&p.warianty&&p.warianty[v];if(w)GR.kpl[i].cena=grZl(w.razem);grForm()}grRys()}
 function grI(i,k,v){GR.ik[i][k]=v;grRys()}
