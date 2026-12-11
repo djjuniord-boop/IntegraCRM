@@ -1,6 +1,6 @@
 // Aplikacja Latex Serwis – ekran telefonu (Oferta, Historia, Wyniki, Depozyt). Logika jak w Panelu (app/oferty/index.html), silnik w silnik.js (Silnik.handle).
 const $ = (s) => document.querySelector(s);
-let CFG = {}, RES = null, VEH = [], SEL = new Set(), PAGE = {}, SORT = "", OID = null, ORABAT = "", CENY = {}, ULS = [], OSOBNO = null, ORABW = "", CENYW = {}, WYMS = [];
+let CFG = {}, RES = null, VEH = [], SEL = new Set(), PAGE = {}, SORT = "zakup", OID = null, ORABAT = "", CENY = {}, ULS = [], OSOBNO = null, ORABW = "", CENYW = {}, WYMS = [];
 const F = { wet: "", rr: "", noise: "", hom: "", demo: "", txt: "", spd: "", li: "" };
 let OD4 = true;   // „pokazuj od 4 sztuk” – domyślnie zaznaczone, jak w Panelu (2026-12-11)
 const SPD = "LMNPQRSTUHVWYZ", spdI = (s) => SPD.indexOf(String(s || "").replace(/R$/, "").slice(-1));
@@ -137,7 +137,7 @@ async function search() {
   try {
     const req = { pojazdy: vehicles(), sezony: chipVals("sez"), klasy: chipVals("kl"), producenci: PROD, min_stan: +$("#minstan").value, tylko_runflat: $("#rf").checked };
     if (!req.pojazdy.some((v) => v.nowe)) throw new Error("Wpisz rozmiar opony i ilość większą od 0.");
-    RES = await api("/api/search", req); SEL = new Set(); PAGE = {}; OID = newOid(); ORABAT = ""; CENY = {}; ORABW = ""; CENYW = {}; OSOBNO = null;
+    RES = await api("/api/search", req); SEL = new Set(); PAGE = {}; SORT = "zakup"; $("#sortSel").value = "zakup"; OID = newOid(); ORABAT = ""; CENY = {}; ORABW = ""; CENYW = {}; OSOBNO = null;
     if (req.sezony.length || req.klasy.length || req.producenci.trim())
       for (const [s, g] of Object.entries(RES.wyniki)) for (const [z, l] of Object.entries(g)) l.filter((p) => p.ok_stan).slice(0, 1).forEach((p) => SEL.add(s + "|" + z + "|" + p.id));
     $("#outCard").hidden = true; render(); msg("#sMsg", RES.zrodlo || ""); $("#resCard").hidden = false; $("#resCard").scrollIntoView({ behavior: "smooth" });
@@ -146,7 +146,7 @@ async function search() {
 }
 let SZUK = 0;   // opona z szybkiego polecenia po indeksie/kodzie (podświetlenie)
 const lab = (x) => (x ? x.charCodeAt(0) : 99);
-const SK = { producent: (p) => p.producent, klasa: (p) => ({ PREMIUM: 0, MIDDLE: 1, BUDGET: 2 }[p.klasa] ?? 3), dot: (p) => -(+p.dot || 0), mokra: (p) => lab(p.mokra), halas: (p) => p.halas || 99, stan: (p) => -p.ilosc, cena: (p) => p.cena_brutto };
+const SK = { producent: (p) => p.producent, klasa: (p) => ({ PREMIUM: 0, MIDDLE: 1, BUDGET: 2 }[p.klasa] ?? 3), dot: (p) => -(+p.dot || 0), mokra: (p) => lab(p.mokra), halas: (p) => p.halas || 99, stan: (p) => -p.ilosc, cena: (p) => p.cena_brutto, zakup: (p) => p.brutto_zak ?? p.cena_brutto };
 function sorted(l) { if (!SORT) return l; const d = SORT[0] === "-" ? -1 : 1, k = SORT.replace("-", ""), f = SK[k] || SK[k.replace("dot", "dot")]; const sgn = k === "dot" || k === "stan" ? 1 : d;
   return [...l].sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * sgn; }); }
 function filt(l) {

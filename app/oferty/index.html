@@ -393,7 +393,7 @@ async function parsePaste(){const j=await api('/api/parse',{text:$('#paste').val
 async function search(){const b=$('#bS');b.disabled=true;msg('#sMsg','Szukam…');try{
  const req={pojazdy:vehicles(),sezony:[...document.querySelectorAll('.sez:checked')].map(x=>x.value),klasy:[...document.querySelectorAll('.kl:checked')].map(x=>x.value),producenci:$('#prod').value,min_stan:+$('#minstan').value,tylko_runflat:$('#std').checked};
  if(!req.pojazdy.some(v=>v.nowe))throw new Error('Brak pojazdów wymagających nowych opon.');
- RES=await api('/api/search',req);SEL=new Set();PAGE={};ROZF={};OID=newOid();HOWNER='';OMARZA='';ORABAT='';CENY={};ORABW='';CENYW={};OSOBNO=null;HSNAP=null;HDATA='';uwUstaw('');
+ RES=await api('/api/search',req);SEL=new Set();PAGE={};SORT={k:'zakup',d:1};ROZF={};OID=newOid();HOWNER='';OMARZA='';ORABAT='';CENY={};ORABW='';CENYW={};OSOBNO=null;HSNAP=null;HDATA='';uwUstaw('');
  // bez automatycznego zaznaczania – opony wybiera użytkownik (decyzja właściciela 2026-11-16)
  render();msg('#sMsg',RES.zrodlo||'');$('#resCard').style.display='';$('#resCard').scrollIntoView({behavior:'smooth'})
 }catch(e){msg('#sMsg',e.message,1)}b.disabled=false}
@@ -508,7 +508,7 @@ try{if(localStorage.getItem('hidebuy'))document.body.classList.add('hidebuy')}ca
 function tog(c){const k=c.dataset.k;c.checked?SEL.add(k):SEL.delete(k);updCnt()}
 function updCnt(){const b=$('#bO');b.disabled=!SEL.size;b.textContent=SEL.size?'📄 Generuj ofertę ('+SEL.size+' wybr.) – odświeża ceny i stany':'📄 Zaznacz opony do oferty'}
 function go(g,d){PAGE[g]=(PAGE[g]||0)+d;render();document.getElementById('g_'+g)?.scrollIntoView({block:'start'})}
-let SORT={k:'',d:1};
+let SORT={k:'zakup',d:1};   // domyślnie zakup brutto od najtańszej (2026-12-11), też po każdym wyszukaniu
 const HOM={MO:'Mercedes (MO)',AO:'Audi (AO/RO)','*':'BMW (*)',N:'Porsche (N0, NC0, NF0…)',VOL:'Volvo (VOL)',T0:'Tesla (T0)',J:'Jaguar (J)',LR:'Land Rover (LR)',VW:'VW',FR:'rant ochronny felgi'};
 const lab=x=>x?x.charCodeAt(0):99;
 function resetF(){['#f_wet','#f_rr','#f_hom','#f_demo','#f_spd','#f_li'].forEach(x=>$(x).value='');$('#f_rant').checked=false;$('#f_noise').value='';$('#f_txt').value='';PAGE={};render()}
@@ -517,7 +517,7 @@ const SPD='LMNPQRSTUHVWYZ';const spdI=s=>{const i=SPD.indexOf((s||'').replace(/R
 function filt(l){const sp=$('#f_spd').value,lv=$('#f_li').value,li=+lv.replace('=','')||0,rt=$('#f_rant').checked,w=$('#f_wet').value,r=$('#f_rr').value,n=+$('#f_noise').value||0,hm=$('#f_hom').value,dm=$('#f_demo').value,t=$('#f_txt').value.trim().toUpperCase();
  return l.filter(p=>(!w||(p.mokra&&p.mokra<=w))&&(!r||(p.opory&&p.opory<=r))&&(!n||(p.halas&&p.halas<=n))&&(!hm||p.homol.includes(hm))&&(!dm||(dm==='tylko')===!!p.demo)&&(!sp||(sp[0]==='='?spdI(p.predkosc)===spdI(sp.slice(1)):spdI(p.predkosc)>=spdI(sp)))&&(!li||(lv[0]==='='?p.nosnosc===li:p.nosnosc>=li))&&(!rt||p.rant)&&(!$('#f_od4').checked||p.ilosc>=4||(SZUK&&p.id===SZUK))&&(!t||(p.nazwa+' '+p.model+' '+p.indeks+' '+p.id).toUpperCase().includes(t)))}
 const SK={id:p=>p.id,rozmiar:p=>p.rozmiar||'',producent:p=>p.producent,model:p=>p.model,sezon:p=>p.sezon,indeks:p=>p.indeks,klasa:p=>({PREMIUM:0,MIDDLE:1,BUDGET:2}[p.klasa]??3),dot:p=>-(+p.dot||0),
- mokra:p=>lab(p.mokra),opory:p=>lab(p.opory),halas:p=>p.halas||99,stan:p=>-p.ilosc,zakup:p=>p.brutto_zak,cena:p=>p.cena_brutto};
+ mokra:p=>lab(p.mokra),opory:p=>lab(p.opory),halas:p=>p.halas||99,stan:p=>-p.ilosc,zakup:p=>p.brutto_zak??p.cena_brutto,cena:p=>p.cena_brutto};
 function sorted(l){if(!SORT.k)return l;const f=SK[SORT.k];return[...l].sort((a,b)=>{const x=f(a),y=f(b);return(x<y?-1:x>y?1:0)*SORT.d})}
 function th(k,t,c=''){return `<th class="s ${c} ${SORT.k===k?'on':''}" onclick="srt('${k}')">${t}${SORT.k===k?(SORT.d>0?' ▲':' ▼'):''}</th>`}
 let QIDX=null,SZUK=0;   // SZUK – opona z szybkiego polecenia po indeksie/kodzie (podświetlenie)   // nośność/prędkość z szybkiego polecenia – ustawiane po wczytaniu wyników

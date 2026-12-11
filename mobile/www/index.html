@@ -71,7 +71,7 @@
       <button class="btn sec sm" onclick="hideBuy()">👁 ceny zakupu</button>
       <button class="btn sec sm" onclick="openFil()">⚙ Filtry<span id="fCnt"></span></button>
       <select id="sortSel" class="sm" onchange="SORT=this.value;PAGE={};render()">
-        <option value="">kolejność: dostępne, najtańsze</option><option value="cena">cena ↑</option><option value="-cena">cena ↓</option>
+        <option value="zakup" selected>zakup brutto ↑ (najtaniej)</option><option value="">kolejność: dostępne, najtańsze</option><option value="cena">cena ↑</option><option value="-cena">cena ↓</option>
         <option value="-stan">stan ↓</option><option value="mokra">hamowanie na mokrym</option><option value="halas">najcichsze</option>
         <option value="-dot">najnowszy DOT</option><option value="producent">producent A–Z</option><option value="klasa">klasa (premium najpierw)</option>
       </select>
