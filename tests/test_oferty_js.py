@@ -64,6 +64,8 @@ def test_okna_ofert_bez_bledow_js():
             L = "[{id:1,ilosc:3,homol:[],nazwa:'A',model:'',indeks:''},{id:2,ilosc:4,homol:[],nazwa:'B',model:'',indeks:''}]"
             if pg.evaluate("$('#f_od4').checked&&$('#ff_od4').checked") is not True or pg.evaluate("filt(%s).length" % L) != 1:
                 bledy.append("od 4 szt.: domyślnie zaznaczone i chowa 3 szt.")
+            if pg.evaluate("SORT.k") != "zakup" or pg.evaluate("sorted([{brutto_zak:300},{brutto_zak:200}])[0].brutto_zak") != 200:
+                bledy.append("domyślne sortowanie: zakup brutto od najtańszej")
             if pg.evaluate("$('#f_od4').checked=false;filt(%s).length" % L) != 2:
                 bledy.append("od 4 szt.: po odznaczeniu wszystko")
             b.close()
