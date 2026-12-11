@@ -2,6 +2,7 @@
 const $ = (s) => document.querySelector(s);
 let CFG = {}, RES = null, VEH = [], SEL = new Set(), PAGE = {}, SORT = "", OID = null, ORABAT = "", CENY = {}, ULS = [], OSOBNO = null, ORABW = "", CENYW = {}, WYMS = [];
 const F = { wet: "", rr: "", noise: "", hom: "", demo: "", txt: "", spd: "", li: "" };
+let OD4 = true;   // „pokazuj od 4 sztuk” – domyślnie zaznaczone, jak w Panelu (2026-12-11)
 const SPD = "LMNPQRSTUHVWYZ", spdI = (s) => SPD.indexOf(String(s || "").replace(/R$/, "").slice(-1));
 const PER = 20;
 const zl = (x) => (+x || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " zł";
@@ -151,7 +152,7 @@ function sorted(l) { if (!SORT) return l; const d = SORT[0] === "-" ? -1 : 1, k 
 function filt(l) {
   const n = +F.noise || 0, t = F.txt.trim().toUpperCase();
   return l.filter((p) => (!F.wet || (p.mokra && p.mokra <= F.wet)) && (!F.rr || (p.opory && p.opory <= F.rr)) && (!n || (p.halas && p.halas <= n)) && (!F.hom || p.homol.includes(F.hom)) &&
-    (!F.demo || (F.demo === "tylko") === !!p.demo) && (!F.spd || spdI(p.predkosc) >= spdI(F.spd)) && (!F.li || p.nosnosc >= +F.li) && (!t || (p.nazwa + " " + p.model + " " + p.indeks + " " + p.id).toUpperCase().includes(t)));
+    (!F.demo || (F.demo === "tylko") === !!p.demo) && (!F.spd || spdI(p.predkosc) >= spdI(F.spd)) && (!F.li || p.nosnosc >= +F.li) && (!OD4 || p.ilosc >= 4 || (SZUK && p.id === SZUK)) && (!t || (p.nazwa + " " + p.model + " " + p.indeks + " " + p.id).toUpperCase().includes(t)));
 }
 function render() {
   if (!RES) return;
@@ -160,7 +161,7 @@ function render() {
   for (const [s, bySez] of Object.entries(RES.wyniki)) for (const [sez, all] of Object.entries(bySez)) {
     const g = gi++, l = sorted(filt(all)), pages = Math.max(1, Math.ceil(l.length / PER)), pg = Math.min(PAGE[g] || 0, pages - 1); PAGE[g] = pg;
     h += `<div class="grp" id="g_${g}">${esc(s)} · ${esc(sez)} <span class="tag">potrzeba ${RES.potrzeba[s]} szt.</span><span class="tag">${l.length}${l.length !== all.length ? " z " + all.length : ""} poz.</span></div>`;
-    if (!l.length) { h += '<p class="muted">Brak opon spełniających kryteria.</p>'; continue; }
+    if (!l.length) { h += '<p class="muted">Brak opon spełniających kryteria.' + (OD4 && all.length ? " Mniejsze stany ukrywa „Pokazuj od 4 sztuk” w Filtrach." : "") + "</p>"; continue; }
     for (const p of l.slice(pg * PER, pg * PER + PER)) {
       const key = s + "|" + sez + "|" + p.id;
       const et = [p.mokra && "mokra " + p.mokra, p.opory && "opory " + p.opory, p.halas && p.halas + " dB"].filter(Boolean).join(" · ");
@@ -225,9 +226,10 @@ function openFil() {
     <div class="row2"><label class="fld">Prędkość min.<select id="f_spd">${o("", "dowolna", F.spd)}${[...SPD].map((x) => o(x, x + " i wyżej", F.spd)).join("")}</select></label>
     <label class="fld">Nośność min.<input id="f_li" type="number" inputmode="numeric" placeholder="np. 91" value="${esc(F.li)}"></label></div>
     <label class="fld">Opony DEMO<select id="f_demo">${o("", "wszystkie", F.demo)}${o("bez", "bez DEMO", F.demo)}${o("tylko", "tylko DEMO", F.demo)}</select></label>
+    <label class="fld" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="f_od4" ${OD4 ? "checked" : ""} style="width:auto">Pokazuj od 4 sztuk</label>
     <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="for(const k in F)F[k]='';PAGE={};render();closeSheet()">Wyczyść</button><button class="btn grow" onclick="applyFil()">Pokaż</button></div>`);
 }
-function applyFil() { for (const k of Object.keys(F)) F[k] = $("#f_" + k).value; PAGE = {}; render(); closeSheet(); }
+function applyFil() { for (const k of Object.keys(F)) F[k] = $("#f_" + k).value; OD4 = $("#f_od4").checked; PAGE = {}; render(); closeSheet(); }
 
 // ------------------------------------------------ oferta
 let RT = null;

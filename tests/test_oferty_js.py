@@ -60,6 +60,12 @@ def test_okna_ofert_bez_bledow_js():
                 except Exception as e:
                     bledy.append("%s: %s" % (js, e))
                 pg.wait_for_timeout(250)
+            # „pokazuj od 4 sztuk” (2026-12-11): domyślnie zaznaczone, chowa opony i felgi poniżej 4 szt.
+            L = "[{id:1,ilosc:3,homol:[],nazwa:'A',model:'',indeks:''},{id:2,ilosc:4,homol:[],nazwa:'B',model:'',indeks:''}]"
+            if pg.evaluate("$('#f_od4').checked&&$('#ff_od4').checked") is not True or pg.evaluate("filt(%s).length" % L) != 1:
+                bledy.append("od 4 szt.: domyślnie zaznaczone i chowa 3 szt.")
+            if pg.evaluate("$('#f_od4').checked=false;filt(%s).length" % L) != 2:
+                bledy.append("od 4 szt.: po odznaczeniu wszystko")
             b.close()
     finally:
         p.unlink()
