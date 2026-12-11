@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.55"
+VERSION = "1.2.56"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,11 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.56",
+        "date": "2026-12-11",
+        "changes": ["Oferty opon, oferta felg (lista felg i wybór opon do felg) i aplikacja na telefon: kratka „pokazuj od 4 sztuk” – domyślnie zaznaczona, chowa pozycje, których w xPartner jest mniej niż 4 szt.; odznacz, aby zobaczyć wszystkie"],
+    },
     {
         "version": "1.2.55",
         "date": "2026-12-09",
