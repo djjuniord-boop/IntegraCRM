@@ -64,6 +64,11 @@ def test_okna_ofert_bez_bledow_js():
             L = "[{id:1,ilosc:3,homol:[],nazwa:'A',model:'',indeks:''},{id:2,ilosc:4,homol:[],nazwa:'B',model:'',indeks:''}]"
             if pg.evaluate("$('#f_od4').checked&&$('#ff_od4').checked") is not True or pg.evaluate("filt(%s).length" % L) != 1:
                 bledy.append("od 4 szt.: domyślnie zaznaczone i chowa 3 szt.")
+            # oddział doklejany tylko do ustawień (recenzja 1.2.58: /api/logo?oddzial=… dawało 404 i grafikę bez logo)
+            zap = pg.evaluate("""(async()=>{const L=[];const o=window.pywebview.api.call;window.pywebview.api.call=(p,b)=>{L.push(p);return o(p,b)};
+              OODD='Stangum Opole';try{await api('/api/logo')}catch(e){}try{await api('/api/cfg')}catch(e){}window.pywebview.api.call=o;OODD='';return L})()""")
+            if zap[-2:] != ["/api/logo", "/api/cfg?oddzial=Stangum%20Opole"]:
+                bledy.append("api(): oddział w ścieżce %s" % zap[-2:])
             if pg.evaluate("SORT.k") != "zakup" or pg.evaluate("sorted([{brutto_zak:300},{brutto_zak:200}])[0].brutto_zak") != 200:
                 bledy.append("domyślne sortowanie: zakup brutto od najtańszej")
             if pg.evaluate("$('#f_od4').checked=false;filt(%s).length" % L) != 2:

@@ -367,7 +367,7 @@ const zl=x=>(+x||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFract
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // oddział, wg którego liczą się ceny wspólne: oferta (OODD) albo – w Ustawieniach administratora – wybrany tam (COD) (2026-12-18)
 let COD='';dlg.addEventListener('close',()=>{if(COD){COD='';loadCfg().catch(()=>{})}});function oddzZap(){return COD||(typeof OODD!=='undefined'?OODD:'')}
-async function api(p,b){const od=oddzZap();if(od){if(b&&typeof b==='object'&&!Array.isArray(b)&&!('oddzial' in b))b=Object.assign({},b,{oddzial:od});else if(b===undefined&&!/[?&]oddzial=/.test(p))p+=(p.includes('?')?'&':'?')+'oddzial='+encodeURIComponent(od)}
+async function api(p,b){const od=oddzZap();if(od){if(b&&typeof b==='object'&&!Array.isArray(b)&&!('oddzial' in b))b=Object.assign({},b,{oddzial:od});else if(b===undefined&&p==='/api/cfg')p+=(p.includes('?')?'&':'?')+'oddzial='+encodeURIComponent(od)}
  for(let i=0;i<100&&!(window.pywebview&&window.pywebview.api&&window.pywebview.api.call);i++)await new Promise(r=>setTimeout(r,100));
  const r=await window.pywebview.api.call(p,b===undefined?null:b);if(!r||r.code>=400)throw new Error((r&&r.body&&r.body.error)||'Błąd programu');return r.body}
 function msg(el,t,e){$(el).innerHTML=t?`<div class="msg ${e?'e':'i'}">${esc(t)}</div>`:''}
