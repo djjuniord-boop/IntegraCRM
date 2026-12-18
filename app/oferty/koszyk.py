@@ -60,15 +60,24 @@ def _opole(a):
     return "krapkowicka 18" in Z._norm(a["street"])
 
 
+def _stangum(a):
+    return "wroclawska 139" in Z._norm(a["street"]) and "opole" in Z._norm(a["city"])
+
+
+# adres dostawy oddziału (decyzje właściciela; Stangum 2026-12-18) – po pełnej nazwie oddziału, nie po fragmencie
+# („Stangum Opole” zawiera „opole”, a jego adres to nie Krapkowicka)
+REGULY_ADRESU = {"Latex Wrocław": _wroclaw, "Latex Opole": _opole, "Stangum Opole": _stangum}
+
+
 def adresy(cfg, oddzialy=None):
-    """Miejsca dostawy z konta xPartner zalogowanego; tylko adres oddziału (decyzja właściciela):
-    Wrocław = LATEX SERWIS WROCLAW, Opole = Krapkowicka 18a; inne adresy – jako jednorazowe."""
+    """Miejsca dostawy z konta xPartner (konto oddziału zamówienia); tylko adres oddziału (decyzja właściciela):
+    Wrocław = LATEX SERWIS WROCLAW, Opole = Krapkowicka 18a, Stangum = Wrocławska 139; inne adresy – jako jednorazowe."""
     lst = czytaj_adresy(Z.api_xml(cfg, "getDeliveryData"))
-    od = " ".join(oddzialy or []).lower()
-    reguly = ([_wroclaw] if "wroc" in od or not od else []) + ([_opole] if "opole" in od or not od else [])
+    reguly = [REGULY_ADRESU[o] for o in (oddzialy or []) if o in REGULY_ADRESU] or (list(REGULY_ADRESU.values()) if not oddzialy else [])
     out = [a for a in lst if any(r(a) for r in reguly)]
     if not out:
-        raise Blad("Brak adresu dostawy Twojego oddziału na koncie xPartner – zamawianie wstrzymane, zgłoś administratorowi.")
+        raise Blad("Brak adresu dostawy oddziału %s na jego koncie xPartner – zamawianie wstrzymane, zgłoś administratorowi."
+                   % ", ".join(oddzialy or []) if oddzialy else "Brak adresu dostawy Twojego oddziału na koncie xPartner – zamawianie wstrzymane, zgłoś administratorowi.")
     return out
 
 

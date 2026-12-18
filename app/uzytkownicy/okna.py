@@ -84,7 +84,7 @@ class UserDialog(tk.Toplevel):
 
         # OFERTY OPON: konto API xPartner tej osoby (każdy ma swoje; hasło nie jest pokazywane)
         self.v_xp_login, self.v_xp_pass = tk.StringVar(), tk.StringVar()
-        tk.Label(self, text="xPartner – konto API (moduł Oferty)", bg=SURFACE, fg=INK,
+        tk.Label(self, text="xPartner – konto podstawowe (gdy oddział nie ma swojego konta)", bg=SURFACE, fg=INK,
                  font=f.label).pack(anchor="w", pady=(10, 0))
         xr = tk.Frame(self, bg=SURFACE)
         xr.pack(anchor="w", pady=(2, 0))
@@ -118,6 +118,48 @@ class UserDialog(tk.Toplevel):
                                         else "Brak hasła – wpisz, żeby moduł Oferty działał.")
                 app.after(0, show)
             threading.Thread(target=load_xp, daemon=True).start()
+
+        # konta xPartner oddziałów (2026-12-18): oferta / zamówienie oddziału idzie z jego konta; zamówienie przy kilku
+        # oddziałach – tylko z konta oddziału (sprawdza serwer). Hasło: puste = bez zmiany; nie jest pokazywane.
+        from cloud import BRANCHES as _BR
+        tk.Label(self, text="xPartner – konta oddziałów (każdy serwis ma osobne konto)", bg=SURFACE, fg=INK,
+                 font=f.label).pack(anchor="w", pady=(10, 0))
+        xo = tk.Frame(self, bg=SURFACE)
+        xo.pack(anchor="w", pady=(2, 0))
+        tk.Label(xo, text="Oddział", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=0, sticky="w")
+        tk.Label(xo, text="Login", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=1, sticky="w", padx=(8, 0))
+        tk.Label(xo, text="Hasło", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=2, sticky="w", padx=(8, 0))
+        self._xo = {}   # oddział -> (login StringVar, hasło StringVar, etykieta stanu, stary login)
+        for i, br in enumerate(_BR, 1):
+            vl, vp = tk.StringVar(), tk.StringVar()
+            tk.Label(xo, text=br, bg=SURFACE, fg=INK, font=f.small).grid(row=i, column=0, sticky="w")
+            tk.Entry(xo, textvariable=vl, width=16, font=f.body, relief="solid", bd=1).grid(row=i, column=1, ipady=2, padx=(8, 0), pady=1)
+            tk.Entry(xo, textvariable=vp, show="•", width=14, font=f.body, relief="solid", bd=1).grid(row=i, column=2, ipady=2, padx=(8, 0), pady=1)
+            st = tk.Label(xo, text="", bg=SURFACE, fg=MUTED, font=f.small)
+            st.grid(row=i, column=3, sticky="w", padx=(6, 0))
+            self._xo[br] = [vl, vp, st, ""]
+        if u:
+            def load_xo():
+                try:
+                    rows = app.session.call("POST", "/rest/v1/rpc/oferty_konta_oddz_stan", {"p_email": u["email"]}) or []
+                except Exception:
+                    rows = None
+
+                def show():
+                    if not self.winfo_exists():
+                        return
+                    if rows is None:
+                        for v in self._xo.values():
+                            v[2].config(text="nie wczytano", fg=RED)
+                        return
+                    d = {r.get("oddzial"): r for r in rows if isinstance(r, dict)}
+                    for br, v in self._xo.items():
+                        r = d.get(br) or {}
+                        v[3] = r.get("login") or ""
+                        v[0].set(v[3])
+                        v[2].config(text=("hasło zapisane" if r.get("ma_haslo") else "brak hasła") if v[3] else "brak konta", fg=MUTED)
+                app.after(0, show)
+            threading.Thread(target=load_xo, daemon=True).start()
 
         self.msg = tk.Label(self, text="", bg=SURFACE, fg=RED, font=f.small, wraplength=380, justify="left")
         self.msg.pack(anchor="w", pady=(10, 4))
@@ -183,6 +225,7 @@ class UserDialog(tk.Toplevel):
         s, name, active = self.app.session, self.v_name.get().strip(), self.v_active.get()
         xp_login, xp_pass = self.v_xp_login.get().strip(), self.v_xp_pass.get()
         xp_change = xp_pass != "" or xp_login != self._xp_old_login
+        xo_zm = [(br, v[0].get().strip(), v[1].get()) for br, v in self._xo.items() if v[1].get() != "" or v[0].get().strip() != v[3]]
 
         def fn():
             if not self.user:
@@ -196,6 +239,8 @@ class UserDialog(tk.Toplevel):
                     s.admin_fn(action="set_password", email=email, password=pw)
             if xp_change:
                 s.rpc("oferty_admin_set_konto", p_email=email, p_login=xp_login, p_haslo=xp_pass)
+            for br, lg, ha in xo_zm:   # konta oddziałów (hasło puste = bez zmiany)
+                s.rpc("oferty_admin_set_konto_oddz", p_email=email, p_oddzial=br, p_login=lg, p_haslo=ha)
             if rab_zm:
                 s.set_rabat_max(email, rabat)
         self._run(fn, f"Zapisano: {email}" + (" – przekaż użytkownikowi hasło." if pw else ""))

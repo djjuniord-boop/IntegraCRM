@@ -24,7 +24,7 @@ def zapytanie(cfg, m, params=None, body=None, timeout=30, dziennik=None):
     (zapisuje go serwer razem z numerami zamówień)."""
     params = {k: v for k, v in (params or {}).items() if v not in (None, "")}
     if POSREDNIK is not None:
-        return POSREDNIK(m, params, body, timeout, dziennik=dziennik)
+        return POSREDNIK(m, params, body, timeout, dziennik=dziennik, oddzial=(cfg or {}).get("oddzial_xp") or "")
     if not cfg.get("login") or not cfg.get("password"):
         raise Blad("Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora "
                    "(UŻYTKOWNICY → konto → xPartner).")

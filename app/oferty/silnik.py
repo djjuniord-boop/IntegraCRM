@@ -2164,8 +2164,11 @@ def koszyk_route(route, body, cfg):
     if not moze_zamawiac():
         return 403, {"error": "Brak uprawnienia „Zamawianie w xPartner” – poproś administratora (UŻYTKOWNICY → Moduły)."}
     try:
+        odk = (body or {}).get("oddzial") or ""   # oddział koszyka = oddział oferty, z której dodano pozycje (2026-12-18)
+        if len(KONTO.get("oddzialy") or []) > 1 and odk not in KONTO["oddzialy"]:
+            return 400, {"error": "Koszyk nie ma oddziału – dodaj pozycje z oferty z wybranym oddziałem."}
         if route == "/api/koszyk/adresy":
-            return 200, {"adresy": K.adresy(cfg, KONTO.get("oddzialy_konta") or KONTO.get("oddzialy") or [])}
+            return 200, {"adresy": K.adresy(cfg, [odk] if odk else (KONTO.get("oddzialy_konta") or KONTO.get("oddzialy") or []))}
         if route == "/api/koszyk/odswiez":
             return 200, {"pozycje": K.odswiez(cfg, body.get("pozycje") or [], get_product), "czas": time.strftime("%H:%M")}
         if route == "/api/koszyk/zamow":
@@ -2173,6 +2176,11 @@ def koszyk_route(route, body, cfg):
                 return 409, {"error": "Zamówienie jest właśnie wysyłane – poczekaj na wynik."}
             try:
                 K.order_xml(body, cfg["koszyk_max_szt"])   # sprawdzenie całego koszyka (adres, ilości 1–MAX_SZT, uwagi) przed wysłaniem czegokolwiek
+                if not body.get("nowy_adres"):   # adres z listy musi być adresem oddziału koszyka na jego koncie (2026-12-18)
+                    d = body.get("adres") if isinstance(body.get("adres"), dict) else body
+                    para = (int(d.get("recipientId") or 0), int(d.get("deliveryPlaceId") or 0))
+                    if para not in {(a["recipientId"], a["deliveryPlaceId"]) for a in K.adresy(cfg, [odk] if odk else (KONTO.get("oddzialy_konta") or KONTO.get("oddzialy") or []))}:
+                        return 409, {"error": "Wybrany adres dostawy nie jest adresem oddziału %s – wybierz adres ponownie." % (odk or "Twojego")}
                 spr = [p for p in K.odswiez(cfg, body.get("pozycje") or [], get_product) if not p["ok"]]
                 if spr:   # zalecenie xPartner: stany sprawdzone tuż przed zamówieniem
                     return 409, {"error": "Zmieniły się stany w xPartner – popraw koszyk.", "pozycje_zle": spr}
@@ -2180,7 +2188,7 @@ def koszyk_route(route, body, cfg):
                 zam, uwagi = [], []
                 for i, cz in enumerate(czesci):
                     # wpis w Dzienniku zmian robi serwer (numery zamówień + te szczegóły) – nie da się go podrobić z programu
-                    szczegoly = {"dostawa": body.get("adres_opis") or ""}
+                    szczegoly = {"dostawa": body.get("adres_opis") or "", "oferta": str(body.get("oid") or "")[:40]}
                     if len(czesci) > 1:
                         szczegoly["czesc"] = "%d/%d" % (i + 1, len(czesci))
                     try:
@@ -2222,6 +2230,8 @@ def handle(path, body=None, open_path=None):
             and body.get("oddzial") not in KONTO["oddzialy"]):   # kilka oddziałów: oferta tylko z wybranym oddziałem (recenzja 1.2.59)
         return 400, {"error": "Najpierw wybierz oddział tej oferty – pasek na górze okna."}
     cfg = load_cfg()
+    # konto xPartner tego zapytania (2026-12-18): oddział z zapytania (oferta / koszyk / zamówienia), w cfg na czas zapytania
+    cfg["oddzial_xp"] = od if od in (KONTO.get("oddzialy") or []) else ""
     ucz_marki(cfg)
     if body and route in ("/api/offer", "/api/pdf", "/api/felgi_oferta", "/api/felgi_pdf") and not modul("ceny"):
         # bez uprawnienia „Oferty – własne ceny i rabaty”: tylko ceny wyliczone (2026-11-27)
