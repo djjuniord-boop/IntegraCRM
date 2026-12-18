@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.58"
+VERSION = "1.2.59"
 RELEASED = "2026-12-18"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,16 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.59",
+        "date": "2026-12-18",
+        "changes": ["Konta z kilkoma oddziałami: pasek „Oferta dla oddziału” na górze ofert (opony, czujniki, felgi) – nowa oferta zaczyna bez oddziału; bez wyboru program nie szuka, nie liczy i nie robi PDF",
+                    "Zmiana oddziału gotowej oferty tylko z potwierdzeniem; oferta otwarta z Historii wraca ze swoim oddziałem",
+                    "Historia ofert: oddział przy każdej ofercie i filtr oddziału",
+                    "Ostrzeżenie, gdy auto (numer rejestracyjny) miało już ofertę w innym oddziale",
+                    "Nazwa pliku PDF zaczyna się od oddziału (LATEX_WROCLAW, LATEX_OPOLE, STANGUM)",
+                    "Aplikacja na telefon: ten sam wybór oddziału oferty i oddział w Historii"],
+    },
     {
         "version": "1.2.58",
         "date": "2026-12-18",

@@ -645,7 +645,7 @@
     const recs = S.HIST ? await S.HIST.list(q || "") : [];
     return recs.filter((row) => row.dane && row.dane.oid).map((row) => {
       const r = row.dane;
-      return { id: row.id, kto: row.kto || row.owner || "", owner: row.owner || "", oid: r.oid, data: r.data, klient: r.klient || "",
+      return { id: row.id, kto: row.kto || row.owner || "", owner: row.owner || "", oid: r.oid, data: r.data, klient: r.klient || "", oddzial: r.oddzial || "",
         pojazdy: (r.pojazdy || []).map((v) => [v.rej, v.pojazd].filter(Boolean).join(" ") || v.rozmiar || "").join(", "),
         warianty: (r.warianty || []).map((w) => ({ wariant: w.wariant, modele: (w.modele || []).join(", "), razem: w.razem })),
         razem: Math.max(0, ...(r.warianty || []).map((w) => w.razem || 0)), zrodlo: r.zrodlo || "Panel",

@@ -69,6 +69,13 @@ def test_okna_ofert_bez_bledow_js():
               OODD='Stangum Opole';try{await api('/api/logo')}catch(e){}try{await api('/api/cfg')}catch(e){}window.pywebview.api.call=o;OODD='';return L})()""")
             if zap[-2:] != ["/api/logo", "/api/cfg?oddzial=Stangum%20Opole"]:
                 bledy.append("api(): oddział w ścieżce %s" % zap[-2:])
+            # oddział oferty (2026-12-18): przy kilku oddziałach nowa oferta bez oddziału, bez wyboru nie ma oferty/PDF; wybór koloruje pasek
+            w = pg.evaluate("""(async()=>{const st=CFG.oddzialy;CFG.oddzialy=['Latex Wrocław','Latex Opole','Stangum Opole'];oddzNowa();let blad='';
+              try{await api('/api/offer',{})}catch(e){blad=e.message}const bar1=$('#oddzBar').style.display!=='none'&&$('#oddzBar').classList.contains('brak');
+              wybierzOdd('Stangum Opole');const bar2=$('#oddzBar').innerText.includes('Oferta dla oddziału')&&OODD==='Stangum Opole';
+              clearAll();const po=OODD;CFG.oddzialy=st;oddzNowa();return [blad,bar1,bar2,po]})()""")
+            if "Najpierw wybierz oddział" not in w[0] or not w[1] or not w[2] or w[3] != "":
+                bledy.append("oddział oferty: %s" % w)
             if pg.evaluate("SORT.k") != "zakup" or pg.evaluate("sorted([{brutto_zak:300},{brutto_zak:200}])[0].brutto_zak") != 200:
                 bledy.append("domyślne sortowanie: zakup brutto od najtańszej")
             if pg.evaluate("$('#f_od4').checked=false;filt(%s).length" % L) != 2:

@@ -126,9 +126,13 @@ tr.k48 td{background:#fffbeb}
 .rft{display:inline-block;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:999px;padding:0 6px;font-size:10px;font-weight:700;vertical-align:1px}
 .szuk td{background:#dbeafe!important;font-weight:600}
 .ban48{background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.oddzbar{position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.06);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px auto 0;max-width:1400px;padding:8px 14px;border:2px solid #d0d5dd;border-radius:12px;background:#fff;font-size:14px}
+.oddzbar .ob{font-weight:700;border:2px solid #d0d5dd;background:#f2f4f7;color:#344054;padding:6px 14px;border-radius:999px}
+.oddzbar.brak{border-color:#b00012;background:#fff5f5}.oddzbar.miga{animation:oddzMiga .5s 3}@keyframes oddzMiga{50%{box-shadow:0 0 0 4px #ffb3b3}}
+.otag{display:inline-block;font-weight:700;border-radius:999px;padding:1px 9px;font-size:12px}
 </style></head><body><button id="kFab" onclick="openKosz()" style="display:none"></button><div id="kToast"></div>
 <header><div><h1>Oferty</h1><span class="v">xPartner</span></div><div class="seg"><button id="segO" class="on" onclick="widok('o')">◎ Opony</button><button id="segT" onclick="widok('t')">📡 Czujniki TPMS</button><button id="segF" onclick="widok('f')">⚙️ Felgi</button></div><span class="sp"></span>
-<button onclick="openCfg()">⚙ Ustawienia</button><button onclick="clearAll()" title="Czyści zapytanie, pojazdy, kryteria i ofertę">🧹 Nowa oferta</button><button onclick="openHist()">🕘 Historia ofert <span id="hBadge" class="hb" style="display:none"></span></button><button id="bZam" onclick="openZam()" style="display:none">📦 Zamówienia</button><button id="bKosz" onclick="openKosz()" style="display:none">🛒 Koszyk <span id="kBadge" class="hb" style="display:none"></span></button><button onclick="api('/api/open')">📁 Oferty</button></header><div class="topbar"></div>
+<button onclick="openCfg()">⚙ Ustawienia</button><button onclick="clearAll()" title="Czyści zapytanie, pojazdy, kryteria i ofertę">🧹 Nowa oferta</button><button onclick="openHist()">🕘 Historia ofert <span id="hBadge" class="hb" style="display:none"></span></button><button id="bZam" onclick="openZam()" style="display:none">📦 Zamówienia</button><button id="bKosz" onclick="openKosz()" style="display:none">🛒 Koszyk <span id="kBadge" class="hb" style="display:none"></span></button><button onclick="api('/api/open')">📁 Oferty</button></header><div id="oddzBar" class="oddzbar" style="display:none"></div><div class="topbar"></div>
 <main id="mainO">
 <div class="card"><h2><span class="n">⚡</span>Szybkie polecenie</h2>
 <div class="row"><input id="quick" style="flex:1;min-width:300px" placeholder="np. 205/55 r16 3 oferty premium średnia budżet zimowe 4 szt" onkeydown="if(event.key==='Enter')quick()"><button onclick="quick()" id="bQ">Zrób ofertę</button><button class="sec tylkoDobor" onclick="aOtworz('o')" title="Marka, model, rok, wersja → rozmiary fabryczne i zamienniki">🚗 Dobierz po aucie</button><button class="sec" onclick="clearAll()" title="Czyści polecenie, zapytanie klienta, wyniki, zaznaczenia i ofertę">🧹 Wyczyść wszystko</button></div>
@@ -165,7 +169,7 @@ function autoSzukaj(){if(typeof RES!=='undefined'&&RES&&$('#resCard').style.disp
 <label>Homologacja<select id="f_hom" onchange="PAGE={};render()"><option value="">dowolna</option></select></label>
 <label>Prędkość<select id="f_spd" onchange="PAGE={};render()"><option value="">dowolna</option></select></label>
 <label>Nośność<select id="f_li" onchange="PAGE={};render()"><option value="">dowolna</option></select></label>
-<label class="chips" style="align-self:flex-end"><label><input type="checkbox" id="f_rant" onchange="PAGE={};render()">rant ochronny</label><label title="Ukrywa opony, których w xPartner jest mniej niż 4 szt."><input type="checkbox" id="f_od4" checked onchange="PAGE={};render()">pokazuj od 4 sztuk</label></label>
+<label class="chips" style="align-self:flex-end"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="f_rant" onchange="PAGE={};render()">rant ochronny</label><label style="display:flex;align-items:center;gap:6px" title="Ukrywa opony, których w xPartner jest mniej niż 4 szt."><input type="checkbox" id="f_od4" checked onchange="PAGE={};render()">pokazuj od 4 sztuk</label></label>
 <label>Demo<select id="f_demo" onchange="PAGE={};render()"><option value="">wszystkie</option><option value="bez">bez demo</option><option value="tylko">tylko demo</option></select></label>
 <label>Szukaj w wynikach<input id="f_txt" placeholder="model, indeks xPartner…" oninput="PAGE={};render()" style="width:160px"></label>
 <button class="sec" onclick="resetF()" style="align-self:flex-end">Wyczyść filtry</button>
@@ -367,7 +371,8 @@ const zl=x=>(+x||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFract
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // oddział, wg którego liczą się ceny wspólne: oferta (OODD) albo – w Ustawieniach administratora – wybrany tam (COD) (2026-12-18)
 let COD='';dlg.addEventListener('close',()=>{if(COD){COD='';loadCfg().catch(()=>{})}});function oddzZap(){return COD||(typeof OODD!=='undefined'?OODD:'')}
-async function api(p,b){const od=oddzZap();if(od){if(b&&typeof b==='object'&&!Array.isArray(b)&&!('oddzial' in b))b=Object.assign({},b,{oddzial:od});else if(b===undefined&&p==='/api/cfg')p+=(p.includes('?')?'&':'?')+'oddzial='+encodeURIComponent(od)}
+const ODD_WYM=['/api/quick','/api/search','/api/offer','/api/pdf','/api/felgi','/api/felgi_oferta','/api/felgi_pdf','/api/tpms','/api/whatsapp'];   // bez oddziału oferty – nie (2026-12-18)
+async function api(p,b){if(ODD_WYM.includes(p.split('?')[0])&&typeof CFG!=='undefined'&&CFG.oddzialy)oddzWymagaj();const od=oddzZap();if(od){if(b&&typeof b==='object'&&!Array.isArray(b)&&!('oddzial' in b))b=Object.assign({},b,{oddzial:od});else if(b===undefined&&p==='/api/cfg')p+=(p.includes('?')?'&':'?')+'oddzial='+encodeURIComponent(od)}
  for(let i=0;i<100&&!(window.pywebview&&window.pywebview.api&&window.pywebview.api.call);i++)await new Promise(r=>setTimeout(r,100));
  const r=await window.pywebview.api.call(p,b===undefined?null:b);if(!r||r.code>=400)throw new Error((r&&r.body&&r.body.error)||'Błąd programu');return r.body}
 function msg(el,t,e){$(el).innerHTML=t?`<div class="msg ${e?'e':'i'}">${esc(t)}</div>`:''}
@@ -405,7 +410,7 @@ function resetOferty(zostaw){for(const id of zostaw?['#klient','#paste']:['#klie
  document.querySelectorAll('.sez,.kl').forEach(c=>c.checked=false);$('#std').checked=false;setProd('',false);$('#minstan').value=CFG.min_stan;$('#f_demo').value='';QIDX=null;
  RES=null;SEL=new Set();SAMO=false;PAGE={};ROZF={};OID=null;HOWNER='';OMARZA='';ORABAT='';CENY={};ORABW='';CENYW={};OSOBNO=null;HSNAP=null;HDATA='';OPDF='';uwUstaw('');$('#res').innerHTML='';$('#resCard').style.display='none';$('#outCard').style.display='none';
  if($('#waInfo'))$('#waInfo').textContent='';if($('#kz'))$('#kz').style.display='none';['#sMsg','#oMsg','#qMsg'].forEach(x=>msg(x,''))}
-function clearAll(){if(SEL.size&&!confirmClear())return;resetOferty(0);window.scrollTo({top:0,behavior:'smooth'});$('#quick').focus()}
+function clearAll(){if(SEL.size&&!confirmClear())return;resetOferty(0);oddzNowa();window.scrollTo({top:0,behavior:'smooth'});$('#quick').focus()}
 function confirmClear(){return window.confirm('Wyczyścić bieżącą ofertę? (zapisana jest w Historii ofert)')}
 let OID=null,UWZM=false;
 // uwagi dla klienta – zapis jak „Uwagi do oferty”: przycisk albo wyjście z pola; zapisują się z ofertą w Historii (2026-12-02)
@@ -464,18 +469,19 @@ function openHist(){$('#hq').value='';loadHist();hdlg.showModal()}
 let HL=[],HADM=false;
 async function loadHist(){const j=await api('/api/history?q='+encodeURIComponent($('#hq').value));HL=j.lista;HADM=j.admin;ME=j.me||ME;
  const osoby=[...new Set(HL.map(h=>h.kto))].sort();const cur=$('#hk')?$('#hk').value:(HADM?'':'__me');const wielu=HADM||new Set(HL.map(h=>h.owner)).size>1;
- const cs=$('#hs')?$('#hs').value:'';const nOd=HL.filter(h=>h.oddzwon&&h.owner===ME).length,nOdp=0;
+ const cs=$('#hs')?$('#hs').value:'',co=$('#ho')?$('#ho').value:'',ods=[...new Set(HL.map(h=>h.oddzial).filter(Boolean))].sort();const nOd=HL.filter(h=>h.oddzwon&&h.owner===ME).length,nOdp=0;
  $('#hfil').innerHTML=(wielu?`<label style="font-size:12px;color:var(--muted)">Pokaż <select id="hk" onchange="drawHist()"><option value="__me" ${cur==='__me'?'selected':''}>moje (${HL.filter(h=>h.owner===ME).length})</option><option value="" ${cur===''?'selected':''}>${HADM?'wszyscy':'cały oddział'} (${HL.length})</option>${osoby.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select></label> `:'')+
  `<label style="font-size:12px;color:var(--muted)">Status <select id="hs" onchange="drawHist()"><option value="">wszystkie</option><option value="oddzwon" ${cs==='oddzwon'?'selected':''}>📞 do oddzwonienia (${nOd})</option>${Object.entries(STATUSY).map(([k,v])=>`<option value="${k}" ${cs===k?'selected':''}>${v}</option>`).join('')}</select></label>`;
+ if(ods.length>1)$('#hfil').insertAdjacentHTML('beforeend',` <label style="font-size:12px;color:var(--muted)">Oddział <select id="ho" onchange="drawHist()"><option value="">wszystkie</option>${ods.map(o=>`<option ${o===co?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`);
  badge(nOd+nOdp);drawHist()}
 const STATUSY={nowa:'Nowa',wyslana:'Wysłana',przyjeta:'Przyjęta',odrzucona:'Odrzucona',zamowiona:'Zamówiona'};let ME='';
 function badge(n){const b=$('#hBadge');if(!b)return;b.style.display=n?'':'none';b.textContent=n;b.title=n+' ofert do oddzwonienia'}
 async function badgeStart(){try{const j=await api('/api/history?q=');ME=j.me||'';badge(j.lista.filter(h=>h.oddzwon&&(!j.admin||h.owner===ME)).length)}catch(e){}}
 async function setStatus(oid,st,sel,owner){sel.disabled=true;try{await api('/api/status',{oid,status:st,owner:owner||ME});const h=HL.find(x=>x.oid===oid&&x.owner===(owner||ME));if(h){h.status=st;h.oddzwon=false}loadHist()}catch(e){alert(e.message);sel.disabled=false}}
-function drawHist(){const k=$('#hk')?$('#hk').value:'',st=$('#hs')?$('#hs').value:'',wielu=HADM||new Set(HL.map(h=>h.owner)).size>1;const L=HL.filter(h=>(!k||(k==='__me'?h.owner===ME:h.kto===k))&&(!st||(st==='oddzwon'?h.oddzwon:h.status===st)));
+function drawHist(){const k=$('#hk')?$('#hk').value:'',st=$('#hs')?$('#hs').value:'',ho=$('#ho')?$('#ho').value:'',wielu=HADM||new Set(HL.map(h=>h.owner)).size>1;const L=HL.filter(h=>(!ho||h.oddzial===ho)&&(!k||(k==='__me'?h.owner===ME:h.kto===k))&&(!st||(st==='oddzwon'?h.oddzwon:h.status===st)));
  let sum='';{const by={};for(const h of L){const o=by[h.kto]??={n:0,kl:new Set(),wart:0,mod:{},wys:0,prz:0};o.n++;if(h.status!=='nowa')o.wys++;if(h.status==='przyjeta'||h.status==='zamowiona')o.prz++;if(h.klient)o.kl.add(h.klient);o.wart+=h.razem||0;for(const w of h.warianty)for(const m of(w.modele||'').split(', ').filter(Boolean))o.mod[m]=(o.mod[m]||0)+1}
   sum='<div class="t" style="margin:4px 0">Podsumowanie (wg aktualnego wyszukiwania)</div><table style="margin-bottom:14px"><tr><th>Kto</th><th class="num">Ofert</th><th class="num">Klientów</th><th class="num">Wartość ofert</th><th class="num" title="przyjęte + zamówione / wysłane (wszystkie poza „Nowa”)">Przyjęte</th><th>Najczęściej proponowane</th></tr>'+Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([o,v])=>`<tr><td><b>${esc(o)}</b></td><td class="num">${v.n}</td><td class="num">${v.kl.size}</td><td class="num">${zl(v.wart)}</td><td class="num">${v.wys?`<b>${Math.round(100*v.prz/v.wys)}%</b> (${v.prz}/${v.wys})`:'—'}</td><td>${esc(Object.entries(v.mod).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' ('+x[1]+')').join(', '))}</td></tr>`).join('')+'</table>'}
- $('#hl').innerHTML=sum+(L.length?'<table><tr><th>Data</th>'+(wielu?'<th>Kto</th>':'')+'<th>Klient</th><th>Pojazdy / rozmiary</th><th>Warianty</th><th>Status</th><th></th></tr>'+L.map(h=>`<tr><td style="white-space:nowrap">${esc(h.data)}</td>${wielu?`<td>${esc(h.kto)}</td>`:''}<td><b>${esc(h.klient||'—')}</b></td><td>${h.typ==='felgi'?'<span class="tag" style="background:#fde8e8;color:#b00012;font-weight:700">◎ felgi</span> ':''}${esc(h.pojazdy)}</td><td>${h.macierz?hMac(h.macierz):h.warianty.map(w=>`${esc(w.modele||w.wariant)} – <b>${zl(w.razem)}</b>`).join('<br>')}${h.uwagi?`<br><span class="uwh" title="${esc(h.uwagi)}">📝 ${esc(h.uwagi.length>90?h.uwagi.slice(0,90)+'…':h.uwagi)}</span>`:''}</td>
+ $('#hl').innerHTML=sum+(L.length?'<table><tr><th>Data</th>'+(wielu?'<th>Kto</th>':'')+'<th>Klient</th><th>Pojazdy / rozmiary</th><th>Warianty</th><th>Status</th><th></th></tr>'+L.map(h=>`<tr><td style="white-space:nowrap">${esc(h.data)}</td>${wielu?`<td>${esc(h.kto)}</td>`:''}<td><b>${esc(h.klient||'—')}</b>${oddzWielu()&&h.oddzial?'<br>'+oddzTag(h.oddzial):''}</td><td>${h.typ==='felgi'?'<span class="tag" style="background:#fde8e8;color:#b00012;font-weight:700">◎ felgi</span> ':''}${esc(h.pojazdy)}</td><td>${h.macierz?hMac(h.macierz):h.warianty.map(w=>`${esc(w.modele||w.wariant)} – <b>${zl(w.razem)}</b>`).join('<br>')}${h.uwagi?`<br><span class="uwh" title="${esc(h.uwagi)}">📝 ${esc(h.uwagi.length>90?h.uwagi.slice(0,90)+'…':h.uwagi)}</span>`:''}</td>
  <td style="white-space:nowrap">${true?`<select data-oid="${esc(h.oid)}" data-own="${esc(h.owner)}" onchange="setStatus(this.dataset.oid,this.value,this,this.dataset.own)" style="width:auto;font-size:12px">${Object.entries(STATUSY).map(([s,n])=>`<option value="${s}" ${h.status===s?'selected':''}>${n}</option>`).join('')}</select>`:`<span class="sx ${esc(h.status)}">${esc(STATUSY[h.status]||h.status)}</span>`}
  ${h.oddzwon?'<div class="sx" style="background:#fff3cd;color:#7a5900;margin-top:4px">📞 oddzwoń – brak odpowiedzi 2 dni</div>':''}</td>
  <td style="white-space:nowrap"><button onclick="restoreHist(${h.id})">Otwórz i odśwież</button>${CFG.zamawianie?` <button onclick="restoreHist(${h.id}).then(()=>{const k=$('#fKz').offsetParent?$('#fKz'):$('#kz');if(k.style.display!=='none')k.scrollIntoView({behavior:'smooth',block:'center'})})">🛒 Zamów</button>`:''} </td></tr>`).join('')+'</table>':'<p>Brak zapisanych ofert.</p>')}
@@ -483,7 +489,7 @@ async function restoreHist(id){const r=await api('/api/history?id='+id);hdlg.clo
  $('#klient').value=r.klient||'';$('#veh tbody').innerHTML='';r.pojazdy.forEach(addRow);
  SEL=new Set(r.sel&&r.sel.length?r.sel:Object.entries(r.wybor).flatMap(([s,g])=>Object.entries(g).flatMap(([z,l])=>l.map(id=>s+'|'+z+'|'+id))));
  RES=null;$('#res').innerHTML='<p>Oferta wczytana z historii ('+esc(r.data)+'). Aby wybrać inne opony, kliknij „Szukaj w xPartner”.</p>';$('#resCard').style.display='';
- OMARZA=r.marza??'';ORABAT=r.rabat??'';ORABW=r.rabat_wym??'';CENYW=r.ceny_wym||{};if(r.oddzial&&r.oddzial!==OODD){OODD=r.oddzial;loadCfg().catch(()=>{})}CENY=r.ceny||{};OSOBNO=r.osobno??null;HSNAP=r.snap&&r.snap.length?r.snap:null;HDATA=r.data||'';OID=hh.oid||newOid();HOWNER=hh.owner||'';   /* ta sama oferta (także kolegi z oddziału) – aktualizujemy ten sam wpis, bez duplikatu */
+ OMARZA=r.marza??'';ORABAT=r.rabat??'';ORABW=r.rabat_wym??'';CENYW=r.ceny_wym||{};oddzZeZapisu(r.oddzial||'');CENY=r.ceny||{};OSOBNO=r.osobno??null;HSNAP=r.snap&&r.snap.length?r.snap:null;HDATA=r.data||'';OID=hh.oid||newOid();HOWNER=hh.owner||'';   /* ta sama oferta (także kolegi z oddziału) – aktualizujemy ten sam wpis, bez duplikatu */
  $('#outCard').style.display='none';uwUstaw(hh.uwagi||'',hh.uwagi_at?'· ostatnia zmiana: '+((hh.uwagi_kto||'')===hh.owner?hh.kto:(hh.uwagi_kto||''))+', '+new Date(hh.uwagi_at).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'',r.uwagi_kl||'');await offer()}
 let PSEL=new Set(),PMORE={};
 const PG=[['PREMIUM','premium','#0B5ED7'],['MIDDLE','srednie','#F5A000'],['BUDGET','budzet','#111']];
@@ -580,15 +586,36 @@ function reoffer(){if($('#outCard').style.display==='none'||!SEL.size)return;cle
 document.addEventListener('change',e=>{if(e.target.closest('#veh')||e.target.id==='klient')reoffer()});
 async function offer(quiet){const b=$('#bO');b.disabled=true;OPDF='';if($('#waInfo'))$('#waInfo').textContent='';msg('#oMsg','Odświeżam ceny i stany w xPartner, generuję ofertę…');try{
  const WR=wzRozwin(),wybor={};WR.sel.forEach(k=>{const[s,z,id]=k.split('|');((wybor[s]??={})[z]??=[]).push(+id)});
- if(!OID)OID=newOid();if(OSOBNO===null){const V=WR.poj.filter(v=>v.nowe);OSOBNO=V.length>1&&!V.some(v=>v.rej||v.pojazd)}const j=await api('/api/offer',{oddzial:OODD,osobno:OSOBNO,oid:OID,owner:HOWNER,sel:WR.sel,klient:$('#klient').value,pojazdy:WR.poj,wybor,marza:'',rabat:ORABAT,ceny:CENY,rabat_wym:ORABW,ceny_wym:CENYW,porownaj:HSNAP||undefined,uwagi_kl:$('#oukl').value});ULS=j.ulotki;
+ if(!OID)OID=newOid();oddzRejSprawdz(WR.poj);if(OSOBNO===null){const V=WR.poj.filter(v=>v.nowe);OSOBNO=V.length>1&&!V.some(v=>v.rej||v.pojazd)}const j=await api('/api/offer',{oddzial:OODD,osobno:OSOBNO,oid:OID,owner:HOWNER,sel:WR.sel,klient:$('#klient').value,pojazdy:WR.poj,wybor,marza:'',rabat:ORABAT,ceny:CENY,rabat_wym:ORABW,ceny_wym:CENYW,porownaj:HSNAP||undefined,uwagi_kl:$('#oukl').value});ULS=j.ulotki;
  $('#zmBox').innerHTML=(j.zmiany&&j.zmiany.length)?`<div class="msg w"><b>⚠ Od zapisania tej oferty (${esc(HDATA)}) zmieniło się w xPartner:</b><ul style="margin:6px 0 0 18px;padding:0">${j.zmiany.map(z=>`<li>${esc(z.nazwa)}: <b style="color:${z.w_gore?'var(--red)':'#1b7a33'}">${esc(z.co)}</b></li>`).join('')}</ul><div style="font-size:12px;margin-top:4px">Oferta poniżej ma już aktualne ceny i stany – sprawdź przed wysłaniem klientowi.</div></div>`:'';
  msg('#oMsg',(j.uwagi.length?'⚠ '+j.uwagi.join('\n⚠ ')+'\n':'')+'Oferta zapisana w historii.',j.uwagi.length>0);
  $('#sum').innerHTML=mzB()+'<div class="vcards">'+j.warianty.map(v=>`<div class="vcard"><div class="t">${esc(v.wariant)}</div><div class="m">${esc(v.modele.join(', '))}</div><div class="l"><span>Opony</span><span>${zl(v.opony)}</span></div>${v.wymiana?`<div class="l"><span>Wymiana</span><span>${zl(v.wymiana)}</span></div>`:''}${v.tpms?`<div class="l"><span>Obsługa TPMS</span><span>${zl(v.tpms)}</span></div>`:''}${v.przech?`<div class="l"><span>Przechowalnia</span><span>${zl(v.przech)}</span></div>`:''}<div class="tot"><span>RAZEM brutto</span><b>${zl(v.razem)}</b></div>${mzL('Marża netto',v.marza)}</div>`).join('')+'</div>';
  ULS=j.ulotki;WYMS=j.wymiany||[];drawUl();drawKz();
  drawEdit();uwPoOfercie();const first=$('#outCard').style.display==='none';$('#outCard').style.display='';if(!quiet||first)$('#outCard').scrollIntoView({behavior:'smooth'})
 }catch(e){msg('#oMsg',e.message,1)}b.disabled=false}
-let OODD=(()=>{try{return localStorage.getItem('oferty_oddzial')||''}catch(e){return ''}})(),HSNAP=null,HDATA='';
-function setOdd(v){OODD=v;OPDF='';if(typeof FPDF!=='undefined')FPDF='';['#waInfo','#fwaInfo'].forEach(x=>{if($(x))$(x).textContent=''});try{localStorage.setItem('oferty_oddzial',v)}catch(e){}
+let OODD='',HSNAP=null,HDATA='';   // oddział oferty: przy kilku oddziałach nowa oferta zaczyna BEZ oddziału (2026-12-18) – nie przechodzi z poprzedniej
+const ODD_KOL={'Latex Wrocław':{k:'#E30613',t:'#fff'},'Latex Opole':{k:'#8E0E18',t:'#fff'},'Stangum Opole':{k:'#F6A810',t:'#111'}};
+function oddzWielu(){return (CFG.oddzialy||[]).length>1}
+function oddzTag(o){const c=ODD_KOL[o]||{k:'#475467',t:'#fff'};return o?`<span class="otag" style="background:${c.k};color:${c.t}">${esc(o)}</span>`:''}
+function oddzOfertaJest(){return (ULS&&ULS.length)||(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR)}
+function drawOddzBar(){const b=$('#oddzBar');if(!b)return;const od=CFG.oddzialy||[];if(od.length<2){b.style.display='none';return}b.style.display='';b.classList.toggle('brak',!OODD);
+ const c=ODD_KOL[OODD]||{};b.style.borderColor=OODD?c.k:'';
+ b.innerHTML=(OODD?'<b>Oferta dla oddziału:</b>':'<b style="color:#b00012">Wybierz oddział tej oferty:</b>')+od.map(o=>{const k=ODD_KOL[o]||{k:'#475467',t:'#fff'},on=o===OODD;
+  return `<button class="ob" data-o="${esc(o)}" onclick="wybierzOdd(this.dataset.o)" ${on?`style="background:${k.k};color:${k.t};border-color:${k.k}"`:''}>${on?'✔ ':''}${esc(o)}</button>`}).join('')+
+  (OODD?'<span class="muted" style="font-size:12px">ceny, dane firmy i wygląd PDF tego oddziału</span>':'')+
+  (ODD_OSTRZ?`<div style="flex-basis:100%;background:#fff3cd;color:#7a5900;border-radius:8px;padding:6px 10px;font-size:13px">⚠ ${esc(ODD_OSTRZ)}</div>`:'')}
+// podpowiedź: to auto było już w ofercie INNEGO oddziału (Historia, po numerze rejestracyjnym) – tylko ostrzeżenie, nic nie zmienia
+let ODD_OSTRZ='';
+async function oddzRejSprawdz(poj){ODD_OSTRZ='';if(!oddzWielu()||!OODD)return drawOddzBar();
+ for(const v of (poj||[]).filter(v=>v.rej).slice(0,4)){const rej=String(v.rej).toUpperCase().replace(/\s+/g,'');if(rej.length<4)continue;
+  try{const j=await api('/api/history?q='+encodeURIComponent(rej));const h=(j.lista||[]).find(h=>h.oddzial&&h.oddzial!==OODD&&(h.pojazdy||'').toUpperCase().replace(/\s+/g,'').includes(rej));
+   if(h){ODD_OSTRZ=`Auto ${rej} miało ofertę w oddziale ${h.oddzial} (${h.data}). Ta oferta jest dla ${OODD} – jeśli to pomyłka, kliknij właściwy oddział.`;break}}catch(e){}}
+ drawOddzBar()}
+function wybierzOdd(v){if(v===OODD)return;if(OODD&&oddzOfertaJest()&&!confirm(`Zmienić oddział tej oferty z „${OODD}” na „${v}”?\n\nCeny, dane firmy i wygląd PDF zmienią się na oddział ${v}.`))return;setOdd(v)}
+function oddzZeZapisu(o){const od=CFG.oddzialy||[];o=od.includes(o)?o:'';if(!oddzWielu())o=od[0]||'';if(o!==OODD){OODD=o;OPDF='';loadCfg().catch(()=>{})}drawOddzBar()}
+function oddzNowa(){ODD_OSTRZ='';if(oddzWielu()){OODD='';OPDF='';drawOddzBar()}}
+function oddzWymagaj(){if(oddzWielu()&&!OODD){const b=$('#oddzBar');if(b){b.classList.remove('miga');void b.offsetWidth;b.classList.add('miga');b.scrollIntoView({behavior:'smooth',block:'center'})}throw new Error('Najpierw wybierz oddział tej oferty – pasek na górze (Latex Wrocław / Latex Opole / Stangum Opole).')}}
+function setOdd(v){OODD=v;OPDF='';if(typeof FPDF!=='undefined')FPDF='';['#waInfo','#fwaInfo'].forEach(x=>{if($(x))$(x).textContent=''});drawOddzBar();['#qMsg','#sMsg','#oMsg','#fMsg'].forEach(x=>{if($(x)&&/wybierz oddział/i.test($(x).textContent))msg(x,'')});
  setOddCeny()}
 // inny oddział = inne ceny wspólne (np. Stangum) – oferta przeliczana od nowa (2026-12-18)
 async function setOddCeny(){const st=CFG.ceny_oddzial||'';try{await loadCfg()}catch(e){return}if((CFG.ceny_oddzial||'')===st)return;
@@ -596,9 +623,9 @@ async function setOddCeny(){const st=CFG.ceny_oddzial||'';try{await loadCfg()}ca
 function drawKz(){const b=$('#kz');if(!CFG.zamawianie||!ULS.length){b.style.display='none';return}b.style.display='';
  b.innerHTML='<b>🛒 Zamów w xPartner:</b>'+ULS.map(u=>`<button class="sec" onclick='kDodaj(${u.id},${u.szt||4},${esc(JSON.stringify(u.nazwa))});openKosz()'>🛒 ${esc(u.nazwa)} · <b>${u.szt||4} szt.</b></button>`).join('')+
  '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij oponę, którą wybrał klient – trafi do koszyka z ilością z oferty, ceny i stany sprawdzę na żywo.</span>'}
-function drawUl(){const od=CFG.oddzialy||[];if(!od.includes(OODD))OODD=od[0]||'';
+function drawUl(){const od=CFG.oddzialy||[];if(!oddzWielu())OODD=od[0]||'';
  $('#ul').innerHTML='<b style="font-size:16px">PDF oferty dla klienta</b> <span class="tag">jeden model opony · każda usługa osobno · dane Twojego oddziału</span>'+
- (od.length>1?` <label style="font-size:12px;color:var(--muted)">Oddział na PDF <select onchange="setOdd(this.value)" style="width:auto" title="Zapamiętany na tym komputerze – do kolejnej zmiany">${od.map(o=>`<option ${o===OODD?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:'')+
+ (od.length>1?' '+oddzTag(OODD):'')+
  '<br>'+(ULS.length>1?`<button class="ulk" style="border-color:var(--red);font-weight:700" onclick="pdfOferta(this,1)">📄 Wszystkie (${ULS.length}) w jednym PDF</button>`:'')+ULS.map(u=>`<button class="ulk" data-id="${u.id}" data-n="${esc(u.nazwa)}" onclick="pdfOferta(this)">📄 ${esc(u.nazwa)} <span>${zl(u.cena)}</span></button>`).join('')+
  (ULS.length>=2&&ULS.length<=3?`<button class="ulk" onclick="pdfOferta(this,2)" title="Wszystkie modele obok siebie na jednej stronie + co daje lepsza etykieta UE">⚖ Porównanie ${ULS.length} opon (1 strona)</button>`:'')+
 
@@ -626,6 +653,7 @@ function oddzDane(){const o={};document.querySelectorAll('.oddz').forEach(i=>{(o
 let ODDZ_ZAP='';   // stan pól oddziałów po wczytaniu – dolne „Zapisz” zapisuje je tylko, gdy coś zmieniono
 async function saveOddz(){try{await api('/api/oddzialy',{oddzialy:oddzDane()});await loadCfg();drawOddz();msg('#cMsg','Zapisano dane oddziałów.')}catch(e){msg('#cMsg',e.message,1)}}
 async function loadCfg(){CFG=await api('/api/cfg');   // ceny wspólne oddziału z oddzZap() (Stangum ma własne)
+ if(!oddzWielu())OODD=(CFG.oddzialy||[])[0]||'';drawOddzBar();
  PER=Math.max(5,+CFG.wynikow_na_strone||20);
  $('#segF').style.display=CFG.mod_felgi===false?'none':'';document.body.classList.toggle('bezCen',CFG.mod_ceny===false);document.querySelectorAll('.tylkoDobor').forEach(e=>e.style.display=CFG.mod_dobor===false?'none':'');$('#segT').style.display=CFG.mod_tpms===false?'none':'';
  document.querySelectorAll('.tylkoTpms').forEach(e=>e.style.display=CFG.mod_tpms===false?'none':'');$('#bZam').style.display=CFG.zamowienia?'':'none';$('#bKosz').style.display=CFG.zamawianie?'':'none';kBadge();try{$('#wzor').textContent=CFG.narzut_tryb==='kwota'?'cena oferty = zakup brutto + '+(CFG.progi||[]).map(p=>(p.do==null?'powyżej':'do '+p.do+' zł')+': '+p.kwota+' zł').join(', '):'cena oferty = zakup netto + marża '+CFG.marza_proc+'% + VAT'}catch(e){}$('#minstan').value=CFG.min_stan;if(!CFG.login)msg('#qMsg','Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora o wpisanie go (UŻYTKOWNICY → konto → xPartner).',1)}
@@ -830,7 +858,7 @@ async function fSzukaj(){const b=$('#fB');b.disabled=true;if(!FWS.length){fNowa(
  catch(e){msg('#fMsg',e.message,1)}finally{b.disabled=false}}
 function fOpcje(){const ust=(id,k,lab,sort)=>{const v=[...new Set(FL.map(f=>f[k]).filter(Boolean))].sort(sort||((a,b)=>parseFloat(a)-parseFloat(b)||String(a).localeCompare(b)));$(id).innerHTML=`<option value="">${lab}</option>`+v.map(x=>`<option>${esc(x)}</option>`).join('')};
  ust('#ff_pcd','pcd','wszystkie',(a,b)=>a.localeCompare(b,'pl',{numeric:true}));ust('#ff_sred','sred','wszystkie');ust('#ff_szer','szer','wszystkie');ust('#ff_et','et','wszystkie');ust('#ff_otwor','otwor','wszystkie');ust('#ff_prod','producent','wszyscy',(a,b)=>a.localeCompare(b,'pl'))}
-function fWyczyscWszystko(){$('#fq').value='';FL=[];FAUTO=null;fAutoDraw();FWS=[];fNowa();fWybrane();$('#fOf').style.display='none';$('#fRes').innerHTML='';
+function fWyczyscWszystko(){oddzNowa();$('#fq').value='';FL=[];FAUTO=null;fAutoDraw();FWS=[];fNowa();fWybrane();$('#fOf').style.display='none';$('#fRes').innerHTML='';
  $('#fFilt').style.display='none';$('#fCard').style.display='none';msg('#fMsg','');msg('#foMsg','');fWyczysc();$('#fq').focus()}
 function fWyczysc(){for(const k of['pcd','sred','szer','et','otwor','rodzaj','prod','stan','t'])$('#ff_'+k).value='';fRender()}
 const fNaStr=()=>Math.max(4,+CFG.felgi_na_stronie||20);
@@ -929,9 +957,9 @@ function fSumDraw(r){const zle=r.propozycje.filter(p=>p.blad),ost=r.propozycje.f
  (ost.length?`<div class="msg w">⚠ ${ost.map(p=>esc(p.ostrz)).join('<br>⚠ ')}</div>`:'');
  $('#fSum').innerHTML=mzB()+'<div class="vcards">'+r.propozycje.map((p,i)=>{const f=FWS[i]||{};return `<div class="vcard${p.blad?' zle':''}"><div class="t">Propozycja ${p.nr}</div><div class="m">${esc(f.nazwa||'')}${FOPS.length===1?' + '+esc(FOPS[0].nazwa):FOPS.length?' + '+FOPS.length+' opony do wyboru':''}</div>${fFoto(f)?`<img class="fph" src="${esc(fFoto(f))}" alt="">`:''}${f.stan!=null&&+f.stan<FIL?`<div class="bl" style="color:#92400e;margin:0 0 6px">⚠ w xPartner tylko ${+f.stan} szt. felgi</div>`:''}
  ${p.pozycje.map(x=>`<div class="l"><span>${FKAT[x.k]?FKAT[x.k]+' ('+x.q+' szt.)':esc(x.nazwa)}</span><span>${zl(x.w)}</span></div>`).join('')}<div class="tot"><span>RAZEM brutto${FOPS.length>1?' (z oponą 1)':''}</span><b>${zl(p.razem)}</b></div>${FOPS.length>1?(p.warianty||[]).map(x=>`<div class="l"><span>Zestaw ${'ABC'[i]}${x.op} · z oponą ${x.op}</span><b>${zl(x.razem)}</b></div>`).join('')+(p.warianty||[]).map(x=>mzL('Marża netto · zestaw '+'ABC'[i]+x.op,x.marza)).join(''):mzL('Marża netto',p.marza)}${p.blad?`<div class="bl">⛔ ${esc(p.blad)}</div>`:''}${p.ostrz?`<div class="bl" style="color:#92400e">⚠ ${esc(p.ostrz)}</div>`:''}</div>`}).join('')+'</div>'}
-function fUlDraw(r){const od=CFG.oddzialy||[];if(!od.includes(OODD))OODD=od[0]||'';const P=r.propozycje,zle=P.some(p=>p.blad),kpl=FOPS.length?'komplet':'razem';
+function fUlDraw(r){const od=CFG.oddzialy||[];if(!oddzWielu())OODD=od[0]||'';const P=r.propozycje,zle=P.some(p=>p.blad),kpl=FOPS.length?'komplet':'razem';
  $('#fUl').innerHTML='<b style="font-size:16px">PDF oferty dla klienta</b> <span class="tag">'+(FOPS.length>1?'jedna strona: felgi × opony, klient wybiera zestaw':'każda propozycja osobno, duże zdjęcie felgi')+' · dane Twojego oddziału</span>'+
- (od.length>1?` <label style="font-size:12px;color:var(--muted)">Oddział na PDF <select onchange="setOdd(this.value)" style="width:auto">${od.map(o=>`<option ${o===OODD?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:'')+
+ (od.length>1?' '+oddzTag(OODD):'')+
  ` <button class="ulk" style="padding:4px 10px" onclick="grOtworz()" title="Gotowa grafika z tej oferty do wrzucenia na Facebooka – wszystkie teksty, ceny i tło do zmiany">🖼 Grafika na Facebooka</button>`+
  ` <label style="font-size:12px;color:var(--muted)" title="Za ofertą każda felga na osobnej stronie – duże zdjęcia, parametry i cena"><input type="checkbox" ${FZSTR?'checked':''} onchange="FZSTR=this.checked"> Dołącz strony ze zdjęciami felg</label>`+'<br>'+
  (FOPS.length>1?`<button class="ulk" style="border-color:var(--red);font-weight:700" ${zle||P.some(p=>p.ostrz)?'disabled title="Każda opona musi pasować do każdej felgi – usuń niepasującą felgę albo oponę"':''} onclick="fPdf(this,-1)">⚖ Wybierz felgę i oponę – ${P.length*FOPS.length} ${P.length*FOPS.length<5?'komplety':'kompletów'} (1 strona, zestawy A1, B2…)</button>`:
@@ -1160,7 +1188,7 @@ async function fZapiszUw(){if(!FOID||!FWS.length)return;const m=$('#fuwMsg');m.t
 function fUwPo(){if(FUWZM&&$('#fuw').value.trim())fZapiszUw()}
 async function fZHist(r,hh){widok('f');const czysc=x=>x&&+x.id>0?{id:+x.id,nazwa:String(x.nazwa||''),kod:String(x.kod||''),netto:+x.netto||0,rozmiar:String(x.rozmiar||'')}:null;
  FWS=(r.felgi_dane||[]).filter(f=>f&&+f.id>0).slice(0,fMax()).map(f=>({...f,id:+f.id,stan:+f.stan||0,cena:+f.cena||0,brutto_zak:+f.brutto_zak||0,nazwa:String(f.nazwa||''),kod:String(f.kod||''),sred:String(f.sred||''),foto:''}));FOPS=(Array.isArray(r.opony)&&r.opony.length?r.opony:[r.opona]).map(czysc).filter(Boolean).slice(0,FOPS_MAX);FCZ=czysc(r.czujnik);FZAP=true;FIL=+r.ilosc||4;FILO=r.opona&&r.il_op!=null?+r.il_op:null;FTP=+r.il_tp||0;FMON=!!r.montaz;
- FTYP=r.typ||'osobowy';FDEP=r.depozyt||'';FAUTO=r.auto&&typeof r.auto==='object'?r.auto:null;FAUTOPDF=r.auto_pdf!==false;fAutoDraw();FCENY=r.ceny||{};FCENYW=r.ceny_wym||{};FRAB=Object.assign({f:'',o:'',m:''},r.rabat||{});FOID=hh.oid||newOid();FPDF_OID=null;FNOWA_INFO='';FOWNER=hh.owner||'';FPDF='';if(r.oddzial)OODD=r.oddzial;
+ FTYP=r.typ||'osobowy';FDEP=r.depozyt||'';FAUTO=r.auto&&typeof r.auto==='object'?r.auto:null;FAUTOPDF=r.auto_pdf!==false;fAutoDraw();FCENY=r.ceny||{};FCENYW=r.ceny_wym||{};FRAB=Object.assign({f:'',o:'',m:''},r.rabat||{});FOID=hh.oid||newOid();FPDF_OID=null;FNOWA_INFO='';FOWNER=hh.owner||'';FPDF='';oddzZeZapisu(r.oddzial||'');
  $('#fo_kl').value=r.klient||'';$('#fukl').value=r.uwagi_kl||'';$('#fuklMsg').textContent='';$('#fuw').value=hh.uwagi||'';FUWZM=false;$('#fuwMsg').textContent='';$('#fuwInfo').textContent=hh.uwagi_at?'· ostatnia zmiana: '+new Date(hh.uwagi_at).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
  if(FL.length)fRender(true);fWybrane();$('#fOf').style.display='';fWybDraw();fZdjWybrane();await fLicz();if(!$('#foMsg').textContent)msg('#foMsg','Oferta wczytana z historii ('+(r.data||'')+') – ceny felg z aktualnej kopii xPartner, opon i czujników prosto z xPartner.');$('#fOf').scrollIntoView({behavior:'smooth'})}
 /* Dobór po aucie (2026-11-27): wheel-size przez funkcję serwera. Kontekst: 'f' – felgi (rozstaw, średnica, ocena felg),

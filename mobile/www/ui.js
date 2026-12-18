@@ -7,7 +7,8 @@ const SPD = "LMNPQRSTUHVWYZ", spdI = (s) => SPD.indexOf(String(s || "").replace(
 const PER = 20;
 const zl = (x) => (+x || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " zł";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-async function api(p, b) { const [code, body] = await Silnik.handle(p, b === undefined ? null : b); if (code >= 400) throw new Error((body && body.error) || "Błąd programu"); return body; }
+const ODD_WYM = ["/api/quick", "/api/search", "/api/offer", "/api/pdf"];   // bez oddziału oferty – nie (2026-12-18)
+async function api(p, b) { if (ODD_WYM.includes(p.split("?")[0]) && CFG && CFG.oddzialy) oddzWymagaj(); const [code, body] = await Silnik.handle(p, b === undefined ? null : b); if (code >= 400) throw new Error((body && body.error) || "Błąd programu"); return body; }
 function msg(el, t, e) { $(el).innerHTML = t ? `<div class="msg ${e ? "e" : "i"}">${esc(t)}</div>` : ""; }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (el.hidden = true), 2200); }
 const LSx = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -265,14 +266,26 @@ async function offer(quiet) {
   } catch (e) { msg("#oMsg", e.message, 1); $("#outCard").hidden = false; }
   b.disabled = false;
 }
-let OODD = (() => { try { return localStorage.getItem("oferty_oddzial") || ""; } catch (e) { return ""; } })(), HSNAP = null, HDATA = "";
-function setOdd(v) { OODD = v; try { localStorage.setItem("oferty_oddzial", v); } catch (e) {}
+// oddział oferty (jak w Panelu, 2026-12-18): przy kilku oddziałach nowa oferta zaczyna bez oddziału – nie przechodzi z poprzedniej
+let OODD = "", HSNAP = null, HDATA = "";
+const ODD_KOL = { "Latex Wrocław": ["#E30613", "#fff"], "Latex Opole": ["#8E0E18", "#fff"], "Stangum Opole": ["#F6A810", "#111"] };
+const oddzWielu = () => (CFG.oddzialy || []).length > 1;
+function oddzTag(o) { const c = ODD_KOL[o] || ["#475467", "#fff"]; return o ? `<span class="otag" style="background:${c[0]};color:${c[1]}">${esc(o)}</span>` : ""; }
+function drawOddzBar() { const b = $("#oddzBar"); if (!b) return; const od = CFG.oddzialy || []; b.hidden = od.length < 2; if (b.hidden) return;
+  b.classList.toggle("brak", !OODD); b.style.borderColor = OODD ? (ODD_KOL[OODD] || [""])[0] : "";
+  b.innerHTML = (OODD ? '<div class="lbl">Oferta dla oddziału</div>' : '<div class="lbl" style="color:#b00012">Wybierz oddział tej oferty</div>') +
+    '<div class="row" style="flex-wrap:wrap;gap:6px">' + od.map((o) => { const c = ODD_KOL[o] || ["#475467", "#fff"], on = o === OODD;
+      return `<button class="btn ${on ? "" : "sec"}" data-o="${esc(o)}" onclick="wybierzOdd(this.dataset.o)" ${on ? `style="background:${c[0]};color:${c[1]};border-color:${c[0]}"` : ""}>${on ? "✔ " : ""}${esc(o)}</button>`; }).join("") + "</div>"; }
+function wybierzOdd(v) { if (v === OODD) return; if (OODD && ULS.length && !confirm(`Zmienić oddział tej oferty z „${OODD}” na „${v}”?\n\nCeny, dane firmy i wygląd PDF zmienią się na oddział ${v}.`)) return; setOdd(v); }
+function oddzWymagaj() { if (oddzWielu() && !OODD) { const b = $("#oddzBar"); if (b) b.scrollIntoView({ behavior: "smooth", block: "center" });
+  throw new Error("Najpierw wybierz oddział tej oferty – na górze ekranu Oferty."); } }
+function setOdd(v) { OODD = v; drawOddzBar(); ["#qMsg", "#sMsg"].forEach((x) => { if ($(x) && /oddział/.test($(x).textContent)) msg(x, ""); });
   const st = CFG.ceny_oddzial || "";   // inny oddział = inne ceny wspólne (Stangum) – oferta od nowa
   loadCfg().then(() => { if ((CFG.ceny_oddzial || "") !== st && ULS.length) offer(); }).catch(() => {}); }
 function drawUl() {
-  const od = CFG.oddzialy || []; if (!od.includes(OODD)) OODD = od[0] || "";
+  const od = CFG.oddzialy || []; if (!oddzWielu()) OODD = od[0] || "";
   $("#ul").innerHTML = '<div class="lbl">PDF oferty dla klienta – jeden model opony, każda usługa osobno</div>' +
-    (od.length > 1 ? `<label class="fld" style="margin-top:0">Oddział na PDF<select onchange="setOdd(this.value)">${od.map((o) => `<option ${o === OODD ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>` : "") +
+    (od.length > 1 ? `<div style="margin:4px 0">${oddzTag(OODD)}</div>` : "") +
     (od.length ? "" : '<div class="msg e">Twoje konto nie ma przypisanego oddziału – PDF nie powstanie. Poproś administratora.</div>') +
     (ULS.length > 1 ? `<button class="btn wide" style="margin-top:6px" onclick="pdfOferta(this, true)">📄 Wszystkie (${ULS.length}) w jednym PDF</button>` : "") +
     ULS.map((u) => `<button class="ulk" data-id="${u.id}" data-n="${esc(u.nazwa)}" onclick="pdfOferta(this)"><span>📄 ${esc(u.nazwa)}</span><b>${zl(u.cena)}</b></button>`).join("") +
@@ -328,7 +341,7 @@ function nowaOferta() {
   VEH = []; addVeh({}); drawVeh(); setChips("sez", []); setChips("kl", []); $("#rf").checked = false; setProd(""); $("#minstan").value = CFG.min_stan;
   for (const k in F) F[k] = "";
   RES = null; SEL = new Set(); PAGE = {}; OID = null; HSNAP = null; SZUK = 0; $("#zmBox").innerHTML = ""; ORABAT = ""; CENY = {}; ORABW = ""; CENYW = {}; OSOBNO = null; $("#oukl").value = ""; $("#res").innerHTML = ""; $("#resCard").hidden = true; $("#outCard").hidden = true;
-  ["#sMsg", "#oMsg", "#qMsg"].forEach((x) => msg(x, "")); updCnt(); go(document.querySelector('#tabs button[data-v="vOferta"]'));
+  ["#sMsg", "#oMsg", "#qMsg"].forEach((x) => msg(x, "")); updCnt(); if (oddzWielu()) setOdd(""); go(document.querySelector('#tabs button[data-v="vOferta"]'));
 }
 
 // ------------------------------------------------ historia
@@ -356,7 +369,7 @@ function drawHist() {
       Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([o, v]) => `<tr><td><b>${esc(o)}</b></td><td class="num">${v.n}</td><td class="num">${zl(v.wart)}</td><td class="num">${v.wys ? Math.round(100 * v.prz / v.wys) + "%" : "—"}</td></tr>`).join("") + "</table></div>";
   }
   $("#hl").innerHTML = sum + (L.length ? L.map((h) => `<div class="hrow"><div class="d">${esc(h.data)}${HADM ? " · " + esc(h.kto) : ""}${h.zrodlo === "telefon" ? " · 📱" : ""}</div>
-    <div class="k">${esc(h.klient || "—")}</div><div class="small muted">${esc(h.pojazdy)}</div>
+    <div class="k">${esc(h.klient || "—")} ${oddzWielu() ? oddzTag(h.oddzial) : ""}</div><div class="small muted">${esc(h.pojazdy)}</div>
     <div class="w">${h.macierz ? hMac(h.macierz) : h.warianty.map((w) => `${esc(w.modele || w.wariant)} – <b>${zl(w.razem)}</b>`).join("<br>")}</div>
     <div class="row" style="margin-top:6px">${h.owner === ME ? `<select class="sm" data-oid="${esc(h.oid)}" onchange="setStatus(this.dataset.oid,this.value,this)">${Object.entries(STATUSY).map(([s, n]) => `<option value="${s}" ${h.status === s ? "selected" : ""}>${n}</option>`).join("")}</select>` : `<span class="st">${esc(STATUSY[h.status] || h.status)}</span>`}
       ${h.oddzwon ? '<span class="st" style="background:#fff3cd;color:#7a5900">📞 oddzwoń</span>' : ""}</div>
@@ -370,13 +383,14 @@ async function restoreHist(id) {
     $("#klient").value = r.klient || ""; VEH = []; (r.pojazdy || []).forEach(addVeh); if (!VEH.length) addVeh({}); drawVeh();
     SEL = new Set(r.sel && r.sel.length ? r.sel : Object.entries(r.wybor || {}).flatMap(([s, g]) => Object.entries(g).flatMap(([z, l]) => l.map((i) => s + "|" + z + "|" + i))));
     RES = null; $("#res").innerHTML = '<p class="muted">Oferta z historii (' + esc(r.data) + '). Aby wybrać inne opony, użyj „Szukaj w xPartner”.</p>'; $("#resCard").hidden = false;
-    ORABAT = r.rabat ?? ""; CENY = r.ceny || {}; ORABW = r.rabat_wym ?? ""; CENYW = r.ceny_wym || {}; if (r.oddzial) OODD = r.oddzial; OSOBNO = r.osobno ?? null; HSNAP = r.snap && r.snap.length ? r.snap : null; HDATA = r.data || ""; OID = newOid(); $("#oukl").value = r.uwagi_kl || ""; $("#outCard").hidden = true; updCnt(); await offer();
+    ORABAT = r.rabat ?? ""; CENY = r.ceny || {}; ORABW = r.rabat_wym ?? ""; CENYW = r.ceny_wym || {}; { const od = CFG.oddzialy || []; const o = od.includes(r.oddzial) ? r.oddzial : (oddzWielu() ? "" : od[0] || ""); if (o !== OODD) setOdd(o); } OSOBNO = r.osobno ?? null; HSNAP = r.snap && r.snap.length ? r.snap : null; HDATA = r.data || ""; OID = newOid(); $("#oukl").value = r.uwagi_kl || ""; $("#outCard").hidden = true; updCnt(); await offer();
   } catch (e) { toast(e.message); }
 }
 
 // ------------------------------------------------ ustawienia
 async function loadCfg() {
   CFG = await api("/api/cfg" + (OODD ? "?oddzial=" + encodeURIComponent(OODD) : ""));
+  if (!oddzWielu()) OODD = (CFG.oddzialy || [])[0] || ""; drawOddzBar();
   try { $("#wzor").textContent = CFG.narzut_tryb === "kwota" ? "cena = zakup brutto + " + (CFG.progi || []).map((p) => (p.do == null ? "powyżej" : "do " + p.do + " zł") + ": " + p.kwota + " zł").join(", ") : "cena = zakup netto + " + CFG.marza_proc + "% + VAT"; } catch (e) {}
   if ($("#minstan").value === "") $("#minstan").value = CFG.min_stan;
   if (!CFG.login) msg("#qMsg", "Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora o wpisanie go w Panelu (UŻYTKOWNICY → konto → xPartner).", 1);

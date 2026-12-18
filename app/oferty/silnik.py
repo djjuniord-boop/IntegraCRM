@@ -1022,7 +1022,7 @@ def list_hist(q=""):
         if not r.get("oid"):
             continue
         out.append({"id": row.get("id"), "kto": row.get("kto") or row.get("owner") or "", "owner": row.get("owner") or "",
-                    "oid": r["oid"], "data": r.get("data"), "klient": r.get("klient", ""),
+                    "oid": r["oid"], "data": r.get("data"), "klient": r.get("klient", ""), "oddzial": r.get("oddzial") or "",
                     "typ": r.get("typ_oferty") or "",
                     "pojazdy": ", ".join(" ".join(x for x in (v.get("rej"), v.get("pojazd")) if x) or v.get("rozmiar", "") for v in r.get("pojazdy", [])),
                     "warianty": [{"wariant": w["wariant"], "modele": ", ".join(w["modele"]), "razem": w["razem"]} for w in r.get("warianty", [])],

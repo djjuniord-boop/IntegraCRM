@@ -928,7 +928,8 @@ class Api:
                 except Exception:
                     pass
             try:
-                plik = zrob_pdf(html, (body or {}).get("nazwa") or "oferta")
+                skrot = {"Latex Wrocław": "LATEX_WROCLAW", "Latex Opole": "LATEX_OPOLE", "Stangum Opole": "STANGUM"}.get(res.get("oddzial") or odd, "")
+                plik = zrob_pdf(html, (skrot + "_" if skrot else "") + ((body or {}).get("nazwa") or "oferta"))   # oddział w nazwie pliku (2026-12-18)
             except Exception as e:
                 return {"code": 500, "body": {"error": f"Nie udało się zapisać PDF: {e}"}}
             if not (body or {}).get("bez_otwierania"):
