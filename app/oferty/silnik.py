@@ -132,7 +132,7 @@ CENY_WSPOLNE = ("narzut_tryb", "marza_proc", "progi", "marza_felgi") + CENY_USLU
     "rabat_max_felgi", "zaokr_felgi", "felgi_max", "felgi_srednica", "auto_et_ok", "auto_et_ostrz")   # ustawienia w zakładkach – też wspólne (2026-11-26)
 ODDZ_CEN = ("Latex Wrocław", "Stangum Opole")   # oddziały ze wspólną marżą i cenami usług ustalaną przez administratora (decyzje właściciela 2026-11-12, Stangum 2026-12-18)
 # wygląd PDF oddziału (2026-12-18): logo i kolory; brak wpisu = Latex (czerwony). --k tło/linie, --kt tekst akcentu, --kn tekst na tle akcentu
-MOTYWY = {"Stangum Opole": {"logo": "logo_stangum.png", "k": "#F6A810", "kt": "#D98E00", "kn": "#111"}}
+MOTYWY = {"Stangum Opole": {"logo": "logo_stangum.png", "k": "#F6A810", "kt": "#B87A00", "kn": "#111"}}
 
 
 def motyw_pdf(html, oddzial):
@@ -146,9 +146,11 @@ def motyw_pdf(html, oddzial):
 def oddzial_cen():
     """Oddział, dla którego obowiązuje wspólna marża: wybrany w ofercie (KONTO['oddzial_akt'], gdy konto go ma),
     inaczej pierwszy pasujący z oddziałów konta; albo None."""
-    akt = KONTO.get("oddzial_akt")
-    if akt in ODDZ_CEN and akt in (KONTO.get("oddzialy_konta") or []):
+    akt, konta = KONTO.get("oddzial_akt"), KONTO.get("oddzialy_konta") or []
+    if akt in ODDZ_CEN and (akt in konta or KONTO.get("admin")):   # administrator ustawia ceny każdego oddziału
         return akt
+    if akt and akt in konta:   # oddział konta bez cen wspólnych (np. Latex Opole) – ceny własne, nie innego oddziału
+        return None
     for o in KONTO.get("oddzialy_konta") or []:
         if o in ODDZ_CEN:
             return o
@@ -1437,7 +1439,7 @@ def uwagi_pdf(html, txt):
     if not txt:
         return html
     ramka = ('<div class="ukl" style="margin:8px 0 0;padding:6px 12px;border:1px solid #ddd;border-left:4px solid #141414;border-radius:8px;'
-             'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;'
+             'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:var(--kt,#E30613);'
              'text-transform:uppercase">Uwagi</b>%s</div>' % _esc(txt))
     return html.replace('<div class="cta">', ramka + '<div class="cta">')
 
@@ -2233,6 +2235,7 @@ def handle(path, body=None, open_path=None):
                 c["mod_felgi"], c["mod_tpms"], c["mod_ceny"], c["mod_dobor"] = modul("felgi"), modul("tpms"), modul("ceny"), modul("dobor")
                 c["ceny_oddzial"] = oddzial_cen() or ""
                 c["ceny_edycja"] = bool(not c["ceny_oddzial"] or KONTO.get("admin"))
+                c["ceny_brak"] = bool(c["ceny_oddzial"] and not (KONTO.get("ceny_oddz") or {}).get(c["ceny_oddzial"]))   # jeszcze nieustawione
                 return 200, c
             if route in ("/api/zamowienia", "/api/zamkniete", "/api/faktury", "/api/faktura"):
                 if not (KONTO.get("admin") or KONTO.get("zamowienia")):

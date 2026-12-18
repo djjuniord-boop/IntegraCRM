@@ -132,7 +132,7 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
 
 ## STANGUM OPOLE (2026-12-18)
 - Oddział „Stangum Opole” w ofertach: dane kontaktowe ze stangum.pl (app_config `oddzialy`), logo `app/assets/logo_stangum.png`,
-  kolory PDF ofert opon i felg jak stangum.pl (pomarańczowy #F6A810, tekst akcentu #D98E00, czarny tekst na pomarańczowym).
+  kolory PDF ofert opon i felg jak stangum.pl (pomarańczowy #F6A810, tekst akcentu #B87A00, czarny tekst na pomarańczowym).
 - Ceny wspólne Stangum ustala administrator (jak Wrocław) – osobny wpis w `oferty_ceny`; obowiązują wg oddziału wybranego w ofercie.
 - Grafika na Facebooka i PDF w aplikacji na telefon – na razie wygląd Latex (decyzja właściciela: tylko PDF ofert i dane/teksty).
 

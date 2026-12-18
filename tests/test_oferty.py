@@ -645,7 +645,7 @@ def test_pdf_wszystkie_w_jednym():
     # Stangum (2026-12-18): kolory oddziału w PDF, Latex bez zmian; ceny wspólne wg oddziału wybranego w ofercie
     assert S.motyw_pdf(h, "Latex Wrocław") == h and "--k:#F6A810" in S.motyw_pdf(h, "Stangum Opole")
     st = S.motyw_pdf(h, "Stangum Opole"); assert st.index("--k:#F6A810") > st.index("--k:#E30613")
-    stare = {k: S.KONTO.get(k) for k in ("oddzialy", "oddzialy_konta", "oddzial_akt", "ceny_oddz")}
+    stare = {k: S.KONTO.get(k) for k in ("oddzialy", "oddzialy_konta", "oddzial_akt", "ceny_oddz", "admin", "zapisz_ceny")}
     try:
         S.KONTO.update(oddzialy=["Latex Wrocław", "Stangum Opole"], oddzialy_konta=["Latex Wrocław", "Stangum Opole"],
                        ceny_oddz={"Latex Wrocław": {"marza_proc": 11}, "Stangum Opole": {"marza_proc": 22}})
@@ -653,6 +653,15 @@ def test_pdf_wszystkie_w_jednym():
         assert S.handle("/api/cfg?oddzial=Latex%20Wroc%C5%82aw")[1]["ceny_oddzial"] == "Latex Wrocław" and S.load_cfg()["marza_proc"] == 11
         S.handle("/api/cfg?oddzial=Inny")   # oddział spoza konta – bez zmiany
         assert S.oddzial_cen() == "Latex Wrocław"
+        # administrator z jednym oddziałem w koncie ustawia ceny Stangum (recenzja 1.2.58); zapis idzie do Stangum
+        zap = []
+        S.KONTO.update(admin=True, oddzialy_konta=["Latex Wrocław"], zapisz_ceny=lambda o, d: zap.append(o), oddzialy=["Latex Wrocław", "Latex Opole", "Stangum Opole"])
+        assert S.handle("/api/cfg?oddzial=Stangum%20Opole")[1]["ceny_oddzial"] == "Stangum Opole"
+        S.handle("/api/cfg", {"marza_proc": 33, "oddzial": "Stangum Opole"}); assert zap == ["Stangum Opole"]
+        # pracownik Latex Opole + Stangum: oferta Latex Opole – ceny własne, nie Stangum
+        S.KONTO.update(admin=False, oddzialy=["Latex Opole", "Stangum Opole"], oddzialy_konta=["Latex Opole", "Stangum Opole"])
+        assert S.handle("/api/cfg?oddzial=Latex%20Opole")[1]["ceny_oddzial"] == ""
+        assert S.handle("/api/cfg?oddzial=Stangum%20Opole")[1]["ceny_oddzial"] == "Stangum Opole"
     finally:
         S.KONTO.update(stare)
     # porównanie: „razem” przy samych oponach (recenzja 1.2.54)

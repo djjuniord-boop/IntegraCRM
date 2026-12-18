@@ -365,7 +365,10 @@ th.s{cursor:pointer;user-select:none;white-space:nowrap}th.s:hover{color:#111}th
 const $=s=>document.querySelector(s);let CFG={},RES=null;
 const zl=x=>(+x||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(p,b){for(let i=0;i<100&&!(window.pywebview&&window.pywebview.api&&window.pywebview.api.call);i++)await new Promise(r=>setTimeout(r,100));
+// oddział, wg którego liczą się ceny wspólne: oferta (OODD) albo – w Ustawieniach administratora – wybrany tam (COD) (2026-12-18)
+let COD='';dlg.addEventListener('close',()=>{if(COD){COD='';loadCfg().catch(()=>{})}});function oddzZap(){return COD||(typeof OODD!=='undefined'?OODD:'')}
+async function api(p,b){const od=oddzZap();if(od){if(b&&typeof b==='object'&&!Array.isArray(b)&&!('oddzial' in b))b=Object.assign({},b,{oddzial:od});else if(b===undefined&&!/[?&]oddzial=/.test(p))p+=(p.includes('?')?'&':'?')+'oddzial='+encodeURIComponent(od)}
+ for(let i=0;i<100&&!(window.pywebview&&window.pywebview.api&&window.pywebview.api.call);i++)await new Promise(r=>setTimeout(r,100));
  const r=await window.pywebview.api.call(p,b===undefined?null:b);if(!r||r.code>=400)throw new Error((r&&r.body&&r.body.error)||'Błąd programu');return r.body}
 function msg(el,t,e){$(el).innerHTML=t?`<div class="msg ${e?'e':'i'}">${esc(t)}</div>`:''}
 async function quick(){const b=$('#bQ');b.disabled=true;try{const j=await api('/api/quick',{text:$('#quick').value});
@@ -480,7 +483,7 @@ async function restoreHist(id){const r=await api('/api/history?id='+id);hdlg.clo
  $('#klient').value=r.klient||'';$('#veh tbody').innerHTML='';r.pojazdy.forEach(addRow);
  SEL=new Set(r.sel&&r.sel.length?r.sel:Object.entries(r.wybor).flatMap(([s,g])=>Object.entries(g).flatMap(([z,l])=>l.map(id=>s+'|'+z+'|'+id))));
  RES=null;$('#res').innerHTML='<p>Oferta wczytana z historii ('+esc(r.data)+'). Aby wybrać inne opony, kliknij „Szukaj w xPartner”.</p>';$('#resCard').style.display='';
- OMARZA=r.marza??'';ORABAT=r.rabat??'';ORABW=r.rabat_wym??'';CENYW=r.ceny_wym||{};if(r.oddzial)OODD=r.oddzial;CENY=r.ceny||{};OSOBNO=r.osobno??null;HSNAP=r.snap&&r.snap.length?r.snap:null;HDATA=r.data||'';OID=hh.oid||newOid();HOWNER=hh.owner||'';   /* ta sama oferta (także kolegi z oddziału) – aktualizujemy ten sam wpis, bez duplikatu */
+ OMARZA=r.marza??'';ORABAT=r.rabat??'';ORABW=r.rabat_wym??'';CENYW=r.ceny_wym||{};if(r.oddzial&&r.oddzial!==OODD){OODD=r.oddzial;loadCfg().catch(()=>{})}CENY=r.ceny||{};OSOBNO=r.osobno??null;HSNAP=r.snap&&r.snap.length?r.snap:null;HDATA=r.data||'';OID=hh.oid||newOid();HOWNER=hh.owner||'';   /* ta sama oferta (także kolegi z oddziału) – aktualizujemy ten sam wpis, bez duplikatu */
  $('#outCard').style.display='none';uwUstaw(hh.uwagi||'',hh.uwagi_at?'· ostatnia zmiana: '+((hh.uwagi_kto||'')===hh.owner?hh.kto:(hh.uwagi_kto||''))+', '+new Date(hh.uwagi_at).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'',r.uwagi_kl||'');await offer()}
 let PSEL=new Set(),PMORE={};
 const PG=[['PREMIUM','premium','#0B5ED7'],['MIDDLE','srednie','#F5A000'],['BUDGET','budzet','#111']];
@@ -622,7 +625,7 @@ function oddzDane(){const o={};document.querySelectorAll('.oddz').forEach(i=>{(o
  for(const k of Object.keys(o))if(!Object.values(o[k]).some(Boolean))delete o[k];return o}
 let ODDZ_ZAP='';   // stan pól oddziałów po wczytaniu – dolne „Zapisz” zapisuje je tylko, gdy coś zmieniono
 async function saveOddz(){try{await api('/api/oddzialy',{oddzialy:oddzDane()});await loadCfg();drawOddz();msg('#cMsg','Zapisano dane oddziałów.')}catch(e){msg('#cMsg',e.message,1)}}
-async function loadCfg(){CFG=await api('/api/cfg'+(OODD?'?oddzial='+encodeURIComponent(OODD):''));   // ceny wspólne wybranego oddziału (Stangum ma własne)
+async function loadCfg(){CFG=await api('/api/cfg');   // ceny wspólne oddziału z oddzZap() (Stangum ma własne)
  PER=Math.max(5,+CFG.wynikow_na_strone||20);
  $('#segF').style.display=CFG.mod_felgi===false?'none':'';document.body.classList.toggle('bezCen',CFG.mod_ceny===false);document.querySelectorAll('.tylkoDobor').forEach(e=>e.style.display=CFG.mod_dobor===false?'none':'');$('#segT').style.display=CFG.mod_tpms===false?'none':'';
  document.querySelectorAll('.tylkoTpms').forEach(e=>e.style.display=CFG.mod_tpms===false?'none':'');$('#bZam').style.display=CFG.zamowienia?'':'none';$('#bKosz').style.display=CFG.zamawianie?'':'none';kBadge();try{$('#wzor').textContent=CFG.narzut_tryb==='kwota'?'cena oferty = zakup brutto + '+(CFG.progi||[]).map(p=>(p.do==null?'powyżej':'do '+p.do+' zł')+': '+p.kwota+' zł').join(', '):'cena oferty = zakup netto + marża '+CFG.marza_proc+'% + VAT'}catch(e){}$('#minstan').value=CFG.min_stan;if(!CFG.login)msg('#qMsg','Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora o wpisanie go (UŻYTKOWNICY → konto → xPartner).',1)}
@@ -669,7 +672,7 @@ function openCfg(){for(const k of CNUM)$('#c_'+k).value=CFG[k]??'';for(const k o
  cTab(document.querySelector(`.ctabs button[data-t="${t}"]`)||document.querySelector('.ctabs button[data-t="op"]'));cenyBlok();if(!dlg.open)dlg.showModal();wsRaport();fotoStan()}
 function cenyBlok(){const o=CFG.ceny_oddzial,ed=CFG.ceny_edycja;$('#cenyInfo').textContent=o?(ed?'– wspólne dla oddziału '+o+' (zmieniasz dla wszystkich)':'– ustala administrator dla oddziału '+o):'';
  const CO=['Latex Wrocław','Stangum Opole'].filter(x=>(CFG.oddzialy||[]).includes(x));   // administrator: wybór oddziału, którego ceny zmienia (2026-12-18)
- if(CFG.admin&&CO.length>1)$('#cenyInfo').insertAdjacentHTML('beforeend',` <select style="width:auto;font-weight:400" title="Ceny wspólne którego oddziału pokazać i zmieniać" onchange="setOdd(this.value);loadCfg().then(()=>{openCfg();msg('#cMsg','Ceny oddziału: '+this.value)})">${CO.map(x=>`<option ${x===o?'selected':''}>${esc(x)}</option>`).join('')}</select>`);
+ if(CFG.admin&&CO.length>1)$('#cenyInfo').insertAdjacentHTML('beforeend',` <select style="width:auto;font-weight:400" title="Ceny wspólne którego oddziału pokazać i zmieniać" onchange="COD=this.value;loadCfg().then(()=>{openCfg();msg('#cMsg','Ceny oddziału: '+COD+(CFG.ceny_brak?' – jeszcze nieustawione (na razie domyślne programu)':''))})">${CO.map(x=>`<option ${x===o?'selected':''}>${esc(x)}</option>`).join('')}</select>`);
  document.querySelectorAll('#cenyBox input,#cenyBox button,#fcenyBox input,#fcenyBox button,#c_marza_proc,#c_wym input,.usl input,.usl select').forEach(e=>e.disabled=!ed);
  document.querySelectorAll('.uslInfo').forEach(e=>e.textContent=o?(ed?' – wspólne dla oddziału '+o+' (zmieniasz dla wszystkich)':' – ustala administrator'):'')}
 const progiCzyste=a=>a.filter(p=>p.kwota!==undefined&&p.kwota!=='').map(p=>({do:p.do===null||p.do===''?null:+p.do,kwota:+p.kwota}));
