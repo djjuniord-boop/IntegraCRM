@@ -597,15 +597,17 @@ let OODD='',FODD='',WIDOK='o',HSNAP=null,HDATA='';   // oddział oferty (2026-12
 // przy kilku oddziałach każda nowa oferta zaczyna BEZ oddziału, nic nie przechodzi z poprzedniej ani z drugiego widoku
 const ODD_KOL={'Latex Wrocław':{k:'#E30613',t:'#fff'},'Latex Opole':{k:'#1D3F8F',t:'#fff'},'Stangum Opole':{k:'#F6A810',t:'#111'}};
 function oddzWielu(){return (CFG.oddzialy||[]).length>1}
-function oddzW(){return WIDOK==='f'?FODD:OODD}
+// oferta felg: widok Felgi oraz wybór opon / czujników DO KOMPLETU z felgami (KOMPLET) – recenzja 1.2.59
+function oddzF(){return WIDOK==='f'||!!(typeof KOMPLET!=='undefined'&&KOMPLET)}
+function oddzW(){return oddzF()?FODD:OODD}
 function oddzTag(o){const c=ODD_KOL[o]||{k:'#475467',t:'#fff'};return o?`<span class="otag" style="background:${c.k};color:${c.t}">${esc(o)}</span>`:''}
-function oddzOfertaJest(){return WIDOK==='f'?!!(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR):!!(ULS&&ULS.length)}
+function oddzOfertaJest(){return oddzF()?!!(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR):!!(ULS&&ULS.length)}
 function drawOddzBar(){const b=$('#oddzBar');if(!b)return;const od=CFG.oddzialy||[],A=oddzW();if(od.length<2){b.style.display='none';return}b.style.display='';b.classList.toggle('brak',!A);
- const c=ODD_KOL[A]||{};b.style.borderColor=A?c.k:'';const co=WIDOK==='f'?'Oferta felg':'Oferta opon';
+ const c=ODD_KOL[A]||{};b.style.borderColor=A?c.k:'';const co=WIDOK==='f'?'Oferta felg':oddzF()?'Komplet z felgami':'Oferta opon';
  b.innerHTML=(A?`<b>${co} dla oddziału:</b>`:`<b style="color:#b00012">${co} – wybierz oddział:</b>`)+od.map(o=>{const k=ODD_KOL[o]||{k:'#475467',t:'#fff'},on=o===A;
   return `<button class="ob" data-o="${esc(o)}" onclick="wybierzOdd(this.dataset.o)" ${on?`style="background:${k.k};color:${k.t};border-color:${k.k}"`:''}>${on?'✔ ':''}${esc(o)}</button>`}).join('')+
   (A?'<span class="muted" style="font-size:12px">ceny, dane firmy i wygląd PDF tego oddziału</span>':'')+
-  (ODD_OSTRZ&&WIDOK!=='f'?`<div style="flex-basis:100%;background:#fff3cd;color:#7a5900;border-radius:8px;padding:6px 10px;font-size:13px">⚠ ${esc(ODD_OSTRZ)}</div>`:'')}
+  (ODD_OSTRZ&&!oddzF()?`<div style="flex-basis:100%;background:#fff3cd;color:#7a5900;border-radius:8px;padding:6px 10px;font-size:13px">⚠ ${esc(ODD_OSTRZ)}</div>`:'')}
 // podpowiedź: to auto było już w ofercie INNEGO oddziału (Historia, po numerze rejestracyjnym) – tylko ostrzeżenie, nic nie zmienia
 let ODD_OSTRZ='',ODD_REJ='';
 async function oddzRejSprawdz(poj){const rejs=(poj||[]).map(v=>String(v.rej||'').toUpperCase().replace(/\s+/g,'')).filter(r=>r.length>=4).slice(0,4),klucz=OID+'|'+OODD+'|'+rejs.join(',');
@@ -615,19 +617,20 @@ async function oddzRejSprawdz(poj){const rejs=(poj||[]).map(v=>String(v.rej||'')
  drawOddzBar()}
 function wybierzOdd(v){const A=oddzW();if(v===A)return;
  if(oddzOfertaJest()&&!confirm(A?`Zmienić oddział tej oferty z „${A}” na „${v}”?\n\nCeny, dane firmy i wygląd PDF zmienią się na oddział ${v}, a oferta przeliczy się od nowa.`:`Ustawić oddział „${v}” dla tej oferty?\n\nOferta przeliczy się cenami tego oddziału.`))return;setOdd(v)}
-function oddzZeZapisu(o){const od=CFG.oddzialy||[];o=od.includes(o)?o:'';if(!oddzWielu())o=od[0]||'';if(o!==oddzW()){if(WIDOK==='f'){FODD=o;FPDF=''}else{OODD=o;OPDF=''}loadCfg().catch(()=>{})}drawOddzBar()}
-function oddzNowa(){if(WIDOK!=='f')ODD_OSTRZ='';if(oddzWielu()){if(WIDOK==='f'){FODD='';FPDF=''}else{OODD='';OPDF=''}drawOddzBar()}}
+function oddzZeZapisu(o){const od=CFG.oddzialy||[];o=od.includes(o)?o:'';if(!oddzWielu())o=od[0]||'';if(o!==oddzW()){if(oddzF()){FODD=o;FPDF=''}else{OODD=o;OPDF=''}loadCfg().catch(()=>{})}drawOddzBar()}
+function oddzNowa(){if(!oddzF())ODD_OSTRZ='';if(oddzWielu()){if(oddzF()){FODD='';FPDF=''}else{OODD='';OPDF=''}drawOddzBar()}}
 // nowe szukanie po gotowej ofercie = nowa oferta: oddział wybiera się od nowa (decyzja właściciela 2026-12-18)
-function oddzNowaOferta(){if(oddzWielu()&&OODD&&ULS.length){OODD='';OPDF='';ULS=[];HDATA='';HSNAP=null;ODD_OSTRZ='';$('#outCard').style.display='none';drawOddzBar()}}
+function oddzNowaOferta(){if(oddzWielu()&&!oddzF()&&OODD&&ULS.length){OODD='';OPDF='';ULS=[];HDATA='';HSNAP=null;ODD_OSTRZ='';ODD_NOWA=1;$('#outCard').style.display='none';drawOddzBar()}}
+let ODD_NOWA=0;
 function oddzWymagaj(){if(oddzWielu()&&!oddzW()){const b=$('#oddzBar');if(b){b.classList.remove('miga');void b.offsetWidth;b.classList.add('miga');b.scrollIntoView({behavior:'smooth',block:'center'})}
- throw new Error('Najpierw wybierz oddział tej oferty – pasek na górze ('+(CFG.oddzialy||[]).join(' / ')+').')}}
+ const n=ODD_NOWA;ODD_NOWA=0;throw new Error((n?'Nowe szukanie = nowa oferta (poprzednia jest w Historii). ':'')+'Najpierw wybierz oddział tej oferty – pasek na górze ('+(CFG.oddzialy||[]).join(' / ')+').')}}
 
-function setOdd(v){if(WIDOK==='f'){FODD=v;FPDF=''}else{OODD=v;OPDF=''}['#waInfo','#fwaInfo'].forEach(x=>{if($(x))$(x).textContent=''});drawOddzBar();
+function setOdd(v){if(oddzF()){FODD=v;FPDF=''}else{OODD=v;OPDF=''}['#waInfo','#fwaInfo'].forEach(x=>{if($(x))$(x).textContent=''});drawOddzBar();
  ['#qMsg','#sMsg','#oMsg','#fMsg','#foMsg','#tMsg'].forEach(x=>{if($(x)&&/wybierz oddział/i.test($(x).textContent))msg(x,'')});
  setOddCeny()}
 // inny oddział = inne ceny, dane i zapis w Historii – gotowa oferta zawsze przeliczana od nowa (recenzja 1.2.59)
 async function setOddCeny(){try{await loadCfg()}catch(e){return}
- try{if(WIDOK==='f'){if(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR)await fLicz()}else if(ULS.length||HDATA)await offer(true);else if(WIDOK==='t'&&!TL.length&&OODD)tSzukaj()}catch(e){}}
+ try{if(oddzF()){if(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR)await fLicz()}else if(ULS.length||HDATA)await offer(true);else if(WIDOK==='t'&&!TL.length&&OODD)tSzukaj()}catch(e){}}
 function drawKz(){const b=$('#kz');if(!CFG.zamawianie||!ULS.length){b.style.display='none';return}b.style.display='';
  b.innerHTML='<b>🛒 Zamów w xPartner:</b>'+ULS.map(u=>`<button class="sec" onclick='kDodaj(${u.id},${u.szt||4},${esc(JSON.stringify(u.nazwa))});openKosz()'>🛒 ${esc(u.nazwa)} · <b>${u.szt||4} szt.</b></button>`).join('')+
  '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij oponę, którą wybrał klient – trafi do koszyka z ilością z oferty, ceny i stany sprawdzę na żywo.</span>'}

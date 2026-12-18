@@ -78,7 +78,11 @@ def test_okna_ofert_bez_bledow_js():
               oddzNowa();const f3=FODD===''&&OODD==='Stangum Opole';widok('o');const f4=$('#oddzBar').innerText.includes('Stangum Opole')&&OODD==='Stangum Opole';
               /* nowe szukanie po gotowej ofercie = wybór oddziału od nowa */
               ULS=[{id:1}];oddzNowaOferta();const f5=OODD===''&&ULS.length===0;
-              clearAll();const po=OODD;CFG.oddzialy=st;oddzNowa();widok('o');return [blad,bar1,bar2,po,f1,f2,f3,f4,f5]})()""")
+              /* komplet z felgami: wybór opon do felg używa oddziału felg, nie rusza oferty opon (recenzja 1.2.59) */
+              OODD='Latex Wrocław';ULS=[{id:1}];FODD='Stangum Opole';KOMPLET='o';widok('o');const k1=oddzW()==='Stangum Opole'&&$('#oddzBar').innerText.includes('Komplet z felgami');
+              oddzNowaOferta();const k2=OODD==='Latex Wrocław'&&ULS.length===1;let kb='';try{oddzWymagaj()}catch(e){kb=e.message}KOMPLET='';ULS=[];
+              const f6=k1&&k2&&kb==='';
+              clearAll();const po=OODD;CFG.oddzialy=st;oddzNowa();widok('o');return [blad,bar1,bar2,po,f1,f2,f3,f4,f5,f6]})()""")
             if "Najpierw wybierz oddział" not in w[0] or not all(w[1:3]) or w[3] != "" or not all(w[4:]):
                 bledy.append("oddział oferty: %s" % w)
             if pg.evaluate("SORT.k") != "zakup" or pg.evaluate("sorted([{brutto_zak:300},{brutto_zak:200}])[0].brutto_zak") != 200:
