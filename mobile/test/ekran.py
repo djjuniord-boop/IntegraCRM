@@ -87,6 +87,13 @@ with sync_playwright() as p:
         shot("1_login"); wide()
         pg.fill("#lEmail", "test@firma.pl"); pg.fill("#lPass", "x"); pg.click("#bLogin"); pg.wait_for_selector("#vOferta:not([hidden])")
         shot("2_oferta"); wide()
+        # kilka oddziałów (2026-12-18): bez wyboru oddziału szukanie blokuje się z komunikatem; potem wybór pierwszego
+        if pg.evaluate("oddzWielu()"):
+            pg.fill("#quick", "2055516"); pg.click("#bQ"); pg.wait_for_timeout(300)
+            assert "Najpierw wybierz oddział" in pg.inner_text("#qMsg"), pg.inner_text("#qMsg")
+            pg.click("#oddzBar button >> nth=0"); pg.wait_for_timeout(300)
+            assert pg.evaluate("OODD") and "Oferta dla oddziału" in pg.inner_text("#oddzBar")
+            shot("2b_oddzial"); wide()
         pg.fill("#quick", "skoda octavia 2055516 dw5444lw z wymianą 4 czujniki"); pg.click("#bQ"); pg.wait_for_selector("#resCard:not([hidden]) .prod")
         shot("3_wyniki"); wide()
         # sezon i klasa z polecenia muszą zadziałać jak w Panelu (błąd 1.0.0: „zimowe” pokazywało też letnie)
@@ -103,7 +110,9 @@ with sync_playwright() as p:
         # PDF oferty: admin ma oba oddziały -> wybór; PDF z danymi wybranego oddziału
         # „;0” na końcu: Playwright wywołałby funkcję, gdyby była ostatnim wyrażeniem (wtedy __pdf powstaje bez kliknięcia)
         pg.evaluate("window.__pdf=null;Aplikacja.pdf=async(h,n)=>{window.__pdf={h,n};return{ok:true}};0")
-        pg.select_option("#ul select", "Latex Opole"); pg.locator("#ul .ulk").first.click(); pg.wait_for_function("window.__pdf && window.__pdf.h")
+        pg.once("dialog", lambda d: d.accept()); pg.click('#oddzBar button[data-o="Latex Opole"]'); pg.wait_for_timeout(800)   # zmiana oddziału oferty – z potwierdzeniem
+        assert pg.evaluate("OODD") == "Latex Opole"
+        pg.locator("#ul .ulk").first.click(); pg.wait_for_function("window.__pdf && window.__pdf.h")
         h = pg.evaluate("window.__pdf.h")
         assert "LATEX SERWIS OPOLE" in h and "77 474 80 89" in h and "WROCŁAW" not in h and "DO ZAPŁATY BRUTTO" in h and "Wymiana opon" in h, h[:300]
         assert pg.evaluate("window.__pdf.n").startswith("Oferta ")

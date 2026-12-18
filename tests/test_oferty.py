@@ -268,6 +268,9 @@ def _pdf(oddzialy, body_pdf, req_extra=None):
     req = {"oid": "20261105_120000", "klient": "Jan <b>Kowalski</b>", "rabat": "10",
            "pojazdy": [{"rej": "dw1", "pojazd": "Octavia", "rozmiar": "205/55 R16", "ilosc": 4, "nowe": True, "wymiana": True, "tpms": 4, "przech": "opony"}],
            "wybor": {"205/55 R16": {"wszystkie": [1]}}, **(req_extra or {})}
+    if len(oddzialy) > 1:   # kilka oddziałów: bez oddziału oferty serwer odmawia (recenzja 1.2.59)
+        assert S.handle("/api/offer", req)[0] == 400 and S.handle("/api/pdf", {"id": 1})[0] == 400
+        req["oddzial"] = body_pdf.get("oddzial")
     assert S.handle("/api/offer", req)[0] == 200
     return S.handle("/api/pdf", body_pdf)
 
