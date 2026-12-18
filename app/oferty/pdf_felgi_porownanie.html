@@ -1,18 +1,18 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8"><title>{{nr}}</title>
 <!-- PDF „Porównanie felg” – 2–3 felgi obok siebie na jednej stronie, klient wybiera numer propozycji.
      Wspólne elementy kompletu (opony, montaż, TPMS, przechowalnia) raz na górze i w cenie każdej kolumny (decyzja właściciela 2026-11-26). -->
-<style>
+<style>:root{--k:#E30613;--kt:#E30613;--kn:#fff}
 @page{size:A4;margin:0}*{box-sizing:border-box}
 body{margin:0;font:9.5pt/1.4 "Segoe UI",Roboto,Arial,sans-serif;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:210mm;height:296mm;padding:12mm 13mm 8mm;position:relative;overflow:hidden;display:flex;flex-direction:column}
-.band{margin:-12mm -13mm 0;padding:7mm 13mm 4mm;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #E30613}
+.band{margin:-12mm -13mm 0;padding:7mm 13mm 4mm;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--k)}
 .band img{height:36px;display:block}.firma{text-align:right;font-size:8pt;color:#555;line-height:1.4}.firma b{color:#141414;font-size:9.5pt}
 .meta{display:flex;gap:8px;margin:9px 0 6px}.meta div{flex:1;border:1px solid #ddd;border-radius:6px;padding:5px 9px;font-size:8.5pt}.meta small{display:block;color:#888;font-size:7pt}
 h1{font-size:15pt;margin:6px 0 2px;color:#141414}.sub{color:#666;font-size:9pt;margin-bottom:6px}
-.wsp{display:flex;gap:2mm;align-items:stretch;margin-bottom:8px}.wsp .wt{font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:#E30613;text-transform:uppercase;display:flex;align-items:center;width:22mm;line-height:1.2;flex:none}
+.wsp{display:flex;gap:2mm;align-items:stretch;margin-bottom:8px}.wsp .wt{font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:var(--kt);text-transform:uppercase;display:flex;align-items:center;width:22mm;line-height:1.2;flex:none}
 .wsp .wk{flex:1;background:#f4f4f5;border-radius:7px;padding:5px 8px;font-size:8.3pt;line-height:1.25;min-width:0}.wsp .wk small{display:block;color:#777;font-size:7pt}.wsp .wk b{color:#141414}
-.cols{display:flex;gap:4mm}.col{flex:1;border:1px solid #ddd;border-top:4px solid #E30613;border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;min-width:0}
-.lv{display:inline-block;font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:#fff;background:#E30613;border-radius:9px;padding:2px 8px;align-self:flex-start}
+.cols{display:flex;gap:4mm}.col{flex:1;border:1px solid #ddd;border-top:4px solid var(--k);border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;min-width:0}
+.lv{display:inline-block;font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:var(--kn);background:var(--k);border-radius:9px;padding:2px 8px;align-self:flex-start}
 .nm{font-size:10.5pt;font-weight:800;color:#141414;margin:5px 0 2px;line-height:1.2;min-height:3.7em}
 .fbig{width:100%;height:56mm;object-fit:contain;background:#f6f6f6;border-radius:8px;display:block;margin:3px 0 5px}
 .fbrak{height:56mm;border-radius:8px;background:#f6f6f6;display:flex;align-items:center;justify-content:center;color:#999;font-size:8.5pt;margin:3px 0 5px}
@@ -20,9 +20,9 @@ h1{font-size:15pt;margin:6px 0 2px;color:#141414}.sub{color:#666;font-size:9pt;m
 .ind{font-size:6.8pt;color:#999;margin-top:3px}
 .kal{font-size:8.6pt;margin-top:8px;border-top:1px solid #eee;padding-top:4px}.kal div{display:flex;justify-content:space-between;gap:6px;padding:2px 0}.kal span{color:#444}.kal b{white-space:nowrap}
 .ce{margin-top:auto;padding-top:6px;text-align:right;border-top:2px solid #141414;margin-top:6px}.ce small{display:block;color:#777;font-size:7pt;text-transform:uppercase}
-.ce .s{font-size:13pt;font-weight:800;color:#141414}.ce .k{font-size:17pt;font-weight:800;color:#E30613;line-height:1.15}.ce .n{font-size:8pt;color:#666}
-.cta{margin:10px 0 8px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;border-radius:10px;padding:9px 15px;border-left:6px solid #E30613}
-.cta b{font-size:11pt}.cta span{color:#666;font-size:8.5pt}.tel{font-size:17pt;font-weight:800;color:#E30613;text-align:right}.kom{font-size:11pt;font-weight:700;color:#141414;text-align:right}
+.ce .s{font-size:13pt;font-weight:800;color:#141414}.ce .k{font-size:17pt;font-weight:800;color:var(--kt);line-height:1.15}.ce .n{font-size:8pt;color:#666}
+.cta{margin:10px 0 8px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;border-radius:10px;padding:9px 15px;border-left:6px solid var(--k)}
+.cta b{font-size:11pt}.cta span{color:#666;font-size:8.5pt}.tel{font-size:17pt;font-weight:800;color:var(--kt);text-align:right}.kom{font-size:11pt;font-weight:700;color:#141414;text-align:right}
 .foot{margin-top:auto;border-top:1px solid #ddd;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5pt;color:#888}
 
 .wsp .wk .wc{display:block;margin-top:2px;color:#444;font-size:7.6pt}.wsp .wk .wc s,.wsp .wk .wc b{white-space:nowrap}.wsp .wk .wc s{color:#999}.wsp .wk .wc b{color:#141414}

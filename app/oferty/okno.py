@@ -906,7 +906,11 @@ class Api:
         if path == "/api/logo":   # logo do grafiki na Facebooka (rysowanej w Panelu)
             return {"code": 200, "body": {"logo": logo_uri(), "ciemne": logo_uri("logo_fb_ciemne.png"), "jasne": logo_uri("logo_fb_jasne.png")}}
         if path in ("/api/pdf", "/api/felgi_pdf"):
-            extra = {"logo": logo_uri()}
+            try:   # logo oddziału z PDF (Stangum – własne, 2026-12-18)
+                odd = silnik.oddzial_oferty({"oddzial": (body or {}).get("oddzial")})[0]
+            except Exception:
+                odd = ""
+            extra = {"logo": logo_uri((silnik.MOTYWY.get(odd) or {}).get("logo") or "logo.png")}
             if path == "/api/pdf":   # zdjęcie opony w PDF – z bazy (2026-12-09); bez zdjęcia PDF jak dotąd
                 try:
                     ids = [int(x) for x in ((body or {}).get("ids") or [(body or {}).get("id") or 0])][:30]
@@ -917,7 +921,7 @@ class Api:
             code, res = silnik.handle(path, dict(body or {}, **extra), open_path=_open_path)
             if code != 200:
                 return {"code": code, "body": res}
-            html = res["html"]
+            html = silnik.motyw_pdf(res["html"], res.get("oddzial") or odd)
             if path == "/api/felgi_pdf":
                 try:   # zdjęcia xPartner wbudowane w PDF (Edge bez okna dostaje od xPartner odmowę – serwer blokuje automaty)
                     html = self._wbuduj_zdjecia(html)

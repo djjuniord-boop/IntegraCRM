@@ -33,6 +33,7 @@ wpisuje administrator w oknie użytkownika (UŻYTKOWNICY).
 - Pozycje osobno: opona, wymiana (per średnica/typ auta), TPMS, depozyt; rabat tylko na opony (jak w silniku), netto/VAT/brutto.
   Puste pola (klient, pojazd, rabat, usługi) znikają. Zdjęcie – tylko gdy API poda adres https (`_foto`), etykieta UE z cech API.
 - **Oddział na PDF z konta** (`app_users.branches`, admin – wszystkie z danymi); strona może wybrać tylko spośród nich (`oddzial_oferty`).
+- **Wygląd oddziału** (2026-12-18): wzory `pdf_*.html` mają kolory w zmiennych CSS `--k/--kt/--kn` (domyślnie Latex); `silnik.MOTYWY` + `motyw_pdf()` nadpisuje je dla Stangum Opole, `okno.py` daje logo oddziału (`assets/logo_stangum.png`). Ceny wspólne (`ODDZ_CEN`: Wrocław, Stangum) wg oddziału wybranego w ofercie (`KONTO['oddzial_akt']` z pola `oddzial` w zapytaniu / `?oddzial=`).
   Dane oddziałów: `app_config` klucz `oddzialy` (SQL `supabase/oddzialy_pdf_2026-11-05.sql`), edycja: Ustawienia → „Dane oddziałów na PDF” (admin).
 - Wzór wspólny z aplikacją Android: po zmianie `pdf_wzor.html` uruchom `python3 mobile/zrob_wzor.py` (test zgodności tego pilnuje).
 - Test na prawdziwym Windows/Edge: `tests/pdf_edge.py` (krok CI).

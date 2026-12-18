@@ -51,9 +51,10 @@
   // marża i ceny usług wspólne dla oddziału – zmienia tylko administrator (jak CENY_WSPOLNE w silnik.py)
   const CENY_USLUG = ["wymiana_kolo", "wymiana_suv", "wymiana_dost", "tpms_cena", "przech_opony_do19", "przech_opony_pow19", "przech_kola_do19", "przech_kola_pow19"];
   const CENY_WSPOLNE = ["narzut_tryb", "marza_proc", "progi"].concat(CENY_USLUG, ["rabat_max_opony", "rabat_max_wym"]);
-  const ODDZ_CEN = ["Latex Wrocław"];
+  const ODDZ_CEN = ["Latex Wrocław", "Stangum Opole"];   // Stangum – własne ceny wspólne (2026-12-18)
   S.CENY_WSPOLNE = CENY_WSPOLNE;
-  S.oddzial_cen = () => (S.KONTO.oddzialy_konta || []).find((o) => ODDZ_CEN.includes(o)) || null;
+  S.oddzial_cen = () => { const k = S.KONTO.oddzialy_konta || [], a = S.KONTO.oddzial_akt;   // wybrany w ofercie, jak w silnik.py
+    if (a && ODDZ_CEN.includes(a) && k.includes(a)) return a; return k.find((o) => ODDZ_CEN.includes(o)) || null; };
   S.save_cfg = async function (cfg) {
     const dane = {};
     for (const k of Object.keys(DEFAULT_CFG)) if (k in cfg) dane[k] = cfg[k];
@@ -820,6 +821,8 @@
   S.modul = (nazwa) => !!(S.KONTO.admin || (S.KONTO[nazwa] ?? true));
   S.handle = async function (path, body) {
     const u = new URL(path, "http://x"), route = u.pathname, qs = u.searchParams;
+    const od = (body && typeof body === "object" && body.oddzial) || qs.get("oddzial") || "";
+    if (od && (S.KONTO.oddzialy || []).includes(od)) S.KONTO.oddzial_akt = od;   // oddział oferty – ceny wspólne (jak silnik.py)
     const cfg = S.load_cfg();
     S.ucz_marki(cfg);
     // bez uprawnienia „Oferty – własne ceny i rabaty”: tylko ceny wyliczone (jak handle() w silnik.py, 2026-11-27)

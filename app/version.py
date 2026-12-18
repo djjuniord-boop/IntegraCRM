@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.57"
+VERSION = "1.2.58"
 RELEASED = "2026-12-09"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,13 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.58",
+        "date": "2026-12-18",
+        "changes": ["Oddział Stangum Opole w ofertach: PDF ofert opon i felg w kolorach Stangum (pomarańczowy) z logo i danymi kontaktowymi Stangum",
+                    "Ceny Stangum (marża, usługi) ustala administrator osobno – jak dla Wrocławia; w Ustawieniach administrator wybiera, którego oddziału ceny zmienia",
+                    "Zmiana „Oddział na PDF” w gotowej ofercie przelicza ją cenami tego oddziału"],
+    },
     {
         "version": "1.2.57",
         "date": "2026-12-11",

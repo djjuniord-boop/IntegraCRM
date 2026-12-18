@@ -130,11 +130,25 @@ CENY_USLUG = ("wymiana_kolo", "wymiana_suv", "wymiana_dost", "tpms_cena",
 CENY_WSPOLNE = ("narzut_tryb", "marza_proc", "progi", "marza_felgi") + CENY_USLUG + (
     "zaokr_opony", "rabat_max_opony", "rabat_max_wym", "koszyk_max_szt", "felgi_tryb", "felgi_progi", "marza_czujniki",
     "rabat_max_felgi", "zaokr_felgi", "felgi_max", "felgi_srednica", "auto_et_ok", "auto_et_ostrz")   # ustawienia w zakładkach – też wspólne (2026-11-26)
-ODDZ_CEN = ("Latex Wrocław",)   # oddziały ze wspólną marżą i cenami usług ustalaną przez administratora (decyzja właściciela 2026-11-12)
+ODDZ_CEN = ("Latex Wrocław", "Stangum Opole")   # oddziały ze wspólną marżą i cenami usług ustalaną przez administratora (decyzje właściciela 2026-11-12, Stangum 2026-12-18)
+# wygląd PDF oddziału (2026-12-18): logo i kolory; brak wpisu = Latex (czerwony). --k tło/linie, --kt tekst akcentu, --kn tekst na tle akcentu
+MOTYWY = {"Stangum Opole": {"logo": "logo_stangum.png", "k": "#F6A810", "kt": "#D98E00", "kn": "#111"}}
+
+
+def motyw_pdf(html, oddzial):
+    """Kolory oddziału we wzorze PDF (wzory używają zmiennych CSS --k/--kt/--kn z domyślnymi kolorami Latex)."""
+    m = MOTYWY.get(oddzial)
+    if not m or not isinstance(html, str):
+        return html
+    return html.replace("</style>", ":root{--k:%s;--kt:%s;--kn:%s}</style>" % (m["k"], m["kt"], m["kn"]))   # po domyślnych – wygrywa
 
 
 def oddzial_cen():
-    """Oddział konta, dla którego obowiązuje wspólna marża (pierwszy pasujący), albo None."""
+    """Oddział, dla którego obowiązuje wspólna marża: wybrany w ofercie (KONTO['oddzial_akt'], gdy konto go ma),
+    inaczej pierwszy pasujący z oddziałów konta; albo None."""
+    akt = KONTO.get("oddzial_akt")
+    if akt in ODDZ_CEN and akt in (KONTO.get("oddzialy_konta") or []):
+        return akt
     for o in KONTO.get("oddzialy_konta") or []:
         if o in ODDZ_CEN:
             return o
@@ -2195,6 +2209,10 @@ def handle(path, body=None, open_path=None):
     u = urllib.parse.urlparse(path)
     qs = urllib.parse.parse_qs(u.query)
     route = u.path
+    od = (body or {}).get("oddzial") if isinstance(body, dict) else None
+    od = od or (qs.get("oddzial") or [""])[0]
+    if od and od in (KONTO.get("oddzialy") or []):   # oddział wybrany w ofercie – od niego zależą ceny wspólne (2026-12-18)
+        KONTO["oddzial_akt"] = od
     cfg = load_cfg()
     ucz_marki(cfg)
     if body and route in ("/api/offer", "/api/pdf", "/api/felgi_oferta", "/api/felgi_pdf") and not modul("ceny"):
