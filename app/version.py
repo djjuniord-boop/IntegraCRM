@@ -14,8 +14,8 @@ CHANGELOG = [
     {
         "version": "1.2.59",
         "date": "2026-12-18",
-        "changes": ["Konta z kilkoma oddziałami: pasek „Oferta dla oddziału” na górze ofert (opony, czujniki, felgi) – nowa oferta zaczyna bez oddziału; bez wyboru program nie szuka, nie liczy i nie robi PDF",
-                    "Zmiana oddziału gotowej oferty tylko z potwierdzeniem; oferta otwarta z Historii wraca ze swoim oddziałem",
+        "changes": ["Konta z kilkoma oddziałami: pasek oddziału na górze ofert – oferta opon (z czujnikami) i oferta felg mają każda swój oddział; każda nowa oferta (także nowe szukanie po gotowej ofercie) zaczyna bez oddziału; bez wyboru program nie szuka, nie liczy i nie robi PDF",
+                    "Zmiana oddziału gotowej oferty tylko z potwierdzeniem – oferta przelicza się i zapisuje z nowym oddziałem; oferta otwarta z Historii wraca ze swoim oddziałem",
                     "Historia ofert: oddział przy każdej ofercie i filtr oddziału",
                     "Ostrzeżenie, gdy auto (numer rejestracyjny) miało już ofertę w innym oddziale",
                     "Nazwa pliku PDF zaczyna się od oddziału (LATEX_WROCLAW, LATEX_OPOLE, STANGUM)",

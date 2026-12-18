@@ -143,4 +143,4 @@ table.hist td:first-child,table.hist th:first-child{text-align:left}table.hist .
 .mzb{margin-bottom:8px;width:auto;padding:6px 12px}
 table.hmac{border-collapse:collapse;margin-top:4px;font-size:12px}table.hmac td,table.hmac th{border:1px solid #e5e5e5;padding:2px 6px;text-align:right;white-space:nowrap}table.hmac th{background:#fafafa;color:#b00012}
 
-.oddzbar{border:2px solid #d0d5dd}.oddzbar.brak{border-color:#b00012;background:#fff5f5}.otag{display:inline-block;font-weight:700;border-radius:999px;padding:1px 8px;font-size:12px}
+.oddzbar{border:2px solid #d0d5dd;position:sticky;top:var(--hdr,62px);z-index:15}.oddzbar.brak{border-color:#b00012;background:#fff5f5}.otag{display:inline-block;font-weight:700;border-radius:999px;padding:1px 8px;font-size:12px}

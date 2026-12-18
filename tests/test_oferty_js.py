@@ -70,11 +70,16 @@ def test_okna_ofert_bez_bledow_js():
             if zap[-2:] != ["/api/logo", "/api/cfg?oddzial=Stangum%20Opole"]:
                 bledy.append("api(): oddział w ścieżce %s" % zap[-2:])
             # oddział oferty (2026-12-18): przy kilku oddziałach nowa oferta bez oddziału, bez wyboru nie ma oferty/PDF; wybór koloruje pasek
-            w = pg.evaluate("""(async()=>{const st=CFG.oddzialy;CFG.oddzialy=['Latex Wrocław','Latex Opole','Stangum Opole'];oddzNowa();let blad='';
+            w = pg.evaluate("""(async()=>{const st=CFG.oddzialy;CFG.oddzialy=['Latex Wrocław','Latex Opole','Stangum Opole'];oddzNowa();FODD='';let blad='';
               try{await api('/api/offer',{})}catch(e){blad=e.message}const bar1=$('#oddzBar').style.display!=='none'&&$('#oddzBar').classList.contains('brak');
-              wybierzOdd('Stangum Opole');const bar2=$('#oddzBar').innerText.includes('Oferta dla oddziału')&&OODD==='Stangum Opole';
-              clearAll();const po=OODD;CFG.oddzialy=st;oddzNowa();return [blad,bar1,bar2,po]})()""")
-            if "Najpierw wybierz oddział" not in w[0] or not w[1] or not w[2] or w[3] != "":
+              wybierzOdd('Stangum Opole');const bar2=$('#oddzBar').innerText.includes('dla oddziału')&&OODD==='Stangum Opole';
+              /* recenzja 1.2.59: oferta felg ma własny oddział – widok felg nie zmienia oddziału oferty opon i odwrotnie */
+              widok('f');const f1=FODD==='';wybierzOdd('Latex Opole');const f2=FODD==='Latex Opole'&&OODD==='Stangum Opole';
+              oddzNowa();const f3=FODD===''&&OODD==='Stangum Opole';widok('o');const f4=$('#oddzBar').innerText.includes('Stangum Opole')&&OODD==='Stangum Opole';
+              /* nowe szukanie po gotowej ofercie = wybór oddziału od nowa */
+              ULS=[{id:1}];oddzNowaOferta();const f5=OODD===''&&ULS.length===0;
+              clearAll();const po=OODD;CFG.oddzialy=st;oddzNowa();widok('o');return [blad,bar1,bar2,po,f1,f2,f3,f4,f5]})()""")
+            if "Najpierw wybierz oddział" not in w[0] or not all(w[1:3]) or w[3] != "" or not all(w[4:]):
                 bledy.append("oddział oferty: %s" % w)
             if pg.evaluate("SORT.k") != "zakup" or pg.evaluate("sorted([{brutto_zak:300},{brutto_zak:200}])[0].brutto_zak") != 200:
                 bledy.append("domyślne sortowanie: zakup brutto od najtańszej")

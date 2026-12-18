@@ -135,6 +135,9 @@ ODDZ_CEN = ("Latex Wrocław", "Stangum Opole")   # oddziały ze wspólną marż�
 MOTYWY = {"Stangum Opole": {"logo": "logo_stangum.png", "k": "#F6A810", "kt": "#B87A00", "kn": "#111"}}
 
 
+ODD_WYM = ("/api/quick", "/api/search", "/api/offer", "/api/pdf", "/api/felgi", "/api/felgi_oferta", "/api/felgi_pdf", "/api/tpms")
+
+
 def motyw_pdf(html, oddzial):
     """Kolory oddziału we wzorze PDF (wzory używają zmiennych CSS --k/--kt/--kn z domyślnymi kolorami Latex)."""
     m = MOTYWY.get(oddzial)
@@ -2215,6 +2218,9 @@ def handle(path, body=None, open_path=None):
     od = od or (qs.get("oddzial") or [""])[0]
     if od and od in (KONTO.get("oddzialy") or []):   # oddział wybrany w ofercie – od niego zależą ceny wspólne (2026-12-18)
         KONTO["oddzial_akt"] = od
+    if (route in ODD_WYM and isinstance(body, dict) and len(KONTO.get("oddzialy") or []) > 1
+            and body.get("oddzial") not in KONTO["oddzialy"]):   # kilka oddziałów: oferta tylko z wybranym oddziałem (recenzja 1.2.59)
+        return 400, {"error": "Najpierw wybierz oddział tej oferty – pasek na górze okna."}
     cfg = load_cfg()
     ucz_marki(cfg)
     if body and route in ("/api/offer", "/api/pdf", "/api/felgi_oferta", "/api/felgi_pdf") and not modul("ceny"):

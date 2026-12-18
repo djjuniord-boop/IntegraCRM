@@ -8,7 +8,7 @@ const PER = 20;
 const zl = (x) => (+x || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " zł";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ODD_WYM = ["/api/quick", "/api/search", "/api/offer", "/api/pdf"];   // bez oddziału oferty – nie (2026-12-18)
-async function api(p, b) { if (ODD_WYM.includes(p.split("?")[0]) && CFG && CFG.oddzialy) oddzWymagaj(); const [code, body] = await Silnik.handle(p, b === undefined ? null : b); if (code >= 400) throw new Error((body && body.error) || "Błąd programu"); return body; }
+async function api(p, b) { if (ODD_WYM.includes(p.split("?")[0]) && CFG && CFG.oddzialy) { oddzWymagaj(); if (b && typeof b === "object" && !("oddzial" in b) && OODD) b = Object.assign({}, b, { oddzial: OODD }); } const [code, body] = await Silnik.handle(p, b === undefined ? null : b); if (code >= 400) throw new Error((body && body.error) || "Błąd programu"); return body; }
 function msg(el, t, e) { $(el).innerHTML = t ? `<div class="msg ${e ? "e" : "i"}">${esc(t)}</div>` : ""; }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (el.hidden = true), 2200); }
 const LSx = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -105,7 +105,7 @@ function keepOrClear() { if (VEH.length === 1 && !vehicles().length) VEH = []; }
 
 // ------------------------------------------------ szybkie polecenie, tekst
 async function quick() {
-  const b = $("#bQ"); b.disabled = true;
+  const b = $("#bQ"); b.disabled = true; oddzNowaOferta();
   try {
     const j = await api("/api/quick", { text: $("#quick").value });
     if (!j.pojazdy.length) throw new Error("Nie rozpoznałem rozmiaru, marki, sezonu ani indeksu / kodu producenta – wpisz np. 205/55 R16 albo 2055516.");
@@ -134,7 +134,7 @@ async function parsePaste() {
 // ------------------------------------------------ wyszukiwanie i lista opon
 const newOid = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 async function search() {
-  const b = $("#bS"); b.disabled = true; msg("#sMsg", "Szukam w xPartner…");
+  const b = $("#bS"); b.disabled = true; msg("#sMsg", "Szukam w xPartner…"); oddzNowaOferta();
   try {
     const req = { pojazdy: vehicles(), sezony: chipVals("sez"), klasy: chipVals("kl"), producenci: PROD, min_stan: +$("#minstan").value, tylko_runflat: $("#rf").checked };
     if (!req.pojazdy.some((v) => v.nowe)) throw new Error("Wpisz rozmiar opony i ilość większą od 0.");
@@ -268,7 +268,7 @@ async function offer(quiet) {
 }
 // oddział oferty (jak w Panelu, 2026-12-18): przy kilku oddziałach nowa oferta zaczyna bez oddziału – nie przechodzi z poprzedniej
 let OODD = "", HSNAP = null, HDATA = "";
-const ODD_KOL = { "Latex Wrocław": ["#E30613", "#fff"], "Latex Opole": ["#8E0E18", "#fff"], "Stangum Opole": ["#F6A810", "#111"] };
+const ODD_KOL = { "Latex Wrocław": ["#E30613", "#fff"], "Latex Opole": ["#1D3F8F", "#fff"], "Stangum Opole": ["#F6A810", "#111"] };
 const oddzWielu = () => (CFG.oddzialy || []).length > 1;
 function oddzTag(o) { const c = ODD_KOL[o] || ["#475467", "#fff"]; return o ? `<span class="otag" style="background:${c[0]};color:${c[1]}">${esc(o)}</span>` : ""; }
 function drawOddzBar() { const b = $("#oddzBar"); if (!b) return; const od = CFG.oddzialy || []; b.hidden = od.length < 2; if (b.hidden) return;
@@ -276,12 +276,14 @@ function drawOddzBar() { const b = $("#oddzBar"); if (!b) return; const od = CFG
   b.innerHTML = (OODD ? '<div class="lbl">Oferta dla oddziału</div>' : '<div class="lbl" style="color:#b00012">Wybierz oddział tej oferty</div>') +
     '<div class="row" style="flex-wrap:wrap;gap:6px">' + od.map((o) => { const c = ODD_KOL[o] || ["#475467", "#fff"], on = o === OODD;
       return `<button class="btn ${on ? "" : "sec"}" data-o="${esc(o)}" onclick="wybierzOdd(this.dataset.o)" ${on ? `style="background:${c[0]};color:${c[1]};border-color:${c[0]}"` : ""}>${on ? "✔ " : ""}${esc(o)}</button>`; }).join("") + "</div>"; }
-function wybierzOdd(v) { if (v === OODD) return; if (OODD && ULS.length && !confirm(`Zmienić oddział tej oferty z „${OODD}” na „${v}”?\n\nCeny, dane firmy i wygląd PDF zmienią się na oddział ${v}.`)) return; setOdd(v); }
+function wybierzOdd(v) { if (v === OODD) return; if ((ULS.length || HDATA) && !confirm(OODD ? `Zmienić oddział tej oferty z „${OODD}” na „${v}”?\n\nCeny, dane firmy i wygląd PDF zmienią się na oddział ${v}, a oferta przeliczy się od nowa.` : `Ustawić oddział „${v}” dla tej oferty?`)) return; setOdd(v); }
 function oddzWymagaj() { if (oddzWielu() && !OODD) { const b = $("#oddzBar"); if (b) b.scrollIntoView({ behavior: "smooth", block: "center" });
-  throw new Error("Najpierw wybierz oddział tej oferty – na górze ekranu Oferty."); } }
-function setOdd(v) { OODD = v; drawOddzBar(); ["#qMsg", "#sMsg"].forEach((x) => { if ($(x) && /oddział/.test($(x).textContent)) msg(x, ""); });
-  const st = CFG.ceny_oddzial || "";   // inny oddział = inne ceny wspólne (Stangum) – oferta od nowa
-  loadCfg().then(() => { if ((CFG.ceny_oddzial || "") !== st && ULS.length) offer(); }).catch(() => {}); }
+  throw new Error("Najpierw wybierz oddział tej oferty (" + (CFG.oddzialy || []).join(" / ") + ") – na górze ekranu Oferty."); } }
+function setOdd(v) { OODD = v; drawOddzBar(); ["#qMsg", "#sMsg", "#oMsg"].forEach((x) => { if ($(x) && /oddział/.test($(x).textContent)) msg(x, ""); });
+  // inny oddział = inne ceny, dane i zapis w Historii – gotowa oferta zawsze przeliczana od nowa (recenzja 1.2.59)
+  loadCfg().then(() => { if (ULS.length || HDATA) offer(); }).catch(() => {}); }
+// nowe szukanie po gotowej ofercie = nowa oferta: oddział wybiera się od nowa (decyzja właściciela 2026-12-18)
+function oddzNowaOferta() { if (oddzWielu() && OODD && ULS.length) { OODD = ""; ULS = []; HDATA = ""; HSNAP = null; $("#outCard").hidden = true; drawOddzBar(); } }
 function drawUl() {
   const od = CFG.oddzialy || []; if (!oddzWielu()) OODD = od[0] || "";
   $("#ul").innerHTML = '<div class="lbl">PDF oferty dla klienta – jeden model opony, każda usługa osobno</div>' +
@@ -383,7 +385,7 @@ async function restoreHist(id) {
     $("#klient").value = r.klient || ""; VEH = []; (r.pojazdy || []).forEach(addVeh); if (!VEH.length) addVeh({}); drawVeh();
     SEL = new Set(r.sel && r.sel.length ? r.sel : Object.entries(r.wybor || {}).flatMap(([s, g]) => Object.entries(g).flatMap(([z, l]) => l.map((i) => s + "|" + z + "|" + i))));
     RES = null; $("#res").innerHTML = '<p class="muted">Oferta z historii (' + esc(r.data) + '). Aby wybrać inne opony, użyj „Szukaj w xPartner”.</p>'; $("#resCard").hidden = false;
-    ORABAT = r.rabat ?? ""; CENY = r.ceny || {}; ORABW = r.rabat_wym ?? ""; CENYW = r.ceny_wym || {}; { const od = CFG.oddzialy || []; const o = od.includes(r.oddzial) ? r.oddzial : (oddzWielu() ? "" : od[0] || ""); if (o !== OODD) setOdd(o); } OSOBNO = r.osobno ?? null; HSNAP = r.snap && r.snap.length ? r.snap : null; HDATA = r.data || ""; OID = newOid(); $("#oukl").value = r.uwagi_kl || ""; $("#outCard").hidden = true; updCnt(); await offer();
+    ORABAT = r.rabat ?? ""; CENY = r.ceny || {}; ORABW = r.rabat_wym ?? ""; CENYW = r.ceny_wym || {}; { const od = CFG.oddzialy || []; const o = od.includes(r.oddzial) ? r.oddzial : (oddzWielu() ? "" : od[0] || ""); if (o !== OODD) { OODD = o; drawOddzBar(); loadCfg().catch(() => {}); } } OSOBNO = r.osobno ?? null; HSNAP = r.snap && r.snap.length ? r.snap : null; HDATA = r.data || ""; OID = newOid(); $("#oukl").value = r.uwagi_kl || ""; $("#outCard").hidden = true; updCnt(); await offer();
   } catch (e) { toast(e.message); }
 }
 

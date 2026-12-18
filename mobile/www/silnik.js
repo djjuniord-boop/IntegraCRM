@@ -824,6 +824,8 @@
     const u = new URL(path, "http://x"), route = u.pathname, qs = u.searchParams;
     const od = (body && typeof body === "object" && body.oddzial) || qs.get("oddzial") || "";
     if (od && (S.KONTO.oddzialy || []).includes(od)) S.KONTO.oddzial_akt = od;   // oddział oferty – ceny wspólne (jak silnik.py)
+    if (["/api/quick", "/api/search", "/api/offer", "/api/pdf"].includes(route) && body && typeof body === "object" && (S.KONTO.oddzialy || []).length > 1
+        && !(S.KONTO.oddzialy || []).includes(body.oddzial)) return [400, { error: "Najpierw wybierz oddział tej oferty – na górze ekranu Oferty." }];
     const cfg = S.load_cfg();
     S.ucz_marki(cfg);
     // bez uprawnienia „Oferty – własne ceny i rabaty”: tylko ceny wyliczone (jak handle() w silnik.py, 2026-11-27)

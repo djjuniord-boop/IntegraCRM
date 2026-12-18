@@ -18,3 +18,5 @@ data/statystyki_*
 
 # rejestr audytu bezpieczeństwa – repozytorium jest publiczne
 .security-audit/
+zrzuty/
+app/oferty/_demo.html
