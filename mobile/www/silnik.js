@@ -51,9 +51,11 @@
   // marża i ceny usług wspólne dla oddziału – zmienia tylko administrator (jak CENY_WSPOLNE w silnik.py)
   const CENY_USLUG = ["wymiana_kolo", "wymiana_suv", "wymiana_dost", "tpms_cena", "przech_opony_do19", "przech_opony_pow19", "przech_kola_do19", "przech_kola_pow19"];
   const CENY_WSPOLNE = ["narzut_tryb", "marza_proc", "progi"].concat(CENY_USLUG, ["rabat_max_opony", "rabat_max_wym"]);
-  const ODDZ_CEN = ["Latex Wrocław"];
+  const ODDZ_CEN = ["Latex Wrocław", "Stangum Opole"];   // Stangum – własne ceny wspólne (2026-12-18)
   S.CENY_WSPOLNE = CENY_WSPOLNE;
-  S.oddzial_cen = () => (S.KONTO.oddzialy_konta || []).find((o) => ODDZ_CEN.includes(o)) || null;
+  S.oddzial_cen = () => { const k = S.KONTO.oddzialy_konta || [], a = S.KONTO.oddzial_akt;   // wybrany w ofercie, jak w silnik.py
+    if (a && ODDZ_CEN.includes(a) && (k.includes(a) || S.KONTO.admin)) return a; if (a && k.includes(a)) return null;
+    return k.find((o) => ODDZ_CEN.includes(o)) || null; };
   S.save_cfg = async function (cfg) {
     const dane = {};
     for (const k of Object.keys(DEFAULT_CFG)) if (k in cfg) dane[k] = cfg[k];
@@ -793,7 +795,7 @@
   S.uwagi_pdf = function (html, txt) {
     if (!txt) return html;
     const ramka = '<div class="ukl" style="margin:8px 0 0;padding:6px 12px;border:1px solid #ddd;border-left:4px solid #141414;border-radius:8px;' +
-      'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:#E30613;' +
+      'font-size:9pt;line-height:1.35;color:#222;break-inside:avoid;overflow-wrap:anywhere;word-break:break-word"><b style="display:block;font-size:7.5pt;letter-spacing:.06em;color:var(--kt,#E30613);' +
       'text-transform:uppercase">Uwagi</b>' + esc(txt) + "</div>";
     return html.split('<div class="cta">').join(ramka + '<div class="cta">');
   };
@@ -820,6 +822,8 @@
   S.modul = (nazwa) => !!(S.KONTO.admin || (S.KONTO[nazwa] ?? true));
   S.handle = async function (path, body) {
     const u = new URL(path, "http://x"), route = u.pathname, qs = u.searchParams;
+    const od = (body && typeof body === "object" && body.oddzial) || qs.get("oddzial") || "";
+    if (od && (S.KONTO.oddzialy || []).includes(od)) S.KONTO.oddzial_akt = od;   // oddział oferty – ceny wspólne (jak silnik.py)
     const cfg = S.load_cfg();
     S.ucz_marki(cfg);
     // bez uprawnienia „Oferty – własne ceny i rabaty”: tylko ceny wyliczone (jak handle() w silnik.py, 2026-11-27)
@@ -828,7 +832,8 @@
     try {
       if (body === null || body === undefined) {
         if (route === "/api/cfg") { const c = Object.assign({}, cfg); c.login = cfg.login ? "tak" : ""; c.password = ""; c.marki_xp = MARKI_STALE; c.oddzialy = S.KONTO.oddzialy || []; c.oddzialy_dane = S.KONTO.oddzialy_dane || {}; c.admin = !!S.KONTO.admin;
-          c.mod_ceny = S.modul("ceny"); c.ceny_oddzial = S.oddzial_cen() || ""; c.ceny_edycja = !c.ceny_oddzial || !!S.KONTO.admin; return [200, c]; }
+          c.mod_ceny = S.modul("ceny"); c.ceny_oddzial = S.oddzial_cen() || ""; c.ceny_edycja = !c.ceny_oddzial || !!S.KONTO.admin;
+          c.ceny_brak = !!(c.ceny_oddzial && !(S.KONTO.ceny_oddz || {})[c.ceny_oddzial]); return [200, c]; }
         if (route === "/api/history") {
           if (qs.get("id")) { const r = S.HIST ? await S.HIST.get_id(qs.get("id")) : null; return r ? [200, r] : [404, { error: "Brak oferty" }]; }
           return [200, { lista: await S.list_hist(qs.get("q") || ""), admin: !!(S.HIST && S.HIST.admin), me: ((S.HIST && S.HIST.me) || "").toLowerCase() }];

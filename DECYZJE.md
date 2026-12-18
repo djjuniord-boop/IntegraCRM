@@ -129,3 +129,10 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
   administrator w programie; domyślnie cofanie „przywiezione” tylko admin, numer/lokalizację – wszyscy. (2026-11-25)
 - Aplikacja Android wznowiona: Wyniki, Oferta opon, Depozyt (zakładki wg modułów konta; magazynier – sam Depozyt).
   Zamówień w telefonie nie ma. Lista do przygotowania: wczytywana w Panelu, zapisywana w bazie, otwierana w telefonie. (2026-11-25)
+
+## STANGUM OPOLE (2026-12-18)
+- Oddział „Stangum Opole” w ofertach: dane kontaktowe ze stangum.pl (app_config `oddzialy`), logo `app/assets/logo_stangum.png`,
+  kolory PDF ofert opon i felg jak stangum.pl (pomarańczowy #F6A810, tekst akcentu #B87A00, czarny tekst na pomarańczowym).
+- Ceny wspólne Stangum ustala administrator (jak Wrocław) – osobny wpis w `oferty_ceny`; obowiązują wg oddziału wybranego w ofercie.
+- Grafika na Facebooka i PDF w aplikacji na telefon – na razie wygląd Latex (decyzja właściciela: tylko PDF ofert i dane/teksty).
+

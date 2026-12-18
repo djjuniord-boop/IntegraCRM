@@ -1,21 +1,21 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8"><title>{{nr}}</title>
 <!-- Wzór PDF oferty na felgi (same felgi albo komplet). Styl jak oferta opon (pdf_wzor.html); duże zdjęcie felgi z xPartner. -->
-<style>
+<style>:root{--k:#E30613;--kt:#E30613;--kn:#fff}
 @page{size:A4;margin:0}*{box-sizing:border-box}
 body{margin:0;font:10pt/1.4 "Segoe UI",Roboto,Arial,sans-serif;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:210mm;height:296mm;padding:14mm 15mm 9mm;position:relative;overflow:hidden;display:flex;flex-direction:column}
 .r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}
-.band{margin:-14mm -15mm 0;padding:8mm 15mm 5mm;background:#fff;color:#141414;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #E30613}
+.band{margin:-14mm -15mm 0;padding:8mm 15mm 5mm;background:#fff;color:#141414;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--k)}
 .lg img{height:40px;display:block}
 .firma{text-align:right;font-size:8.3pt;color:#555;line-height:1.45}.firma b{color:#141414;font-size:10pt}
 .meta{display:flex;gap:8px;margin:10px 0}.meta div{flex:1;border:1px solid #ddd;border-radius:6px;padding:6px 10px;font-size:9pt}.meta small{display:block;color:#888;font-size:7.5pt}
-.tag{align-self:flex-start;display:inline-block;background:#E30613;color:#fff;font-size:8pt;font-weight:800;padding:2px 9px;border-radius:9px;letter-spacing:.05em}
+.tag{align-self:flex-start;display:inline-block;background:var(--k);color:var(--kn);font-size:8pt;font-weight:800;padding:2px 9px;border-radius:9px;letter-spacing:.05em}
 h1{font-size:17pt;line-height:1.15;margin:4px 0 10px;color:#141414}
 .top{display:flex;gap:6mm;align-items:flex-start}.top .k1{width:60mm;flex:none}.top .k2{flex:1;min-width:0}.top .k3{width:60mm;flex:none}
 .foto{width:100%;border-radius:6px;display:block}
 .par div{border-bottom:1px solid #e6e6e6;padding:4px 0}.par span{display:block;color:#888;font-size:7.5pt;text-transform:uppercase}.par b{color:#141414}
 .pr{border:2px solid #141414;color:#141414;border-radius:10px;padding:12px;text-align:right}.pr small{display:block;color:#777;font-size:7.5pt;text-transform:uppercase}
-.pr .b{font-size:22pt;font-weight:800;line-height:1.1}.pr .n{color:#555;font-size:9pt;margin-bottom:8px}.pr .t{border-top:1px solid #ccc;padding-top:8px;margin-top:6px}.pr .t .b{color:#E30613;font-size:18pt}
+.pr .b{font-size:22pt;font-weight:800;line-height:1.1}.pr .n{color:#555;font-size:9pt;margin-bottom:8px}.pr .t{border-top:1px solid #ccc;padding-top:8px;margin-top:6px}.pr .t .b{color:var(--kt);font-size:18pt}
 .eul{border:1.5px solid #1d4f9c;border-radius:4px;padding:6px;font-size:8pt;margin-top:8px}.top .k1 .eul{margin-top:0}
 .euh{display:flex;align-items:center;gap:6px;border-bottom:2px solid #1d4f9c;color:#1d4f9c;padding:2px 2px 3px}.euh i{color:#1d4f9c;font-style:normal}.ean{margin-left:auto;font-size:7pt}
 .eus{font-size:7.5pt;color:#555;margin:4px 0;border-bottom:1px solid #ddd;padding-bottom:3px}.eug{display:flex;gap:6px}.eug>div{flex:1}.ec{font-size:7pt;color:#555;margin-bottom:2px}
@@ -23,16 +23,16 @@ h1{font-size:17pt;line-height:1.15;margin:4px 0 10px;color:#141414}
 .er span{display:inline-block;height:11px;font-size:7pt;font-weight:800;padding-left:3px;line-height:11px;clip-path:polygon(0 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,0 100%)}
 .er b{background:#111;color:#fff;font-size:8pt;padding:0 5px;border-radius:2px;line-height:12px}.euf{margin-top:5px;border-top:1px solid #ddd;padding-top:4px}
 .eprel{display:block;width:100%;height:auto;margin-top:8px}.top .k1 .eprel{margin-top:0}.eprel-t{font-size:7pt;color:#888;margin-top:2px}
-h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;padding-left:8px}
+h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid var(--k);padding-left:8px}
 .kal{width:100%;border-collapse:collapse;font-size:9.3pt}.kal th{border-bottom:2px solid #141414;color:#141414;text-align:left;padding:6px;font-size:8.5pt}.kal td{padding:6px;border-bottom:1px solid #e6e6e6}
-.kal tr.p td{border-bottom:1px solid #e6e6e6}.kal tr.s td{border:none;padding:2px 6px;color:#666}.kal tr.rab td{border:none;padding:2px 6px;color:#141414}.kal tr.rab b{color:#E30613}
-.kal tr.sum td{border-top:2px solid #E30613;border-bottom:2px solid #E30613;color:#E30613;font-weight:800;font-size:12.5pt;padding:8px 6px}
+.kal tr.p td{border-bottom:1px solid #e6e6e6}.kal tr.s td{border:none;padding:2px 6px;color:#666}.kal tr.rab td{border:none;padding:2px 6px;color:#141414}.kal tr.rab b{color:var(--kt)}
+.kal tr.sum td{border-top:2px solid var(--k);border-bottom:2px solid var(--k);color:var(--kt);font-weight:800;font-size:12.5pt;padding:8px 6px}
 .war{font-size:8.5pt;color:#666;margin-top:10px}
-.kal .rb{color:#E30613;font-weight:700}.kal tr.osz td{border:none;padding:3px 6px;color:#E30613;font-size:9pt}
-.pr .przed{font-size:9.5pt;color:#777}.pr .przed s{color:#999}.pr .przed span{color:#E30613;font-weight:700;margin-left:4px}
-.cta{margin-top:14px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;color:#141414;border-radius:10px;padding:12px 18px;border-left:6px solid #E30613}
+.kal .rb{color:var(--kt);font-weight:700}.kal tr.osz td{border:none;padding:3px 6px;color:var(--kt);font-size:9pt}
+.pr .przed{font-size:9.5pt;color:#777}.pr .przed s{color:#999}.pr .przed span{color:var(--kt);font-weight:700;margin-left:4px}
+.cta{margin-top:14px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;color:#141414;border-radius:10px;padding:12px 18px;border-left:6px solid var(--k)}
 .tels{text-align:right}.kom{font-size:13pt;font-weight:700;white-space:nowrap;color:#141414;line-height:1.3}
-.cta span{color:#666;font-size:9pt}.cta b{font-size:12pt}.cta .tel{font-size:20pt;font-weight:800;white-space:nowrap;color:#E30613}
+.cta span{color:#666;font-size:9pt}.cta b{font-size:12pt}.cta .tel{font-size:20pt;font-weight:800;white-space:nowrap;color:var(--kt)}
 .foot{margin-top:auto;border-top:1px solid #ddd;padding-top:5px;display:flex;justify-content:space-between;font-size:8pt;color:#888}.cta{margin-bottom:8px}
 /* długa kalkulacja (dużo pozycji, rabaty, auto) – mniejsze zdjęcie i ciaśniej, żeby dół oferty nie nachodził na stopkę (2026-11-27) */
 .dlugi .fbig{height:58mm}.dlugi .top .k1{width:66mm}.dlugi .par div{padding:2px 0}.dlugi .par span{font-size:7pt}.dlugi .par b{font-size:9pt}.dlugi .meta .au{flex:2.2}.dlugi .fmini img{width:15mm;height:15mm}.dlugi h1{font-size:15pt;margin:3px 0 7px}.dlugi .meta{margin:7px 0}.dlugi h2{margin:9px 0 4px}.dlugi .kal{font-size:9pt}.dlugi .kal td{padding:4px 6px}.dlugi .wsp{margin:6px 0 0}.dlugi .wsp .wk{padding:4px 7px;font-size:8pt}.dlugi .kal th{padding:4px 6px}.dlugi .kal tr.sum td{padding:6px}.dlugi .war{margin-top:6px}.dlugi .cta{margin-top:8px;padding:9px 16px}.dlugi .cta .tel{font-size:17pt}
@@ -40,15 +40,15 @@ h2{font-size:11pt;margin:14px 0 6px;color:#141414;border-left:4px solid #E30613;
 .fbig{width:100%;height:88mm;object-fit:contain;background:#f6f6f6;border-radius:8px;display:block}
 .fmini{display:flex;gap:2mm;margin-top:2mm}.fmini img{width:20mm;height:20mm;object-fit:contain;background:#f6f6f6;border-radius:5px;border:1px solid #e6e6e6}
 .fbrak{height:60mm;border-radius:8px;background:#f6f6f6;display:flex;align-items:center;justify-content:center;color:#999;font-size:9pt}
-.wsp{display:flex;gap:2mm;align-items:stretch;margin:9px 0 2px}.wsp .wt{font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:#E30613;text-transform:uppercase;display:flex;align-items:center;width:22mm;line-height:1.2;flex:none}
+.wsp{display:flex;gap:2mm;align-items:stretch;margin:9px 0 2px}.wsp .wt{font-size:7.5pt;font-weight:800;letter-spacing:.06em;color:var(--kt);text-transform:uppercase;display:flex;align-items:center;width:22mm;line-height:1.2;flex:none}
 .wsp .wk{flex:1;background:#f4f4f5;border-radius:7px;padding:5px 8px;font-size:8.5pt;line-height:1.25;min-width:0}.wsp .wk small{display:block;color:#777;font-size:7pt}.wsp .wk b{color:#141414}
 .kal td small{display:block;color:#888;font-size:7.5pt}
-.kal .rb{color:#E30613;font-weight:700}.kal tr.osz td{border:none;padding:3px 6px;color:#E30613;font-size:9pt}
-.pr .przed{font-size:9.5pt;color:#777}.pr .przed s{color:#999}.pr .przed span{color:#E30613;font-weight:700;margin-left:4px}
+.kal .rb{color:var(--kt);font-weight:700}.kal tr.osz td{border:none;padding:3px 6px;color:var(--kt);font-size:9pt}
+.pr .przed{font-size:9.5pt;color:#777}.pr .przed s{color:#999}.pr .przed span{color:var(--kt);font-weight:700;margin-left:4px}
 
 .wsp .wk .wc{display:block;margin-top:2px;color:#444;font-size:7.6pt}.wsp .wk .wc s,.wsp .wk .wc b{white-space:nowrap}.wsp .wk .wc s{color:#999}.wsp .wk .wc b{color:#141414}
 </style></head><body><div class="page{{#dlugi}} dlugi{{/dlugi}}">
-<div class="band"><div class="lg"><img src="{{{logo}}}" alt="Latex"></div>
+<div class="band"><div class="lg"><img src="{{{logo}}}" alt="Logo"></div>
 <div class="firma"><b>{{o_nazwa}}</b><br>{{o_adres}}<br>tel. {{o_tel}}<br>{{o_www}}{{#o_www}}{{#o_email}} · {{/o_email}}{{/o_www}}{{o_email}}</div></div>
 <div class="meta"><div><small>Oferta nr</small><b>{{nr}}</b> · {{data}}</div>{{#klient}}<div><small>Dla</small><b>{{klient}}</b></div>{{/klient}}{{#auto}}<div class="au"><small>Dobrane do</small><b>{{auto}}</b></div>{{/auto}}<div><small>Ważna do</small><b>{{wazna}}</b></div></div>
 <span class="tag">{{tag}}</span><h1>{{tytul}}</h1>

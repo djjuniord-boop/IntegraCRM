@@ -266,7 +266,9 @@ async function offer(quiet) {
   b.disabled = false;
 }
 let OODD = (() => { try { return localStorage.getItem("oferty_oddzial") || ""; } catch (e) { return ""; } })(), HSNAP = null, HDATA = "";
-function setOdd(v) { OODD = v; try { localStorage.setItem("oferty_oddzial", v); } catch (e) {} }
+function setOdd(v) { OODD = v; try { localStorage.setItem("oferty_oddzial", v); } catch (e) {}
+  const st = CFG.ceny_oddzial || "";   // inny oddział = inne ceny wspólne (Stangum) – oferta od nowa
+  loadCfg().then(() => { if ((CFG.ceny_oddzial || "") !== st && ULS.length) offer(); }).catch(() => {}); }
 function drawUl() {
   const od = CFG.oddzialy || []; if (!od.includes(OODD)) OODD = od[0] || "";
   $("#ul").innerHTML = '<div class="lbl">PDF oferty dla klienta – jeden model opony, każda usługa osobno</div>' +
@@ -374,7 +376,7 @@ async function restoreHist(id) {
 
 // ------------------------------------------------ ustawienia
 async function loadCfg() {
-  CFG = await api("/api/cfg");
+  CFG = await api("/api/cfg" + (OODD ? "?oddzial=" + encodeURIComponent(OODD) : ""));
   try { $("#wzor").textContent = CFG.narzut_tryb === "kwota" ? "cena = zakup brutto + " + (CFG.progi || []).map((p) => (p.do == null ? "powyżej" : "do " + p.do + " zł") + ": " + p.kwota + " zł").join(", ") : "cena = zakup netto + " + CFG.marza_proc + "% + VAT"; } catch (e) {}
   if ($("#minstan").value === "") $("#minstan").value = CFG.min_stan;
   if (!CFG.login) msg("#qMsg", "Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora o wpisanie go w Panelu (UŻYTKOWNICY → konto → xPartner).", 1);
