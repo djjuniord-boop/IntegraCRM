@@ -1,7 +1,7 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.59"
-RELEASED = "2026-12-18"
+VERSION = "1.2.60"
+RELEASED = "2026-12-19"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
 # w Ustawieniach (data/config.json -> update_source). Puste = aktualizacje wyłączone.
@@ -11,6 +11,16 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.60",
+        "date": "2026-12-19",
+        "changes": ["Konta xPartner oddziałów: każdy oddział (Latex Wrocław, Latex Opole, Stangum Opole) może mieć osobne konto API – wyszukiwanie, ceny zakupu i stany, koszyk i zamówienie idą z konta oddziału oferty",
+                    "Koszyk ma oddział – ten z oferty, z której dodano pierwszą pozycję (widać go w nagłówku koszyka i przy potwierdzeniu); pozycji z oferty innego oddziału nie da się dołożyć, adres dostawy jest sprawdzany z listą adresów tego oddziału",
+                    "Zamówienia xPartner: przełącznik oddziału u góry okna – lista zamówień, zrealizowanych i faktur z konta wybranego oddziału",
+                    "Przy kilku oddziałach zamówienie idzie wyłącznie z konta oddziału – dopóki administrator go nie wpisze, zamawianie dla tego oddziału jest wstrzymane (wyszukiwanie działa kontem podstawowym)",
+                    "UŻYTKOWNICY → konto osoby: jedna tabela kont xPartner – konto podstawowe i konto każdego oddziału (login, hasło, stan)",
+                    "Aplikacja na telefon: wyszukiwanie z konta oddziału oferty"],
+    },
     {
         "version": "1.2.59",
         "date": "2026-12-18",

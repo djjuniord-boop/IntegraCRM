@@ -84,17 +84,18 @@ class UserDialog(tk.Toplevel):
 
         # OFERTY OPON: konto API xPartner tej osoby (każdy ma swoje; hasło nie jest pokazywane)
         self.v_xp_login, self.v_xp_pass = tk.StringVar(), tk.StringVar()
-        tk.Label(self, text="xPartner – konto podstawowe (gdy oddział nie ma swojego konta)", bg=SURFACE, fg=INK,
-                 font=f.label).pack(anchor="w", pady=(10, 0))
-        xr = tk.Frame(self, bg=SURFACE)
-        xr.pack(anchor="w", pady=(2, 0))
-        tk.Label(xr, text="Login", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=0, sticky="w")
-        tk.Label(xr, text="Hasło", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=1, sticky="w", padx=(10, 0))
-        tk.Entry(xr, textvariable=self.v_xp_login, width=20, font=f.body, relief="solid", bd=1).grid(row=1, column=0, ipady=3)
-        tk.Entry(xr, textvariable=self.v_xp_pass, show="•", width=20, font=f.body, relief="solid", bd=1).grid(
-            row=1, column=1, ipady=3, padx=(10, 0))
-        self.xp_info = tk.Label(self, text="Puste hasło = bez zmiany." if u else "Wpisz login i hasło API xPartner (moduł Oferty).", bg=SURFACE, fg=MUTED, font=f.small)
-        self.xp_info.pack(anchor="w")
+        # jedna tabela: konto podstawowe + konta oddziałów (recenzja 1.2.60 – niższe okno)
+        tk.Label(self, text="xPartner – konta API (oferta i zamówienie z konta oddziału; puste hasło = bez zmiany)",
+                 bg=SURFACE, fg=INK, font=f.label).pack(anchor="w", pady=(10, 0))
+        xo = tk.Frame(self, bg=SURFACE)
+        xo.pack(anchor="w", pady=(2, 0))
+        for c, t in enumerate(("Konto", "Login", "Hasło")):
+            tk.Label(xo, text=t, bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=c, sticky="w", padx=(8 if c else 0, 0))
+        tk.Label(xo, text="Podstawowe", bg=SURFACE, fg=INK, font=f.small).grid(row=1, column=0, sticky="w")
+        tk.Entry(xo, textvariable=self.v_xp_login, width=16, font=f.body, relief="solid", bd=1).grid(row=1, column=1, ipady=2, padx=(8, 0), pady=1)
+        tk.Entry(xo, textvariable=self.v_xp_pass, show="•", width=14, font=f.body, relief="solid", bd=1).grid(row=1, column=2, ipady=2, padx=(8, 0), pady=1)
+        self.xp_info = tk.Label(xo, text="" if u else "wpisz login i hasło API", bg=SURFACE, fg=MUTED, font=f.small)
+        self.xp_info.grid(row=1, column=3, sticky="w", padx=(6, 0))
         self._xp_old_login = ""
         if u:
             def load_xp():
@@ -113,24 +114,16 @@ class UserDialog(tk.Toplevel):
                     if not self.winfo_exists():
                         return
                     self._xp_old_login = r.get("xp_login") or ""
-                    self.v_xp_login.set(self._xp_old_login)
-                    self.xp_info.config(text="Hasło zapisane – puste pole = bez zmiany." if jest
-                                        else "Brak hasła – wpisz, żeby moduł Oferty działał.")
+                    if not self.v_xp_login.get().strip():   # nie nadpisuj tego, co admin już wpisał
+                        self.v_xp_login.set(self._xp_old_login)
+                    self.xp_info.config(text="hasło zapisane" if jest else "brak hasła")
                 app.after(0, show)
             threading.Thread(target=load_xp, daemon=True).start()
 
         # konta xPartner oddziałów (2026-12-18): oferta / zamówienie oddziału idzie z jego konta; zamówienie przy kilku
         # oddziałach – tylko z konta oddziału (sprawdza serwer). Hasło: puste = bez zmiany; nie jest pokazywane.
-        from cloud import BRANCHES as _BR
-        tk.Label(self, text="xPartner – konta oddziałów (każdy serwis ma osobne konto)", bg=SURFACE, fg=INK,
-                 font=f.label).pack(anchor="w", pady=(10, 0))
-        xo = tk.Frame(self, bg=SURFACE)
-        xo.pack(anchor="w", pady=(2, 0))
-        tk.Label(xo, text="Oddział", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=0, sticky="w")
-        tk.Label(xo, text="Login", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=1, sticky="w", padx=(8, 0))
-        tk.Label(xo, text="Hasło", bg=SURFACE, fg=MUTED, font=f.small).grid(row=0, column=2, sticky="w", padx=(8, 0))
         self._xo = {}   # oddział -> (login StringVar, hasło StringVar, etykieta stanu, stary login)
-        for i, br in enumerate(_BR, 1):
+        for i, br in enumerate(cloud.BRANCHES, 2):
             vl, vp = tk.StringVar(), tk.StringVar()
             tk.Label(xo, text=br, bg=SURFACE, fg=INK, font=f.small).grid(row=i, column=0, sticky="w")
             tk.Entry(xo, textvariable=vl, width=16, font=f.body, relief="solid", bd=1).grid(row=i, column=1, ipady=2, padx=(8, 0), pady=1)
@@ -156,7 +149,8 @@ class UserDialog(tk.Toplevel):
                     for br, v in self._xo.items():
                         r = d.get(br) or {}
                         v[3] = r.get("login") or ""
-                        v[0].set(v[3])
+                        if not v[0].get().strip():
+                            v[0].set(v[3])
                         v[2].config(text=("hasło zapisane" if r.get("ma_haslo") else "brak hasła") if v[3] else "brak konta", fg=MUTED)
                 app.after(0, show)
             threading.Thread(target=load_xo, daemon=True).start()

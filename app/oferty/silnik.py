@@ -1533,7 +1533,7 @@ def _felga_po_id(kat, fid, m, vat, cena=None):
     return None
 
 
-CZESCI_XP = {}   # id -> (czas, produkt): opony i czujniki do oferty felg, sprawdzone w xPartner (2 min)
+CZESCI_XP = {}   # (konto oddziału, id) -> (czas, produkt): opony i czujniki do oferty felg, sprawdzone w xPartner (2 min)
 
 
 def _czesc_xp(cfg, x, co):
@@ -1541,13 +1541,14 @@ def _czesc_xp(cfg, x, co):
     if not isinstance(x, dict) or not str(x.get("id") or "").strip().isdigit():
         return None
     pid = int(x["id"])
-    t, p = CZESCI_XP.get(pid, (0, None))
+    klucz = (cfg.get("oddzial_xp") or "", pid)   # ceny zakupu mogą się różnić między kontami oddziałów (recenzja 1.2.60)
+    t, p = CZESCI_XP.get(klucz, (0, None))
     if not p or time.time() - t > 120:
         try:
             p = get_product(cfg, pid)
         except Exception:
             raise ApiError("Nie udało się sprawdzić ceny %s w xPartner – spróbuj za chwilę." % co)
-        CZESCI_XP[pid] = (time.time(), p)
+        CZESCI_XP[klucz] = (time.time(), p)
     if not p or float(p.get("netto") or 0) <= 0:
         raise ApiError("%s o indeksie %d nie ma już w xPartner (albo nie ma ceny) – zmień %s." % ("Opony" if co == "opony" else "Czujnika", pid, "opony" if co == "opony" else "czujnik"))
     roz = find_sizes(p.get("nazwa") or "")
@@ -2224,7 +2225,7 @@ def handle(path, body=None, open_path=None):
     route = u.path
     od = (body or {}).get("oddzial") if isinstance(body, dict) else None
     od = od or (qs.get("oddzial") or [""])[0]
-    if od and od in (KONTO.get("oddzialy") or []):   # oddział wybrany w ofercie – od niego zależą ceny wspólne (2026-12-18)
+    if od and od in (KONTO.get("oddzialy") or []) and (route in ODD_WYM or route == "/api/cfg"):   # oddział wybrany w ofercie (nie w Zamówieniach) – od niego zależą ceny wspólne (2026-12-18)
         KONTO["oddzial_akt"] = od
     if (route in ODD_WYM and isinstance(body, dict) and len(KONTO.get("oddzialy") or []) > 1
             and body.get("oddzial") not in KONTO["oddzialy"]):   # kilka oddziałów: oferta tylko z wybranym oddziałem (recenzja 1.2.59)
