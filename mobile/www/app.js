@@ -172,7 +172,11 @@
         for (const kol of ["id,owner,dane,status,status_at,uwagi,uwagi_at,uwagi_kto", "id,owner,dane,status,status_at", "id,owner,dane"]) {   // jak okno.py (starsza baza – mniej kolumn)
           try { rows = (await A.db("GET", "/rest/v1/oferty?select=" + kol + "&order=updated_at.desc&limit=500" + f)) || []; break; } catch (e) { if (kol === "id,owner,dane") throw e; }
         }
-        if (admin && !Object.keys(names).length) { try { for (const u of (await A.db("GET", "/rest/v1/app_users?select=email,name")) || []) names[u.email.toLowerCase()] = u.name || ""; } catch (e) {} }
+        if (!Object.keys(names).length) {   // imiona kolegów z oddziału (funkcja oferty_nazwy, 2026-12-19); zapas: app_users (admin)
+          for (const [m, u] of [["POST", "/rest/v1/rpc/oferty_nazwy"], ["GET", "/rest/v1/app_users?select=email,name"]]) {
+            try { for (const x of (await A.db(m, u, m === "POST" ? {} : undefined)) || []) if (x.email) names[x.email.toLowerCase()] = x.name || ""; break; } catch (e) {}
+          }
+        }
         for (const r of rows) r.kto = names[(r.owner || "").toLowerCase()] || r.owner || "";
         return rows;
       },
