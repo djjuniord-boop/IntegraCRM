@@ -819,7 +819,7 @@
 
   // ------------------------------------------------------------ polecenia (jak handle() w Panelu)
   // części ofert włączane osobno w UŻYTKOWNICY (jak modul() w silnik.py): administrator – wszystko, bez danych – dostępne
-  S.modul = (nazwa) => !!(S.KONTO.admin || (S.KONTO[nazwa] ?? true));
+  S.modul = (nazwa) => !!(S.KONTO[nazwa] ?? true);   // także administrator – wg kratek (jak silnik.py, 2026-12-19)
   S.handle = async function (path, body) {
     const u = new URL(path, "http://x"), route = u.pathname, qs = u.searchParams;
     const od = (body && typeof body === "object" && body.oddzial) || qs.get("oddzial") || "";

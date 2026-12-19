@@ -1205,7 +1205,7 @@ def test_moduly_felgi_tpms():
         assert S.handle("/api/felgi", {"q": "R17"})[0] == 403 and S.handle("/api/felgi_pdf", {"felgi": [1]})[0] == 403
         assert S.handle("/api/tpms", {"q": "kia"})[0] == 403
         S.KONTO["admin"] = True
-        assert S.modul("felgi") and S.modul("tpms")   # administrator – wszystko
+        assert not S.modul("felgi") and not S.modul("tpms")   # administrator też wg kratek (2026-12-19)
         S.KONTO.update(admin=False, felgi=True)
         assert S.modul("felgi") and not S.modul("tpms")
     finally:
@@ -1316,3 +1316,15 @@ def test_grafika_png():
         assert S.handle("/api/grafika_png", {"png": "data:image/png;base64," + base64.b64encode(b"GIF89a....").decode()})[0] != 200
         assert S.handle("/api/grafika_png", {"png": "data:text/html;base64,PHNjcmlwdD4="})[0] != 200
         assert S.handle("/api/grafika_png", {"png": png, "bez_otwierania": 1}, open_path=otwarte.append)[0] == 200 and len(otwarte) == 1
+
+
+def test_admin_wg_kratek():
+    """2026-12-19: kratki modułów i oddziałów decydują o pracy także u administratora; bez kratek – wszystko."""
+    import cloud
+    sesja = cloud.Session.__new__(cloud.Session)
+    sesja.profile = {"role": "admin", "modules": ["oferty", "marza"], "branches": ["Latex Wrocław"]}
+    assert sesja.can("oferty") and not sesja.can("crm") and sesja.branches() == ["Latex Wrocław"]
+    sesja.profile = {"role": "admin", "modules": [], "branches": []}
+    assert sesja.can("crm") and sesja.branches() == list(cloud.BRANCHES)
+    sesja.profile = {"role": "user", "modules": [], "branches": []}
+    assert not sesja.can("crm") and sesja.branches() == []
