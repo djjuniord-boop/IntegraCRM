@@ -237,7 +237,7 @@ def zamkniete(cfg, od, do, rownolegle=5):
     """Zamówienia z faktur z okresu (xPartner nie ma listy zamówień zamkniętych): faktura -> numer -> getOrder.
     Gdy xPartner nie odda zamówienia z faktury, pokazujemy je z danych faktury (nic nie znika z listy)."""
     import concurrent.futures as cf
-    login = cfg.get("login", "")
+    login = cfg.get("login", "") + ("|" + cfg["oddzial_xp"] if cfg.get("oddzial_xp") else "")   # konto oddziału (2026-12-18)
     _pamiec_wczytaj()
     fak = faktury_okresu(cfg, od, do)
 

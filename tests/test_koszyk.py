@@ -145,7 +145,8 @@ def test_uprawnienie_zamawiania():
 
 def test_zamow_wysyla_post_xml_po_sprawdzeniu_stanow():
     wyslane = {}
-    stare = (K.wyslij, S.get_product, dict(S.KONTO))
+    stare = (K.wyslij, S.get_product, dict(S.KONTO), K.adresy)
+    K.adresy = lambda cfg, odd: [{"recipientId": 8588, "deliveryPlaceId": 9063}]   # adres z listy oddziału
     def _wyslij(cfg, x, dziennik=None):
         wyslane["dziennik"] = dziennik
         return wyslane.setdefault("xml", x) and b"<response><success>true</success><orders><order><orderXP>XP/9</orderXP></order></orders></response>"
@@ -162,7 +163,7 @@ def test_zamow_wysyla_post_xml_po_sprawdzeniu_stanow():
         code, r = S.handle("/api/koszyk/zamow", _zam())
         assert code == 409 and not wyslane
     finally:
-        K.wyslij, S.get_product = stare[0], stare[1]
+        K.wyslij, S.get_product, K.adresy = stare[0], stare[1], stare[3]
         S.KONTO.clear(); S.KONTO.update(stare[2])
 
 
@@ -174,7 +175,7 @@ def test_posrednik_xpartner_bez_hasla_w_programie():
     from oferty import koszyk, okno, silnik, xp, zamowienia
     wyslane = []
 
-    def posr(m, params, body=None, timeout=30, dziennik=None):
+    def posr(m, params, body=None, timeout=30, dziennik=None, oddzial=""):
         wyslane.append((m, params, body))
         if m == "order":
             raise xp.BrakOdpowiedzi("Brak odpowiedzi xPartner (błąd serwera 502)")
@@ -238,7 +239,8 @@ def test_podzial_na_czesci_po_50_szt():
 
 def test_zamow_100_szt_w_dwoch_czesciach_i_czesciowy_blad():
     xmle = []
-    stare = (K.wyslij, S.get_product, dict(S.KONTO))
+    stare = (K.wyslij, S.get_product, dict(S.KONTO), K.adresy)
+    K.adresy = lambda cfg, odd: [{"recipientId": 8588, "deliveryPlaceId": 9063}]   # adres z listy oddziału
     blad_w = {"n": 0}
 
     def _wyslij(cfg, x, dziennik=None):
@@ -270,7 +272,7 @@ def test_zamow_100_szt_w_dwoch_czesciach_i_czesciowy_blad():
         code, r = S.handle("/api/koszyk/zamow", dict(_zam(), pozycje=[{"id": 1, "ilosc": 201}]))
         assert code == 400 and not xmle
     finally:
-        K.wyslij, S.get_product = stare[0], stare[1]
+        K.wyslij, S.get_product, K.adresy = stare[0], stare[1], stare[3]
         S.KONTO.clear(); S.KONTO.update(stare[2])
 
 
@@ -295,3 +297,72 @@ def test_50_plus_nie_blokuje_wiekszej_ilosci():
     p["magazyny"] = {"Czechowice-Dziedzice": 49}; p["ilosc"] = 49
     (x,) = K.odswiez({}, [{"id": 254805, "ilosc": 70}], lambda cfg, pid: dict(p))
     assert x["ok"] is False and "tylko 49" in x["blad"]
+
+
+# --- konta xPartner oddziałów (2026-12-18) ---------------------------------------------------------------------
+_XML_ODD = ("<response><success>true</success><recipients><recipient><recipientId>10</recipientId><name>X</name><deliveryPlaces>"
+            "<deliveryPlace><deliveryPlaceId>30</deliveryPlaceId><name>STANGUM</name><street>ul. Wrocławska 139</street>"
+            "<zipCode>45-837</zipCode><city>Opole</city></deliveryPlace>"
+            "<deliveryPlace><deliveryPlaceId>22</deliveryPlaceId><name>LATEX OPOLE</name><street>KRAPKOWICKA 18A</street>"
+            "<zipCode>45-001</zipCode><city>Opole</city></deliveryPlace></deliveryPlaces></recipient></recipients></response>")
+
+
+def test_adresy_stangum_tylko_wroclawska_139():
+    stary = Z.api_xml
+    Z.api_xml = lambda cfg, m, **kw: Z.parsuj(_XML_ODD.encode())
+    try:
+        a = K.adresy({}, ["Stangum Opole"])
+        assert [x["deliveryPlaceId"] for x in a] == [30]
+        assert [x["deliveryPlaceId"] for x in K.adresy({}, ["Latex Opole"])] == [22]
+        Z.api_xml = lambda cfg, m, **kw: Z.parsuj(_XML_ODD.replace("Wrocławska 139", "Inna 1").encode())
+        try:
+            K.adresy({}, ["Stangum Opole"]); assert False
+        except K.Blad as e:
+            assert "Stangum" in str(e)            # błąd mówi, którego oddziału brakuje
+    finally:
+        Z.api_xml = stary
+
+
+def test_koszyk_kilka_oddzialow_wymaga_oddzialu():
+    stare = dict(S.KONTO)
+    try:
+        S.KONTO.update(admin=False, zamawianie=True, oddzialy=["Latex Opole", "Stangum Opole"])
+        for t in ("/api/koszyk/adresy", "/api/koszyk/zamow"):
+            code, r = S.handle(t, _zam())
+            assert code == 400 and "oddział" in r["error"].lower(), (t, r)
+            code, r = S.handle(t, _zam(oddzial="Latex Wrocław"))   # nie jego oddział
+            assert code == 400, (t, r)
+    finally:
+        S.KONTO.clear(); S.KONTO.update(stare)
+
+
+def test_zamow_adres_spoza_oddzialu_409():
+    stare = (K.wyslij, S.get_product, dict(S.KONTO), K.adresy)
+    wyslane = []
+    K.wyslij = lambda cfg, x, dziennik=None: wyslane.append(x) or b"<response><success>true</success></response>"
+    S.get_product = lambda cfg, pid: {"netto": 10.0, "ilosc": 9, "nazwa": "X"}
+    pytania = []
+    K.adresy = lambda cfg, odd: pytania.append(list(odd)) or [{"recipientId": 10, "deliveryPlaceId": 30}]
+    S.KONTO.update(admin=False, zamawianie=True, oddzialy=["Latex Opole", "Stangum Opole"])
+    try:
+        code, r = S.handle("/api/koszyk/zamow", _zam(oddzial="Stangum Opole"))   # 8588/9063 to nie adres Stangum
+        assert code == 409 and not wyslane and pytania[-1] == ["Stangum Opole"], r
+    finally:
+        K.wyslij, S.get_product, K.adresy = stare[0], stare[1], stare[3]
+        S.KONTO.clear(); S.KONTO.update(stare[2])
+
+
+def test_posrednik_dostaje_oddzial_oferty():
+    from oferty import xp
+    stary, got = xp.POSREDNIK, {}
+    def posr(m, params, body=None, timeout=30, dziennik=None, oddzial=""):
+        got["o"] = oddzial
+        return b"<root><success>true</success><productsCount>0</productsCount></root>"
+    xp.POSREDNIK = posr
+    try:
+        xp.zapytanie({"oddzial_xp": "Stangum Opole"}, "productsList", {})
+        assert got["o"] == "Stangum Opole"
+        xp.zapytanie({}, "productsList", {})
+        assert got["o"] == ""
+    finally:
+        xp.POSREDNIK = stary

@@ -644,10 +644,58 @@ def test_zdjecia_felg_po_kilku_wyszukiwaniach():
     assert not bledy, bledy
 
 
+def test_koszyk_i_zamowienia_wg_oddzialu():
+    """2026-12-18: koszyk ma oddział oferty (konto xPartner i adres), nie miesza oddziałów; Zamówienia mają przełącznik oddziału."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        print("  (pominięty – brak Playwright)")
+        return
+    od = ["Latex Wrocław", "Latex Opole", "Stangum Opole"]
+    odp = {"/api/cfg": {"zamawianie": True, "zamowienia": True, "oferty": True, "admin": False, "oddzialy": od,
+                        "oddzialy_dane": {o: {"nazwa": o, "adres": "x", "tel": "1"} for o in od}, "premium": [], "progi": []},
+           "/api/koszyk/odswiez": {"pozycje": [], "czas": "10:00"}, "/api/koszyk/adresy": {"adresy": []},
+           "/api/zamkniete": {"zamowienia": [], "faktur": 0, "od": "2026-12-01", "do": "2026-12-18", "czas": "10:00"},
+           "/api/zamowienia": {"zamowienia": [], "czas": "10:00"}}
+    mock = ("window.ALERTY=[];window.WYW=[];window.alert=m=>ALERTY.push(m);window.confirm=window.prompt=()=>true;const ODP=%s;"
+            "window.pywebview={api:{call:async(p,b)=>{WYW.push([p,b||null]);return {code:200,body:ODP[Object.keys(ODP).find(k=>p.startsWith(k))]||{}}}}};"
+            % json.dumps(odp))
+    html = (ROOT / "app/oferty/index.html").read_text(encoding="utf-8").replace("<head>", "<head><script>" + mock + "</script>", 1)
+    p = ROOT / "app/oferty/_test_js_odd.html"
+    p.write_text(html, encoding="utf-8")
+    try:
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(args=["--no-sandbox"])
+            pg = b.new_page()
+            pg.goto(p.as_uri())
+            pg.wait_for_timeout(500)
+            w = pg.evaluate("""(async()=>{localStorage.clear();KOSZ=[];
+              OODD='Stangum Opole';kDodaj(1,4,'A');const o1=kOdd().o;
+              OODD='Latex Opole';kDodaj(2,4,'B');const n=kLs(KK,[]).length,al=ALERTY.length;
+              WYW.length=0;await openKosz();await new Promise(r=>setTimeout(r,300));
+              const kb=WYW.filter(x=>x[0].startsWith('/api/koszyk')).map(x=>x[1]&&x[1].oddzial);kdlg.close();
+              KOSZ=[];kSave();const po=kOdd().o;
+              OODD='Latex Opole';WYW.length=0;openZam();await new Promise(r=>setTimeout(r,300));
+              const z0=ZODD,przyc=document.querySelectorAll('#zOdd button').length,u1=WYW.map(x=>x[0]).filter(x=>x.startsWith('/api/zam'));
+              WYW.length=0;zOddZmien('Stangum Opole');await new Promise(r=>setTimeout(r,300));
+              const u2=WYW.map(x=>x[0]).filter(x=>x.startsWith('/api/zam'));zdlg.close();
+              return {o1,n,al,kb,po,z0,przyc,u1,u2}})()""")
+            b.close()
+    finally:
+        p.unlink()
+    assert w["o1"] == "Stangum Opole" and w["n"] == 1 and w["al"] == 1, w          # drugi oddział odrzucony
+    assert w["kb"] and all(x == "Stangum Opole" for x in w["kb"]), w              # koszyk pyta konto oddziału koszyka
+    assert w["po"] == "", w                                                        # pusty koszyk = bez oddziału
+    assert w["z0"] == "Latex Opole" and w["przyc"] == 3, w
+    assert w["u1"] and all("oddzial=Latex%20Opole" in u for u in w["u1"]), w
+    assert w["u2"] and all("oddzial=Stangum%20Opole" in u for u in w["u2"]), w
+
+
 if __name__ == "__main__":
     test_okna_ofert_bez_bledow_js()
     test_niepelny_rozmiar_w_oknie()
     test_szukanie_zamowienia_po_fakturze()
+    test_koszyk_i_zamowienia_wg_oddzialu()
     test_pamiec_pol_numery_uwagi()
     test_faktura_bez_subkonta_widoczna_przy_filtrze_oddzialu()
     test_bydgoszcz_48h_w_koszyku_i_zamowieniach()

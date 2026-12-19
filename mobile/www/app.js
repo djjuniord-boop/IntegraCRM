@@ -70,7 +70,8 @@
 
   // ---------- xPartner przez pośrednika: POST {m, params} -> surowy XML; błąd -> polski opis z serwera
   A.xp = async function (m, params) {
-    const body = JSON.stringify({ m, params: params || {} });
+    const odd = (window.Silnik && Silnik.KONTO && Silnik.KONTO.oddzial_akt) || "";   // konto xPartner oddziału oferty (2026-12-18)
+    const body = JSON.stringify(Object.assign({ m, params: params || {} }, odd ? { oddzial: odd } : {}));
     const h = { apikey: ANON, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" };
     let r = await A.http(SB + "/functions/v1/xpartner", "POST", h, body);
     if (r.status === 401) { await auth({ refresh_token: ses.refresh }, "refresh_token"); h.Authorization = "Bearer " + ses.access; r = await A.http(SB + "/functions/v1/xpartner", "POST", h, body); }

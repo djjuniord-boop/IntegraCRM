@@ -6,7 +6,10 @@
 // (has_module zwraca true dla administratora). Zamówienie zapisuje się w Dzienniku zmian po stronie serwera.
 // Znane ograniczenie: faktury i zamówienia innych oddziałów filtruje jeszcze program (zamowienia.py) – serwer
 // sprawdza tylko moduł; przeniesienie tego filtra na serwer – w kolejnym etapie.
-// Wejście: POST {m, params?: {klucz: wartość}, body?: "XML zamówienia"}. Wyjście: surowa odpowiedź XML xPartner
+// Konta oddziałów (2026-12-18): z polem „oddzial” funkcja bierze konto API tego oddziału osoby (oferty_konta_oddz),
+// po sprawdzeniu, że osoba ma ten oddział. Bez konta oddziału: odczyty – konto podstawowe osoby (oferty_konta);
+// zamówienie i adresy dostawy – tylko konto oddziału (wyjątek: osoba z jednym oddziałem = ten oddział).
+// Wejście: POST {m, params?: {klucz: wartość}, body?: "XML zamówienia", oddzial?: "Latex Wrocław"}. Wyjście: surowa odpowiedź XML xPartner
 // albo JSON {error} (4xx/5xx).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -28,6 +31,7 @@ const METODY: Record<string, string[][]> = {   // każda grupa: wystarczy jeden 
   order: [["oferty"], ["zamawianie"]],
 };
 const KLUCZ = /^[A-Za-z][A-Za-z0-9_]{0,40}$/;
+const ODDZIALY = new Set(["Latex Wrocław", "Latex Opole", "Stangum Opole"]);
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Tylko POST" }, 405);
@@ -35,6 +39,7 @@ Deno.serve(async (req) => {
   const asUser = createClient(URL, ANON, { global: { headers: { Authorization: auth } } });
   const { data: who } = await asUser.rpc("me");
   const email = String((who as { email?: string } | null)?.email ?? "").toLowerCase();
+  const galezie = (((Array.isArray(who) ? who[0] : who) as { branches?: string[] } | null)?.branches ?? []) as string[];
   if (!email) return json({ error: "Brak dostępu – zaloguj się w programie" }, 401);
 
   let b: Record<string, unknown>;
@@ -63,10 +68,33 @@ Deno.serve(async (req) => {
   const xml = m === "order" ? String(b.body ?? "") : "";
   if (m === "order" && (!xml || xml.length > 200_000)) return json({ error: "Nieprawidłowe zamówienie" }, 400);
 
+  const oddz = typeof b.oddzial === "string" ? b.oddzial.slice(0, 60) : "";
+  if (oddz && !ODDZIALY.has(oddz)) return json({ error: "Nieznany oddział" }, 400);
+  if (oddz) {
+    const { data: ma } = await asUser.rpc("has_branch", { b: oddz });
+    if (ma !== true) return json({ error: `Brak dostępu do oddziału ${oddz} – poproś administratora.` }, 403);
+  }
+  const zam = m === "order" || m === "getDeliveryData";
   const admin = createClient(URL, SERVICE, { auth: { persistSession: false } });
-  const { data: konto, error: e1 } = await admin.rpc("xpartner_dane", { p_email: email });
-  const k = (Array.isArray(konto) ? konto[0] : konto) as { login?: string; haslo?: string } | null;
-  if (e1) return json({ error: "Nie udało się odczytać konta xPartner z bazy." }, 500);
+  type Konto = { login?: string; haslo?: string } | null;
+  let k: Konto = null, zrodlo = "osoba";
+  if (oddz) {
+    const { data: ko, error: e0 } = await admin.rpc("xpartner_dane_oddz", { p_email: email, p_oddzial: oddz });
+    if (e0) return json({ error: "Nie udało się odczytać konta xPartner oddziału z bazy." }, 500);
+    const ka = (Array.isArray(ko) ? ko[0] : ko) as Konto;
+    if (ka?.login && ka?.haslo) { k = ka; zrodlo = "oddzial"; }
+  }
+  if (!k) {
+    const jedenTen = galezie.length === 1 && (!oddz || galezie[0] === oddz);
+    if (zam && !jedenTen) {   // zamówienie nigdy z „cudzego” konta (decyzja właściciela 2026-12-18)
+      return json({ error: oddz
+        ? `Oddział ${oddz} nie ma jeszcze konta xPartner – zamawianie wstrzymane. Administrator wpisuje je w UŻYTKOWNICY → konto osoby → xPartner – konta oddziałów.`
+        : "Wybierz oddział zamówienia (zaktualizuj program, jeśli nie ma takiego wyboru)." }, 400);
+    }
+    const { data: konto, error: e1 } = await admin.rpc("xpartner_dane", { p_email: email });
+    k = (Array.isArray(konto) ? konto[0] : konto) as Konto;
+    if (e1) return json({ error: "Nie udało się odczytać konta xPartner z bazy." }, 500);
+  }
   if (!k?.login || !k?.haslo) {
     return json({ error: "Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora (UŻYTKOWNICY → konto → xPartner)." }, 400);
   }
@@ -82,7 +110,7 @@ Deno.serve(async (req) => {
       : { headers: { "User-Agent": "PanelLatexSerwis-Oferty" }, signal: ctl.signal });
     dane = new Uint8Array(await odp.arrayBuffer());
   } catch (e) {
-    if (m === "order") await dziennik(admin, email, "brak odpowiedzi – sprawdzić w xPartner", { blad: (e as Error).name, ...zXml(xml, b) });
+    if (m === "order") await dziennik(admin, email, "brak odpowiedzi – sprawdzić w xPartner", { blad: (e as Error).name, oddzial: oddz, konto: zrodlo, ...zXml(xml, b) });
     return json({ error: `Brak połączenia z xPartner (${(e as Error).name})` }, 502);
   } finally {
     clearTimeout(stop);
@@ -90,9 +118,10 @@ Deno.serve(async (req) => {
   if (m === "order") {
     const txt = new TextDecoder().decode(dane);
     const nr = [...txt.matchAll(/<order(?:XP|Xp|No)>([^<]{1,40})</g)].map((x) => x[1]);
-    await dziennik(admin, email, nr.length ? nr.join(", ") : "bez numeru", { ...zXml(xml, b), http: odp.status, numery: nr });
+    await dziennik(admin, email, nr.length ? nr.join(", ") : "bez numeru", { oddzial: oddz, konto: zrodlo, ...zXml(xml, b), http: odp.status, numery: nr });
   }
-  return new Response(dane, { status: 200, headers: { "Content-Type": "application/xml; charset=utf-8", "X-Xpartner-Status": String(odp.status) } });
+  return new Response(dane, { status: 200, headers: { "Content-Type": "application/xml; charset=utf-8", "X-Xpartner-Status": String(odp.status),
+    "X-Xpartner-Konto": zrodlo, "Access-Control-Expose-Headers": "X-Xpartner-Status, X-Xpartner-Konto" } });
 });
 
 // Szczegóły zamówienia do Dziennika – z wysłanego XML (nie da się ich podrobić); od programu tylko opis adresu.
@@ -102,7 +131,7 @@ function zXml(xml: string, b: Record<string, unknown>): Record<string, unknown> 
     .slice(0, 50).map((x) => ({ id: Number(x[1]), ilosc: Number(x[2]) }));
   const d = (b.dziennik && typeof b.dziennik === "object") ? b.dziennik as Record<string, unknown> : {};
   return { pozycje, numer_wlasny: pole("extOrderNumber"), opis_faktury: pole("extInvoiceDescription"),
-           dostawa_wg_programu: String(d.dostawa ?? "").slice(0, 200) };
+           dostawa_wg_programu: String(d.dostawa ?? "").slice(0, 200), oferta: String(d.oferta ?? "").slice(0, 40) };
 }
 
 async function dziennik(admin: ReturnType<typeof createClient>, email: string, label: string, detail: Record<string, unknown>) {
