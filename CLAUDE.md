@@ -23,6 +23,7 @@ w Supabase (projekt `latex-serwis-qr`, id `nlrwulrtaocuemfmlfav`). Właściciel 
 | **OFERTY OPON** | `app/oferty/` | → [`app/oferty/README.md`](app/oferty/README.md) – oferty na opony z xPartner, koszyk i zamówienia |
 | **Aplikacja Android** | `mobile/` | → [`mobile/README.md`](mobile/README.md) – wyniki, oferty opon i depozyt na telefonie |
 | **DEPOZYT** | `app/depozyt/` | → [`app/depozyt/README.md`](app/depozyt/README.md) – spis opon w przechowalni, odhaczanie, lista dla magazyniera z raportu Integry |
+| **Powiadomienia** | `app/powiadomienia/` | → [`app/powiadomienia/README.md`](app/powiadomienia/README.md) – „Powiadom serwis” w ofertach, 🔔 w górnym pasku, dymki Windows |
 | **Użytkownicy** | `app/uzytkownicy/` | → [`app/uzytkownicy/README.md`](app/uzytkownicy/README.md) |
 | Baza i serwer | `supabase/` | → [`supabase/README.md`](supabase/README.md) |
 | Testy | `tests/`, `app/selftest.py` | → sekcja „Sprawdzanie” niżej |

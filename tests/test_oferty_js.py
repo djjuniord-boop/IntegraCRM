@@ -691,11 +691,58 @@ def test_koszyk_i_zamowienia_wg_oddzialu():
     assert w["u2"] and all("oddzial=Stangum%20Opole" in u for u in w["u2"]), w
 
 
+def test_powiadom_serwis():
+    """2026-12-19: „Powiadom serwis” – okno z danymi oferty, podgląd tekstu, wysyłka z oddziałem oferty."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        print("  (pominięty – brak Playwright)")
+        return
+    od = ["Latex Wrocław", "Stangum Opole"]
+    odp = {"/api/cfg": {"zamawianie": True, "oferty": True, "oferty_pow": True, "admin": False, "oddzialy": od,
+                        "oddzialy_dane": {o: {"nazwa": o} for o in od}, "premium": [], "progi": []}, "/api/powiadom": {"ok": True},
+           "/api/history": {"lista": [{"id": 1, "oid": "o1", "owner": "michal@x", "kto": "Michał", "data": "", "warianty": [], "status": "nowa"},
+                                      {"id": 2, "oid": "o2", "owner": "ja@x", "kto": "Ja", "data": "", "warianty": [], "status": "nowa"}],
+                            "admin": False, "me": "ja@x"}}
+    mock = ("window.ALERTY=[];window.WYW=[];window.alert=m=>ALERTY.push(m);window.confirm=()=>true;const ODP=%s;"
+            "window.pywebview={api:{call:async(p,b)=>{WYW.push([p,b||null]);return {code:200,body:ODP[Object.keys(ODP).find(k=>p.startsWith(k))]||{}}}}};"
+            % json.dumps(odp))
+    html = (ROOT / "app/oferty/index.html").read_text(encoding="utf-8").replace("<head>", "<head><script>" + mock + "</script>", 1)
+    p = ROOT / "app/oferty/_test_js_pow.html"
+    p.write_text(html, encoding="utf-8")
+    try:
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(args=["--no-sandbox"])
+            pg = b.new_page()
+            bledy = []
+            pg.on("pageerror", lambda e: bledy.append(str(e)))
+            pg.goto(p.as_uri())
+            pg.wait_for_timeout(500)
+            w = pg.evaluate("""(async()=>{OODD='Stangum Opole';ULS=[{id:1,nazwa:'OPTIMO 205/55 R16',cena:230,szt:4}];OID='o9';
+              $('#klient').value='Jan K';drawUl();drawKz();const widac=$('#powO').style.display!=='none';
+              powOtworz('o');const tow=$('#pw_towar').value;
+              await powWyslij();const blad=$('#powMsg').textContent;   // bez terminu – nie wysyła
+              $('#pw_termin').value='pon 10:00';$('#pw_rej').value='OP 1';powPodglad();const pod=$('#powPodglad').textContent;
+              await powWyslij();const wys=WYW.filter(x=>x[0]==='/api/powiadom').map(x=>x[1]);
+              await histZPowiadomienia({oid:'o1',szukaj:'OP 1'});const hl=HL.map(h=>h.oid);
+              return {widac,tow,blad,pod,wys,hl}})()""")
+            b.close()
+    finally:
+        p.unlink()
+    assert not bledy, bledy
+    assert w["widac"] and w["tow"] == "OPTIMO 205/55 R16 · 4 szt.", w
+    assert "termin" in w["blad"].lower(), w
+    assert w["pod"].startswith("✅ ZAMÓWIONE + UMÓWIONY – Stangum Opole: OP 1 · Jan K"), w
+    assert len(w["wys"]) == 1 and w["wys"][0]["oddzial"] == "Stangum Opole" and w["wys"][0]["oid"] == "o9", w
+    assert w["hl"] == ["o1"], w   # „Otwórz w Ofertach”: oferta kolegi po identyfikatorze, nie tylko „moje”
+
+
 if __name__ == "__main__":
     test_okna_ofert_bez_bledow_js()
     test_niepelny_rozmiar_w_oknie()
     test_szukanie_zamowienia_po_fakturze()
     test_koszyk_i_zamowienia_wg_oddzialu()
+    test_powiadom_serwis()
     test_pamiec_pol_numery_uwagi()
     test_faktura_bez_subkonta_widoczna_przy_filtrze_oddzialu()
     test_bydgoszcz_48h_w_koszyku_i_zamowieniach()

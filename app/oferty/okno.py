@@ -890,14 +890,38 @@ class Api:
                 continue   # nie wiadomo, czy zdjęcia są – spróbujemy później
             self.foto().zapisz(i, [o["d"] for o in obrazy], obrazy[0]["m"] if obrazy else None)
 
+    def _powiadom(self, b):
+        from oferty import silnik
+        pola = ("klient", "telefon", "rej", "towar", "zamowienie", "termin", "zlecenie", "uwagi", "oid")
+        dl = {"klient": 200, "telefon": 40, "rej": 40, "towar": 400, "zamowienie": 60, "termin": 60, "zlecenie": 60, "uwagi": 500, "oid": 60}
+        odd, rodz = str(b.get("oddzial") or ""), str(b.get("rodzaj") or "")
+        if odd not in (silnik.KONTO.get("oddzialy") or []):
+            return {"code": 400, "body": {"error": "Wybierz oddział oferty (jeden z Twoich oddziałów)."}}
+        if rodz not in ("zamowione", "umowiony", "uwagi"):
+            return {"code": 400, "body": {"error": "Nieznany rodzaj powiadomienia."}}
+        wpis = {k: str(b.get(k) or "").strip()[:dl[k]] for k in pola}
+        if not (wpis["klient"] or wpis["rej"]):
+            return {"code": 400, "body": {"error": "Wpisz klienta albo numer rejestracyjny."}}
+        wpis.update(oddzial=odd, rodzaj=rodz)   # nadawcę i jego imię wpisuje baza (wyzwalacz)
+        try:
+            _db("POST", "/rest/v1/powiadomienia", wpis, prefer="return=minimal")
+        except Exception as e:
+            return {"code": 502, "body": {"error": f"Nie udało się wysłać powiadomienia: {e}"}}
+        return {"code": 200, "body": {"ok": True}}
+
     def call(self, path, body=None):
         from oferty import silnik
+        if str(path or "") == "/api/prosba":   # „Otwórz w Ofertach” z okna Powiadomień (osobny proces) – bez wczytywania konta
+            import powiadomienia
+            return {"code": 200, "body": powiadomienia.prosba_odbierz() or {}}
         try:
             if not silnik.KONTO.get("zapisz"):
                 wczytaj_konto()
         except Exception as e:
             return {"code": 502, "body": {"error": f"Nie udało się wczytać konta z bazy: {e}"}}
         path = str(path or "")
+        if path == "/api/powiadom":   # „Powiadom serwis” (2026-12-19): wpis w bazie; nadawcę i oddział sprawdza baza (RLS)
+            return self._powiadom(body or {})
         if path == "/api/oddzialy":   # administrator: dane oddziałów do PDF
             if not silnik.KONTO.get("admin"):
                 return {"code": 403, "body": {"error": "Dane oddziałów zmienia tylko administrator."}}

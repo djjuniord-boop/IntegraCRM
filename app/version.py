@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.63"
+VERSION = "1.2.64"
 RELEASED = "2026-12-19"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,13 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.64",
+        "date": "2026-12-19",
+        "changes": ["Nowość – powiadomienia przy ofercie: pod gotową ofertą opon i felg przycisk „🔔 Powiadom serwis” – wybierasz rodzaj (zamówione + umówiony, umówiony, rezygnacja / uwagi), program wypełnia klienta, towar i numer zamówienia z oferty; „Kopiuj do WhatsApp” daje ten sam tekst",
+                    "Handlowcy oddziału oferty widzą w górnym pasku „🔔 Powiadomienia (liczba)”, dostają dymek Windows przy nowym powiadomieniu i klikają „Przyjąłem” (jedno kliknięcie zamyka dla wszystkich; wysyłający widzi, kto przyjął)",
+                    "„Otwórz w Ofertach” przy powiadomieniu otwiera Historię ofert z tym klientem"],
+    },
     {
         "version": "1.2.63",
         "date": "2026-12-19",

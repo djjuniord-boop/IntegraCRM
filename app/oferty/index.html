@@ -55,6 +55,8 @@ input:disabled,select:disabled,textarea:disabled{background:#eee;color:#888;curs
 .uwbox{margin:6px 0 12px;padding:10px 12px;border-radius:10px;background:#fffdf5;border:1px solid #f0d27a}.uwbox textarea{min-height:0;margin-top:6px}
 .uwh{display:inline-block;background:#fff8e1;border:1px solid #f0d27a;color:#6b4e00;border-radius:7px;padding:2px 8px;font-size:12px;margin-top:4px;max-width:420px;white-space:pre-wrap}
 .tog{cursor:pointer;user-select:none}.tog .chev{float:right;font-size:13px;font-weight:600;color:#555;border:1px solid #ccc;border-radius:8px;padding:3px 10px}
+.powg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 10px;align-items:center}.powg label{color:var(--muted);font-size:13px}.powg input{width:100%}
+.powb{margin:6px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.powb button{border-color:#0F6E56;color:#085041;background:#fff}
 .kz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px;padding:10px 12px;border-radius:10px;background:#E1F5EE;border:1px solid #0F6E56;color:#085041}
 .kz>b{font-size:16px;flex-basis:100%}.kz button{border-color:#0F6E56;color:#085041;background:#fff}.kz button:hover{background:#c9eedf}.kz .muted{color:#0F6E56}
 .kcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.kbox{border:1px solid var(--line);border-radius:10px;padding:10px 14px}.kbox h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
@@ -185,7 +187,7 @@ function autoSzukaj(){if(typeof RES!=='undefined'&&RES&&$('#resCard').style.disp
 <div class="uwbox ukl"><b>📄 Uwagi dla klienta</b> <span class="muted" style="font-size:12px">– drukują się na PDF nad telefonem (do 300 znaków); puste = bez uwag</span><textarea id="oukl" rows="2" maxlength="300" placeholder="np. Cena zawiera montaż i wyważenie. Termin realizacji 2–3 dni robocze." onchange="zapiszUkl()"></textarea>
 <div class="row" style="margin-top:4px;justify-content:flex-end;align-items:center;gap:10px"><span id="ouklMsg" class="muted" style="font-size:12px"></span><button class="sec" onclick="zapiszUkl()">Zapisz uwagi</button></div></div>
 <div id="zmBox"></div><div id="edit" class="edit"></div><div id="sum"></div>
-<div id="ul" style="margin:10px 0"></div><div id="kz" class="kz" style="display:none"></div>
+<div id="ul" style="margin:10px 0"></div><div id="kz" class="kz" style="display:none"></div><div id="powO" class="powb" style="display:none"></div>
 <div class="row" style="margin:8px 0"><button class="sec" onclick="api('/api/open')">📁 Otwórz folder z ofertą</button><button id="bWa" onclick="waWyslij(this)" style="background:#25D366;border-color:#25D366;color:#fff" title="Kopiuje PDF oferty do schowka i otwiera WhatsApp – wybierz klienta i wklej Ctrl+V">📱 Wyślij przez WhatsApp</button><span id="waInfo" class="muted" style="font-size:12px"></span></div></div>
 </main>
 <main id="mainT" style="display:none">
@@ -227,7 +229,7 @@ function autoSzukaj(){if(typeof RES!=='undefined'&&RES&&$('#resCard').style.disp
 <div class="tylkoTpms"><b>📡 Czujniki TPMS</b> <span class="muted">część z xPartner</span><div id="fo_czW" class="fsel"></div><button class="sec" onclick="fWybierzCzujniki()">🔎 Wybierz czujniki</button></div>
 </div>
 <div id="fEdit" class="edit" style="margin-top:12px"></div><div id="fBlad"></div><div id="fSum"></div>
-<div id="fUl" style="margin:10px 0"></div><div id="fKz" class="kz" style="display:none"></div>
+<div id="fUl" style="margin:10px 0"></div><div id="fKz" class="kz" style="display:none"></div><div id="powF" class="powb" style="display:none"></div>
 <div class="row" style="margin:8px 0"><button class="sec" onclick="api('/api/open')">📁 Otwórz folder z ofertą</button><button onclick="fWa(this)" style="background:#25D366;border-color:#25D366;color:#fff" title="Kopiuje PDF oferty do schowka i otwiera WhatsApp – wybierz klienta i wklej Ctrl+V">📱 Wyślij przez WhatsApp</button><span id="fwaInfo" class="muted" style="font-size:12px"></span></div>
 <div id="foMsg"></div></div>
 </main>
@@ -268,6 +270,14 @@ function autoSzukaj(){if(typeof RES!=='undefined'&&RES&&$('#resCard').style.disp
 <label>Uwagi dla operatora xPartner <span class="muted">(maks. 255)</span><textarea id="kUw" rows="3" maxlength="255" placeholder="tylko gdy naprawdę potrzebne"></textarea></label>
 <div class="warn" style="font-size:12px;padding:6px 8px;border-radius:6px;background:#fff3cd;color:#7a5900">⚠ Uwagi sprawdza człowiek w xPartner – wydłużają realizację zamówienia. Wpisuj tylko w uzasadnionych przypadkach.</div></div></div></div>
 <div style="display:flex;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);background:#fafafa"><button class="sec" onclick="kWyczysc()">Opróżnij koszyk</button><span class="muted" style="font-size:12px">Przed wysłaniem pokażę podsumowanie z kwotą do potwierdzenia.</span><button id="kDalej" style="margin-left:auto" onclick="kPotw()">Dalej: potwierdź zamówienie →</button></div></dialog>
+<dialog id="powdlg" style="width:min(640px,96vw);padding:0"><div style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px"><b style="font-size:16px;flex:1">🔔 Powiadom serwis <span id="powOdd"></span></b><button class="sec" onclick="powdlg.close()">✕</button></div>
+<div style="padding:14px 18px"><div id="powRodz" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
+<div class="powg"><label>Klient</label><input id="pw_klient" maxlength="200"><label>Telefon</label><input id="pw_telefon" maxlength="40"><label>Nr rejestracyjny</label><input id="pw_rej" maxlength="40">
+<label>Towar</label><input id="pw_towar" maxlength="400" list="pw_towary"><datalist id="pw_towary"></datalist><label>Zam. xPartner</label><input id="pw_zamowienie" maxlength="60" placeholder="numer z koszyka">
+<label>Wizyta (termin)</label><input id="pw_termin" maxlength="60" placeholder="np. pon 22.12 10:00"><label>Zlecenie Integra 7</label><input id="pw_zlecenie" maxlength="60">
+<label>Uwagi</label><input id="pw_uwagi" maxlength="500" placeholder="np. + czujniki TPMS, z przechowalni"></div>
+<pre id="powPodglad" style="background:#f6f7f9;border-radius:8px;padding:8px 10px;white-space:pre-wrap;font-size:13px;margin:10px 0 0"></pre><div id="powMsg"></div></div>
+<div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px"><button class="sec" onclick="powKopiuj()">Kopiuj do WhatsApp</button><button id="powWyslij" style="margin-left:auto;background:#0F6E56;border-color:#0F6E56" onclick="powWyslij()">Wyślij do serwisu</button></div></dialog>
 <dialog id="kpdlg" style="max-width:640px;padding:0"><div style="padding:14px 18px;border-bottom:1px solid var(--line)"><b style="font-size:16px">Potwierdź zamówienie</b></div><div id="kpB" style="padding:14px 18px"></div>
 <div id="kpF" style="display:flex;gap:10px;padding:12px 18px;border-top:1px solid var(--line);background:#fafafa"><button class="sec" onclick="kpdlg.close()">← Popraw</button><button id="kZam" style="margin-left:auto" onclick="kZamow()"></button></div></dialog>
 <dialog id="pdlg" style="max-width:980px;padding:0">
@@ -471,9 +481,12 @@ async function fakSzcz(tr){const box=tr.nextElementSibling,td=box.firstElementCh
   <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px"><tr><th>Towar</th><th class="n">Ilość</th><th class="n">Cena netto</th><th class="n">Wartość netto</th><th class="n">VAT</th></tr>${f.pozycje.map(p=>`<tr><td>${esc(p.nazwa)}${p.indeks?' <span class="muted">ind. '+esc(p.indeks)+'</span>':''}</td><td class="n">${p.ilosc} ${esc((p.jedn||'').toLowerCase())}</td><td class="n">${zl(p.cena)}</td><td class="n">${zl(p.wartosc)}</td><td class="n">${esc(p.vat)}%</td></tr>`).join('')}
   <tr><td colspan="3" class="n">Netto / VAT / <b>Brutto</b></td><td class="n" colspan="2">${zl(f.netto)} / ${zl(f.vat)} / <b>${zl(f.brutto)}</b></td></tr></table></div>`}
  catch(e){td.innerHTML=`<div class="msg e">${esc(e.message)}</div>`}}
+// „Otwórz w Ofertach” z Powiadomień: oferta po identyfikatorze (cały oddział, nie tylko moje); bez niej – szukanie po rejestracji/kliencie
+async function histZPowiadomienia(p){$('#hq').value='';if(!hdlg.open)hdlg.showModal();await loadHist();const caly=()=>{if($('#hk')&&$('#hk').value!==''){$('#hk').value='';drawHist()}};caly();
+ const h=p.oid&&HL.find(x=>x.oid===p.oid);if(h){HL=[h];drawHist();return}if(p.szukaj){$('#hq').value=p.szukaj;await loadHist();caly()}}
 function openHist(){$('#hq').value='';loadHist();hdlg.showModal()}
-let HL=[],HADM=false;
-async function loadHist(){const j=await api('/api/history?q='+encodeURIComponent($('#hq').value));HL=j.lista;HADM=j.admin;ME=j.me||ME;
+let HL=[],HADM=false,HSEQ=0;
+async function loadHist(){const sq=++HSEQ;const j=await api('/api/history?q='+encodeURIComponent($('#hq').value));if(sq!==HSEQ)return;HL=j.lista;   /* rysuje tylko ostatnie wyszukiwanie */HADM=j.admin;ME=j.me||ME;
  const osoby=[...new Set(HL.map(h=>h.kto))].sort();const cur=$('#hk')?$('#hk').value:(HADM?'':'__me');const wielu=HADM||new Set(HL.map(h=>h.owner)).size>1;
  const cs=$('#hs')?$('#hs').value:'',co=$('#ho')?$('#ho').value:'',ods=[...new Set(HL.map(h=>h.oddzial).filter(Boolean))].sort();const nOd=HL.filter(h=>h.oddzwon&&h.owner===ME).length,nOdp=0;
  $('#hfil').innerHTML=(wielu?`<label style="font-size:12px;color:var(--muted)">Pokaż <select id="hk" onchange="drawHist()"><option value="__me" ${cur==='__me'?'selected':''}>moje (${HL.filter(h=>h.owner===ME).length})</option><option value="" ${cur===''?'selected':''}>${HADM?'wszyscy':'cały oddział'} (${HL.length})</option>${osoby.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select></label> `:'')+
@@ -635,7 +648,32 @@ function setOdd(v){if(oddzF()){FODD=v;FPDF=''}else{OODD=v;OPDF=''}['#waInfo','#f
 // inny oddział = inne ceny, dane i zapis w Historii – gotowa oferta zawsze przeliczana od nowa (recenzja 1.2.59)
 async function setOddCeny(){try{await loadCfg()}catch(e){return}
  try{if(oddzF()){if(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR)await fLicz()}else if(ULS.length||HDATA)await offer(true);else if(WIDOK==='t'&&!TL.length&&OODD)tSzukaj()}catch(e){}}
-function drawKz(){const b=$('#kz');if(!CFG.zamawianie||!ULS.length){b.style.display='none';return}b.style.display='';
+// POWIADOM SERWIS (2026-12-19): wpis w bazie dla handlowców oddziału oferty (przycisk 🔔 w Panelu, dymek Windows)
+const POW_ZAM='oferty_ost_zamowienie',POW_R={zamowione:['✅','Zamówione + umówiony'],umowiony:['📅','Umówiony'],uwagi:['ℹ️','Rezygnacja / uwagi']};let POWT='o',POWR='zamowione';
+function powRys(t,widac){const b=$(t==='o'?'#powO':'#powF');if(!b)return;if(!widac||!CFG.oferty_pow){b.style.display='none';return}b.style.display='';
+ b.innerHTML=`<button onclick="powOtworz('${t}')">🔔 Powiadom serwis</button><span class="muted" style="font-size:12px">po zamówieniu, umówieniu wizyty albo rezygnacji – handlowcy oddziału dostaną powiadomienie w programie</span>`}
+function powOdd(){return POWT==='f'?FODD:(OODD||(CFG.oddzialy||[])[0]||'')}
+function powOtworz(t){POWT=t;const o=powOdd();if(!o){alert('Najpierw wybierz oddział oferty.');return}
+ $('#powOdd').innerHTML=oddzTag(o);let ost={};try{ost=JSON.parse(localStorage.getItem(POW_ZAM)||'{}')}catch(e){}const oid=t==='f'?FOID:OID;
+ const tow=[...$(t==='o'?'#kz':'#fKz').querySelectorAll('button')].map(x=>x.textContent.replace(/^🛒\s*Do koszyka:\s*/,'').trim()).filter(Boolean);
+ $('#pw_towary').innerHTML=tow.map(x=>`<option value="${esc(x)}">`).join('');
+ const poj=(typeof WR!=='undefined'&&WR&&WR.poj)||[];const v=t==='o'?(poj.find(x=>x.rej)||{}):{};
+ for(const [k,w] of Object.entries({klient:t==='o'?$('#klient').value:$('#fo_kl').value,telefon:'',rej:v.rej||'',towar:tow.length===1?tow[0]:'',zamowienie:ost.oid&&ost.oid===oid?ost.nr:'',termin:'',zlecenie:'',uwagi:''}))$('#pw_'+k).value=(w||'').trim();
+ powRodz(POWR);$('#powMsg').innerHTML='';$('#powWyslij').disabled=false;powdlg.showModal()}
+function powRodz(r){POWR=r;$('#powRodz').innerHTML=Object.entries(POW_R).map(([k,[i,n]])=>`<button class="sec" onclick="powRodz('${k}')" style="${k===r?'border:2px solid #0F6E56;color:#085041;font-weight:700':''}">${i} ${n}</button>`).join('');powPodglad()}
+function powDane(){const d={oddzial:powOdd(),rodzaj:POWR,oid:POWT==='f'?(FOID||''):(OID||'')};for(const k of ['klient','telefon','rej','towar','zamowienie','termin','zlecenie','uwagi'])d[k]=$('#pw_'+k).value.trim();return d}
+function powTekst(d){const [i,n]=POW_R[d.rodzaj];const kto=[d.rej,d.klient].filter(Boolean).join(' · ');const w=[`${i} ${n.toUpperCase()} – ${d.oddzial}${kto?': '+kto:''}`];
+ if(d.telefon)w.push('Tel.: '+d.telefon);if(d.towar)w.push('Towar: '+d.towar+(d.zamowienie?' – zam. xPartner '+d.zamowienie:''));else if(d.zamowienie)w.push('Zam. xPartner: '+d.zamowienie);
+ if(d.termin)w.push('Wizyta: '+d.termin+(d.zlecenie?' – zlecenie Integra 7: '+d.zlecenie:''));else if(d.zlecenie)w.push('Zlecenie Integra 7: '+d.zlecenie);if(d.uwagi)w.push('Uwagi: '+d.uwagi);return w.join('\n')}
+function powPodglad(){$('#powPodglad').textContent=powTekst(powDane())}
+async function powKopiuj(){const t=powTekst(powDane());try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}msg('#powMsg','Skopiowano – wklej w grupie WhatsApp serwisu.')}
+async function powWyslij(){const d=powDane(),b=$('#powWyslij');if(!d.klient&&!d.rej){msg('#powMsg','Wpisz klienta albo numer rejestracyjny.',1);return}
+ if(d.rodzaj!=='uwagi'&&!d.termin){msg('#powMsg','Wpisz termin wizyty.',1);return}if(b.disabled)return;b.disabled=true;
+ try{await api('/api/powiadom',d);msg('#powMsg','✔ Wysłano do serwisu '+d.oddzial+'.');setTimeout(()=>powdlg.close(),900)}catch(e){msg('#powMsg',e.message,1);b.disabled=false}}
+document.addEventListener('input',e=>{if(e.target&&e.target.id&&e.target.id.startsWith('pw_'))powPodglad()});
+// prośba z okna programu („Otwórz w Ofertach” w Powiadomieniach) – Historia ofert z tym klientem
+setInterval(async()=>{if(document.hidden||!window.pywebview)return;try{const p=await api('/api/prosba');if(p&&(p.szukaj||p.oid))await histZPowiadomienia(p)}catch(e){}},3000);
+function drawKz(){powRys('o',ULS.length>0);const b=$('#kz');if(!CFG.zamawianie||!ULS.length){b.style.display='none';return}b.style.display='';
  b.innerHTML='<b>🚚 2. Klient przyjął? Zamów u dostawcy (xPartner)</b>'+ULS.map(u=>`<button class="sec" onclick='kDodaj(${u.id},${u.szt||4},${esc(JSON.stringify(u.nazwa))});openKosz()'>🛒 Do koszyka: ${esc(u.nazwa)} · <b>${u.szt||4} szt.</b></button>`).join('')+
  '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij oponę, którą wybrał klient – trafi do koszyka xPartner z ilością z oferty; ceny zakupu i stany sprawdzę w koszyku. Klient tego nie widzi.</span>'}
 function drawUl(){const od=CFG.oddzialy||[];if(!oddzWielu())OODD=od[0]||'';
@@ -840,6 +878,7 @@ function kPotw(){msg('#kMsg','');const ni=kNiep();if(ni){$('#kMsg').innerHTML=`<
  kpdlg.showModal()}catch(e){msg('#kMsg',e.message,1)}}
 async function kZamow(){const b=$('#kZam');if(b.disabled||KSENT)return;b.disabled=true;b.textContent='Wysyłam do xPartner…';const d=window._kD;
  try{const r=await api('/api/koszyk/zamow',Object.assign({},d,{oddzial:kOdd().o,oid:kOdd().oid}));KSENT=true;
+  try{localStorage.setItem(POW_ZAM,JSON.stringify({oid:kOdd().oid||'',nr:(r.zamowienia||[]).map(z=>z.nr).filter(Boolean).join(', ')}))}catch(x){}   /* numer do „Powiadom serwis” */
   khRemember('nr',$('#kNr').value);khRemember('opis',$('#kOpis').value);khRemember('uw',$('#kUw').value);   /* udane zamówienie – zapamiętaj wpisane numery i uwagi */
   if(KWYB==='nowy'&&$('#naZap').checked){const j=kLs(KA,[]);j.unshift(d.nowy_adres);try{localStorage.setItem(KA,JSON.stringify(j.slice(0,30)))}catch(e){}for(const k of NA)$('#na_'+k).value=''}
   if(r.niewyslane){/* część zamówień powstała, reszta nie – w koszyku zostaje tylko to, czego nie wysłano */
@@ -991,7 +1030,7 @@ function fUlDraw(r){const od=CFG.oddzialy||[];if(!oddzWielu())FODD=od[0]||'';con
  (P.length>=2?`<button class="ulk" style="border-color:var(--red);font-weight:700" ${zle?'disabled title="Najpierw usuń felgę, do której nie pasują opony"':''} onclick="fPdf(this,-1)">⚖ Porównanie ${P.length} felg (1 strona) – klient wybiera</button>`:'')+
  P.map((p,i)=>`<button class="ulk" ${p.blad?'disabled title="Opony nie pasują do tej felgi"':''} onclick="fPdf(this,${i})">📄 ${p.nr} · ${esc((FWS[i]||{}).nazwa||'')} – ${kpl} <span>${zl(p.razem)}</span></button>`).join(''))+
  (od.length?'':'<div class="msg e">Twoje konto nie ma przypisanego oddziału – PDF nie powstanie. Poproś administratora (UŻYTKOWNICY → konto → oddziały).</div>')}
-function fKzDraw(r){const b=$('#fKz');if(!CFG.zamawianie){b.style.display='none';return}b.style.display='';const ilo=FILO??FIL;
+function fKzDraw(r){powRys('f',!!r);const b=$('#fKz');if(!CFG.zamawianie){b.style.display='none';return}b.style.display='';const ilo=FILO??FIL;
  const bt=(id,n,q,pre)=>`<button class="sec" onclick='kDodaj(${+id},${+q},${esc(JSON.stringify(String(n)))});openKosz()'>🛒 Do koszyka: ${pre||''}${esc(n)} · <b>${q} szt.</b></button>`;
  b.innerHTML='<b>🚚 2. Klient przyjął? Zamów u dostawcy (xPartner)</b>'+FWS.map((f,i)=>bt(f.id,f.nazwa,FIL,(i+1)+' · ')).join('')+FOPS.map(o=>ilo?bt(o.id,o.nazwa,ilo):'').join('')+(FCZ&&FTP?bt(FCZ.id,FCZ.nazwa,FTP):'')+
  '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij to, co wybrał klient (jedną felgę i opony) – trafi do koszyka xPartner z ilością z oferty; ceny zakupu i stany sprawdzę w koszyku. Klient tego nie widzi.</span>'}

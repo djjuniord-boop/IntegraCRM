@@ -36,7 +36,7 @@ class UzytkownicyMixin:
         self.users_tv.pack(fill="both", expand=True, pady=(6, 0))
         self.users_tv.bind("<Double-1>", lambda e: self._edit_user())
         tk.Label(page, text="Kliknij dwukrotnie wiersz z użytkownikiem, żeby zmienić uprawnienia, hasło albo zablokować konto. Zielony wiersz i „● pracuje teraz” – program tej osoby jest otwarty (sygnał co 5 minut). "
-                 "Administrator ma zawsze dostęp do wszystkich modułów i oddziałów.",
+                 "Administrator pracuje wg swoich kratek modułów i oddziałów (bez żadnej kratki – wszystko); zarządza kontami i widzi dane wszystkich oddziałów.",
                  bg=BG, fg=MUTED, font=f.small, wraplength=1300, justify="left").pack(anchor="w", pady=(6, 0))
         self._users = []
         self.after(300, self.refresh_users)
