@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.61"
+VERSION = "1.2.62"
 RELEASED = "2026-12-19"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,11 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.62",
+        "date": "2026-12-19",
+        "changes": ["Gotowa oferta opon i felg: dwa wyraźne kroki – „1. Dla klienta – PDF oferty” (ceny sprzedaży) i niżej zielona ramka „2. Klient przyjął? Zamów u dostawcy (xPartner)” z przyciskami „Do koszyka: …”, żeby PDF dla klienta nie mylił się z zamówieniem"],
+    },
     {
         "version": "1.2.61",
         "date": "2026-12-19",
