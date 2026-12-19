@@ -153,10 +153,13 @@ class Historia:
                                   "&order=updated_at.desc&limit=1000" + flt) or []
             except Exception:
                 rows = _db("GET", "/rest/v1/oferty?select=id,owner,dane&order=updated_at.desc&limit=1000" + flt) or []
-        try:
-            names = {u["email"].lower(): (u.get("name") or "") for u in _db("GET", "/rest/v1/app_users?select=email,name") or []}
-        except Exception:
-            names = {}
+        names = {}
+        for zap in (("POST", "/rest/v1/rpc/oferty_nazwy", {}), ("GET", "/rest/v1/app_users?select=email,name", None)):
+            try:   # imiona kolegów z oddziału (app_users pokazuje pracownikowi tylko jego wiersz) – 2026-12-19
+                names = {u["email"].lower(): (u.get("name") or "") for u in _db(*zap) or [] if u.get("email")}
+                break
+            except Exception:
+                continue
         for r in rows:
             r["kto"] = names.get((r.get("owner") or "").lower()) or r.get("owner") or ""
         return [r for r in rows if isinstance(r.get("dane"), dict)]
