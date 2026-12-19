@@ -135,11 +135,16 @@ class Session:
     def is_admin(self) -> bool:
         return self.profile.get("role") == "admin"
 
+    # Kratki modułów i oddziałów decydują o pracy także u administratora (decyzja właściciela 2026-12-19).
+    # Uprawnienia administratora (UŻYTKOWNICY, ustawienia, wgląd w dane – RLS w bazie) zostają bez zmian.
+    # Administrator bez żadnej zaznaczonej kratki – wszystko (żeby nie zamknąć sobie programu).
     def can(self, module: str) -> bool:
-        return self.is_admin or module in self.profile.get("modules", [])
+        mods = self.profile.get("modules", [])
+        return module in mods or (self.is_admin and not mods)
 
     def branches(self) -> list:
-        return list(BRANCHES) if self.is_admin else list(self.profile.get("branches", []))
+        moje = list(self.profile.get("branches", []))
+        return moje or (list(BRANCHES) if self.is_admin else [])
 
     def min_version(self) -> str:
         rows = self.call("GET", "/rest/v1/app_config?key=eq.min_version&select=value") or []

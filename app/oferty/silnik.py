@@ -2150,11 +2150,11 @@ def opis_pol(items):
 def modul(nazwa):
     """Części okna ofert włączane osobno w UŻYTKOWNICY (2026-11-27): „felgi” (+ dobór po aucie), „tpms”.
     Bez danych o koncie (testy, stare wersje okna) – dostępne jak dotąd."""
-    return bool(KONTO.get("admin") or KONTO.get(nazwa, True))
+    return bool(KONTO.get(nazwa, True))   # także administrator – wg kratek (2026-12-19)
 
 
 def moze_zamawiac():
-    return bool(KONTO.get("admin") or KONTO.get("zamawianie"))
+    return bool(KONTO.get("zamawianie", KONTO.get("admin")))
 
 
 ZAMAWIAM = threading.Lock()   # jedno zamówienie naraz – drugi klik nie wyśle drugiego zamówienia
@@ -2247,7 +2247,7 @@ def handle(path, body=None, open_path=None):
                 c["marki_xp"] = MARKI_STALE
                 c["password"] = ""
                 c["oddzialy"], c["oddzialy_dane"], c["admin"] = KONTO.get("oddzialy") or [], KONTO.get("oddzialy_dane") or {}, bool(KONTO.get("admin"))
-                c["zamowienia"] = bool(KONTO.get("admin") or KONTO.get("zamowienia"))
+                c["zamowienia"] = bool(KONTO.get("zamowienia", KONTO.get("admin")))
                 c["zamawianie"] = moze_zamawiac()
                 c["mod_felgi"], c["mod_tpms"], c["mod_ceny"], c["mod_dobor"] = modul("felgi"), modul("tpms"), modul("ceny"), modul("dobor")
                 c["ceny_oddzial"] = oddzial_cen() or ""
@@ -2255,7 +2255,7 @@ def handle(path, body=None, open_path=None):
                 c["ceny_brak"] = bool(c["ceny_oddzial"] and not (KONTO.get("ceny_oddz") or {}).get(c["ceny_oddzial"]))   # jeszcze nieustawione
                 return 200, c
             if route in ("/api/zamowienia", "/api/zamkniete", "/api/faktury", "/api/faktura"):
-                if not (KONTO.get("admin") or KONTO.get("zamowienia")):
+                if not KONTO.get("zamowienia", KONTO.get("admin")):
                     return 403, {"error": "Brak dostępu do zamówień – poproś administratora (UŻYTKOWNICY → moduł Zamówienia)."}
                 from oferty import zamowienia
                 return zamowienia.handle(route, {k: v[0] for k, v in qs.items()}, cfg, bool(KONTO.get("admin")), KONTO.get("oddzialy") or [])

@@ -11,7 +11,7 @@ OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "zrzuty"); OUT.mkdir(parents=Tr
 DB = json.dumps(T.DB, default=str)
 SB = "https://nlrwulrtaocuemfmlfav.supabase.co"
 saved = []
-PROF = {"p": {"email": "test@firma.pl", "name": "Jan Testowy", "role": "admin", "modules": ["oferty"], "branches": []}}
+PROF = {"p": {"email": "test@firma.pl", "name": "Jan Testowy", "role": "admin", "modules": ["oferty", "wyniki", "depozyt"], "branches": []}}
 import datetime as _dt
 _t = _dt.date.today(); _p = (_t.replace(day=1) - _dt.timedelta(days=1))
 MONTHS = [{"branch": b, "year": _t.year, "month": _t.month, "label": "Bieżący", "target": 300000, "done": d, "holidays": [], "updated_at": _t.isoformat() + "T08:00:00+00:00"}
@@ -187,7 +187,7 @@ with sync_playwright() as p:
         shot("18_lista_przygotowane"); wide()
         pg.click("text=← Spis"); pg.wait_for_selector("#dq")
         pg.select_option("#dSez", "LATO 2026"); pg.fill("#dq", ""); pg.select_option("#dFil", ""); pg.wait_for_timeout(300); shot("16_magazynier_lato"); wide()
-        PROF["p"] = {"email": "test@firma.pl", "name": "Jan Testowy", "role": "admin", "modules": ["oferty"], "branches": []}
+        PROF["p"] = {"email": "test@firma.pl", "name": "Jan Testowy", "role": "admin", "modules": ["oferty", "wyniki", "depozyt"], "branches": []}
         ctx.close()
     b.close()
 print("błędy JS:", errs or "brak"); print("zrzuty:", OUT)

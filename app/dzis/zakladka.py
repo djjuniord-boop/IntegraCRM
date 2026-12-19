@@ -103,7 +103,7 @@ class DzisMixin:
         top.pack(fill="x", pady=(4, 12))
         tk.Label(top, text=f"Dzień dobry{', ' + imie if imie else ''}", bg=BG, fg=BLACK, font=f.h1).pack(side="left")
         tk.Label(top, text=f"   {DNI[dzis.weekday()]} {dzis.day}.{dzis.month:02d}.{dzis.year}"
-                           + (f"   ·   {', '.join(s.branches())}" if s and not s.is_admin else ""),
+                           + (f"   ·   {', '.join(s.branches())}" if s else ""),
                  bg=BG, fg=MUTED, font=f.body).pack(side="left", pady=(6, 0))
         FlatButton(top, f"Wersja {VERSION} – co nowego", lambda: self.show_tab("help"), "ghost", f.small, 10, 4
                    ).pack(side="right")

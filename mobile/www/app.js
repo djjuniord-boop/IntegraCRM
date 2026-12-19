@@ -93,9 +93,10 @@
     const me = await A.db("POST", "/rest/v1/rpc/me", {});
     const p = Array.isArray(me) ? me[0] : me;
     if (!p || !p.email) throw new Error("To konto jest nieaktywne albo nie ma dostępu do programu.");
-    const admin = p.role === "admin", mod = p.modules || [];
+    // kratki modułów i oddziałów decydują o pracy także u administratora (jak cloud.py, 2026-12-19); admin bez kratek – wszystko
+    const admin = p.role === "admin", mod = p.modules || [], wsz = admin && !mod.length, ma = (m) => wsz || mod.includes(m);
     // zakładki jak w Panelu: OFERTY OPON – moduł „oferty”; WYNIKI – „wyniki” albo „marza”; DEPOZYT – „depozyt” (dane i tak pilnuje baza)
-    A.moze = { oferty: admin || mod.includes("oferty"), wyniki: admin || mod.includes("wyniki") || mod.includes("marza"), depozyt: admin || mod.includes("depozyt") };
+    A.moze = { oferty: ma("oferty"), wyniki: ma("wyniki") || ma("marza"), depozyt: ma("depozyt") };
     if (!A.moze.oferty && !A.moze.wyniki && !A.moze.depozyt) throw new Error("Twoje konto nie ma dostępu do Ofert opon, Wyników ani Depozytu – poproś administratora.");
     A.profil = p;
     S.KONTO.admin = admin;
@@ -106,9 +107,9 @@
     // ceny wspólne oddziału (marża, wymiana, TPMS, przechowalnia) – ustala tylko administrator, jak w Panelu (app_config „oferty_ceny”)
     let ceny = {};
     try { const c = (await A.db("GET", "/rest/v1/app_config?key=eq.oferty_ceny&select=value")) || []; ceny = (c[0] && c[0].value && typeof c[0].value === "object") ? c[0].value : {}; } catch (e) {}
-    Object.assign(S.KONTO, { oddzialy: admin ? Object.keys(odd) : (p.branches || []), oddzialy_dane: odd, kto: p.name || p.email,
+    Object.assign(S.KONTO, { oddzialy: (p.branches || []).length ? p.branches : (admin ? Object.keys(odd) : []), oddzialy_dane: odd, kto: p.name || p.email,
       oddzialy_konta: p.branches || [], ceny_oddz: ceny,
-      ceny: mod.includes("ceny"), rabat_osoby: p.rabat_max,   // uprawnienia ofert jak w Panelu (UŻYTKOWNICY, 2026-11-27)
+      ceny: ma("ceny"), rabat_osoby: p.rabat_max,   // uprawnienia ofert jak w Panelu (UŻYTKOWNICY, 2026-11-27)
       zapisz_ceny: async (o, dane) => {   // baza przyjmie zapis tylko od administratora
         const c = (await A.db("GET", "/rest/v1/app_config?key=eq.oferty_ceny&select=value")) || [];
         const wsz = (c[0] && c[0].value && typeof c[0].value === "object") ? c[0].value : {};
@@ -186,7 +187,7 @@
 
   // ---------- DEPOZYT (tabela depozyt – odczyt przez RLS; zapis tylko funkcją depozyt_zmien, jak app/depozyt/dane.py)
   const BRANCHES = ["Latex Wrocław", "Latex Opole", "Stangum Opole"];   // jak cloud.BRANCHES
-  A.depOddzialy = () => (A.profil && A.profil.role === "admin" ? BRANCHES.slice() : ((A.profil && A.profil.branches) || []));
+  A.depOddzialy = () => (((A.profil && A.profil.branches) || []).length ? A.profil.branches.slice() : (A.profil && A.profil.role === "admin" ? BRANCHES.slice() : []));
   A.depPozycje = async function (branch) {
     const out = [], f = "branch=eq." + encodeURIComponent(branch);
     for (let off = 0; ; off += 1000) {   // PostgREST oddaje najwyżej 1000 wierszy naraz

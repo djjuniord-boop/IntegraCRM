@@ -80,7 +80,7 @@ class UserDialog(tk.Toplevel):
             cb = ttk.Combobox(kr, textvariable=self.v_kopia, values=list(self._inni), state="readonly", width=38, font=f.body)
             cb.pack(side="left", padx=6)
             cb.bind("<<ComboboxSelected>>", lambda e: self._kopiuj())
-        group("Konto", [("Administrator (dostęp do wszystkiego)", self.v_admin), ("Aktywne", self.v_active)])
+        group("Konto", [("Administrator (UŻYTKOWNICY, ustawienia, dane wszystkich oddziałów; zakładki i oddziały – wg kratek)", self.v_admin), ("Aktywne", self.v_active)])
 
         # OFERTY OPON: konto API xPartner tej osoby (każdy ma swoje; hasło nie jest pokazywane)
         self.v_xp_login, self.v_xp_pass = tk.StringVar(), tk.StringVar()

@@ -417,7 +417,7 @@ class KontrolaMixin:
     # ---------- raport z CRM (.xlsx) i wybór serwisów ----------
     def _build_branches(self, names):
         chosen = {crm_report._key(b) for b in load_config().get("crm_branches", crm_report.BRANCHES)}
-        if self.session and not self.session.is_admin:   # tylko oddziały przydzielone użytkownikowi
+        if self.session:   # tylko oddziały zaznaczone przy koncie (także administrator – 2026-12-19; bez kratek: wszystkie)
             allowed = {crm_report._key(b) for b in self.session.branches()}
             names = [n for n in names if crm_report._key(n) in allowed]
         for n in names:

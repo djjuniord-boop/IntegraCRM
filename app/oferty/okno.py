@@ -408,12 +408,15 @@ def wczytaj_oddzialy(admin=False):
         ceny = rows[0]["value"] if rows and isinstance(rows[0].get("value"), dict) else {}
     except Exception:
         ceny = {}
-    moje = list(dane) if admin else [b for b in (me.get("branches") or [])]
+    # kratki modułów i oddziałów decydują o pracy także u administratora (decyzja właściciela 2026-12-19);
+    # administrator bez żadnej zaznaczonej kratki – wszystko (żeby nie zamknąć sobie programu)
+    mods = list(me.get("modules") or [])
+    if admin and not mods:
+        mods = ["zamowienia", "zamawianie", "felgi", "tpms", "ceny", "dobor"]
+    moje = [b for b in (me.get("branches") or [])] or (list(dane) if admin else [])
     silnik.KONTO.update(oddzialy=moje, oddzialy_dane=dane, kto=me.get("name") or me.get("email") or "", admin=admin,
-                        zamowienia="zamowienia" in (me.get("modules") or []),
-                        zamawianie="zamawianie" in (me.get("modules") or []),
-                        felgi="felgi" in (me.get("modules") or []), tpms="tpms" in (me.get("modules") or []),
-                        ceny="ceny" in (me.get("modules") or []), dobor="dobor" in (me.get("modules") or []),
+                        zamowienia="zamowienia" in mods, zamawianie="zamawianie" in mods,
+                        felgi="felgi" in mods, tpms="tpms" in mods, ceny="ceny" in mods, dobor="dobor" in mods,
                         rabat_osoby=me.get("rabat_max"),
                         oddzialy_konta=list(me.get("branches") or []), ceny_oddz=ceny, zapisz_ceny=zapisz_ceny)   # koszyk: adres wg oddziałów zaznaczonych przy koncie (także admin)
 
