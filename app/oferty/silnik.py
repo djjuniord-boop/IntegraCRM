@@ -2248,6 +2248,7 @@ def handle(path, body=None, open_path=None):
                 c["password"] = ""
                 c["oddzialy"], c["oddzialy_dane"], c["admin"] = KONTO.get("oddzialy") or [], KONTO.get("oddzialy_dane") or {}, bool(KONTO.get("admin"))
                 c["zamowienia"] = bool(KONTO.get("zamowienia", KONTO.get("admin")))
+                c["oferty_pow"] = bool(KONTO.get("oddzialy"))   # „Powiadom serwis” (2026-12-19) – wpis w bazie przez okno programu
                 c["zamawianie"] = moze_zamawiac()
                 c["mod_felgi"], c["mod_tpms"], c["mod_ceny"], c["mod_dobor"] = modul("felgi"), modul("tpms"), modul("ceny"), modul("dobor")
                 c["ceny_oddzial"] = oddzial_cen() or ""

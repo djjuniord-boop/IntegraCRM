@@ -39,6 +39,7 @@ from uzytkownicy.zakladka import UzytkownicyMixin
 from wyniki.zakladka import WynikiMixin
 from dzis.zakladka import DzisMixin, kafle_konta
 from depozyt.zakladka import DepozytMixin
+from powiadomienia.zakladka import PowiadomieniaMixin
 
 
 STATS_INFO = ("Program wysyła anonimowe statystyki użycia: losowy identyfikator instalacji, wersję, "
@@ -128,7 +129,7 @@ HELP_MODULES = [
 
 # ---------- okno główne: rdzeń + zakładki modułów ----------
 class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, WynikiMixin, SerwisMixin, OfertyMixin, UzytkownicyMixin,
-          tk.Tk):
+          PowiadomieniaMixin, tk.Tk):
     """Okno programu. Zakładki są w modułach (kontrola/, marza/, serwis/, uzytkownicy/) jako klasy *Mixin;
     tutaj: start, układ okna, zakładki wg uprawnień, aktualizacje, obsługa błędów."""
     def __init__(self, session=None):
@@ -212,7 +213,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.after(900, lambda: self.check_updates(manual=False))
         if self.session:
             self.after(30 * 60 * 1000, self._keep_session)
-            self.after(1500, lambda: czuwanie.start(self))   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h
+            self.after(1500, lambda: czuwanie.start(self))
+            self.after(3000, self.powiadomienia_start)   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h
         self._stat("start")
 
     def _screenshots(self, out_dir):
@@ -350,6 +352,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.head_sub = tk.Label(titles, text=f"wersja {VERSION}", bg=SURFACE, fg=MUTED, font=f.small)
         self.head_sub.pack(anchor="w")   # nazwa otwartej zakładki – uzupełnia show_tab
         FlatButton(head, "⚙  Ustawienia", lambda: SettingsDialog(self), "ghost", f.body, 14, 7).pack(side="right")
+        self.powiadomienia_przycisk(head)   # 🔔 powiadomienia z ofert (2026-12-19)
         if self.session:
             FlatButton(head, "Wyloguj", self.logout, "ghost", f.body, 14, 7).pack(side="right", padx=(0, 8))
             who = self.session.profile.get("name") or self.session.email
