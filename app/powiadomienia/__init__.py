@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import tempfile
+import urllib.parse
 
 RODZAJE = {"zamowione": ("✅", "Zamówione + umówiony"), "umowiony": ("📅", "Umówiony"), "uwagi": ("ℹ️", "Rezygnacja / uwagi")}
 POLA = "id,created_at,oddzial,rodzaj,nadawca,nadawca_nazwa,klient,telefon,rej,towar,zamowienie,termin,zlecenie,uwagi,oid,przyjal,przyjal_nazwa,przyjete_at"
@@ -57,8 +58,9 @@ def kiedy(iso: str) -> str:
 def pobierz(session, oddzialy) -> list:
     """Powiadomienia z ostatnich dni dla oddziałów konta (baza i tak pokazuje tylko dozwolone)."""
     od = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=DNI)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    w = session.call("GET", f"/rest/v1/powiadomienia?select={POLA}&created_at=gte.{od}&order=id.desc&limit=200") or []
     odd = set(oddzialy or [])
+    filtr = ("&oddzial=in.(" + ",".join(urllib.parse.quote(f'"{o}"') for o in sorted(odd)) + ")") if odd else ""
+    w = session.call("GET", f"/rest/v1/powiadomienia?select={POLA}&created_at=gte.{od}{filtr}&order=id.desc&limit=200") or []
     return [p for p in w if not odd or p.get("oddzial") in odd]
 
 
@@ -114,3 +116,12 @@ def dymek_windows(t1: str, t2: str) -> bool:
         return r.returncode == 0
     except Exception:
         return False
+
+
+def ile(n: int) -> str:
+    """1 nieprzyjęte powiadomienie, 2–4 nieprzyjęte powiadomienia, 5+ nieprzyjętych powiadomień (12–14 też)."""
+    if n == 1:
+        return "1 nieprzyjęte powiadomienie"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return f"{n} nieprzyjęte powiadomienia"
+    return f"{n} nieprzyjętych powiadomień"

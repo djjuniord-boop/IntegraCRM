@@ -700,7 +700,10 @@ def test_powiadom_serwis():
         return
     od = ["Latex Wrocław", "Stangum Opole"]
     odp = {"/api/cfg": {"zamawianie": True, "oferty": True, "oferty_pow": True, "admin": False, "oddzialy": od,
-                        "oddzialy_dane": {o: {"nazwa": o} for o in od}, "premium": [], "progi": []}, "/api/powiadom": {"ok": True}}
+                        "oddzialy_dane": {o: {"nazwa": o} for o in od}, "premium": [], "progi": []}, "/api/powiadom": {"ok": True},
+           "/api/history": {"lista": [{"id": 1, "oid": "o1", "owner": "michal@x", "kto": "Michał", "data": "", "warianty": [], "status": "nowa"},
+                                      {"id": 2, "oid": "o2", "owner": "ja@x", "kto": "Ja", "data": "", "warianty": [], "status": "nowa"}],
+                            "admin": False, "me": "ja@x"}}
     mock = ("window.ALERTY=[];window.WYW=[];window.alert=m=>ALERTY.push(m);window.confirm=()=>true;const ODP=%s;"
             "window.pywebview={api:{call:async(p,b)=>{WYW.push([p,b||null]);return {code:200,body:ODP[Object.keys(ODP).find(k=>p.startsWith(k))]||{}}}}};"
             % json.dumps(odp))
@@ -721,7 +724,8 @@ def test_powiadom_serwis():
               await powWyslij();const blad=$('#powMsg').textContent;   // bez terminu – nie wysyła
               $('#pw_termin').value='pon 10:00';$('#pw_rej').value='OP 1';powPodglad();const pod=$('#powPodglad').textContent;
               await powWyslij();const wys=WYW.filter(x=>x[0]==='/api/powiadom').map(x=>x[1]);
-              return {widac,tow,blad,pod,wys}})()""")
+              await histZPowiadomienia({oid:'o1',szukaj:'OP 1'});const hl=HL.map(h=>h.oid);
+              return {widac,tow,blad,pod,wys,hl}})()""")
             b.close()
     finally:
         p.unlink()
@@ -730,6 +734,7 @@ def test_powiadom_serwis():
     assert "termin" in w["blad"].lower(), w
     assert w["pod"].startswith("✅ ZAMÓWIONE + UMÓWIONY – Stangum Opole: OP 1 · Jan K"), w
     assert len(w["wys"]) == 1 and w["wys"][0]["oddzial"] == "Stangum Opole" and w["wys"][0]["oid"] == "o9", w
+    assert w["hl"] == ["o1"], w   # „Otwórz w Ofertach”: oferta kolegi po identyfikatorze, nie tylko „moje”
 
 
 if __name__ == "__main__":

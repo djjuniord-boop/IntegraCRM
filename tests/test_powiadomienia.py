@@ -26,6 +26,12 @@ def test_do_przyjecia_bez_wlasnych_i_przyjetych():
     assert [p["id"] for p in P.nowe([P1, P2, P3], "JA@x.pl")] == [7]
 
 
+def test_odmiana():
+    import powiadomienia as P
+    assert [P.ile(n) for n in (1, 2, 5, 12, 22)] == ["1 nieprzyjęte powiadomienie", "2 nieprzyjęte powiadomienia",
+        "5 nieprzyjętych powiadomień", "12 nieprzyjętych powiadomień", "22 nieprzyjęte powiadomienia"]
+
+
 def test_prosba_otworz_oferte():
     import powiadomienia as P
     P.prosba_zapisz(P1)

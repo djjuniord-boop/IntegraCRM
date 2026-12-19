@@ -902,7 +902,7 @@ class Api:
         wpis = {k: str(b.get(k) or "").strip()[:dl[k]] for k in pola}
         if not (wpis["klient"] or wpis["rej"]):
             return {"code": 400, "body": {"error": "Wpisz klienta albo numer rejestracyjny."}}
-        wpis.update(oddzial=odd, rodzaj=rodz, nadawca_nazwa=str(silnik.KONTO.get("kto") or "")[:120])
+        wpis.update(oddzial=odd, rodzaj=rodz)   # nadawcę i jego imię wpisuje baza (wyzwalacz)
         try:
             _db("POST", "/rest/v1/powiadomienia", wpis, prefer="return=minimal")
         except Exception as e:
@@ -911,6 +911,9 @@ class Api:
 
     def call(self, path, body=None):
         from oferty import silnik
+        if str(path or "") == "/api/prosba":   # „Otwórz w Ofertach” z okna Powiadomień (osobny proces) – bez wczytywania konta
+            import powiadomienia
+            return {"code": 200, "body": powiadomienia.prosba_odbierz() or {}}
         try:
             if not silnik.KONTO.get("zapisz"):
                 wczytaj_konto()
@@ -919,9 +922,6 @@ class Api:
         path = str(path or "")
         if path == "/api/powiadom":   # „Powiadom serwis” (2026-12-19): wpis w bazie; nadawcę i oddział sprawdza baza (RLS)
             return self._powiadom(body or {})
-        if path == "/api/prosba":   # „Otwórz w Ofertach” z okna Powiadomień programu (osobny proces)
-            import powiadomienia
-            return {"code": 200, "body": powiadomienia.prosba_odbierz() or {}}
         if path == "/api/oddzialy":   # administrator: dane oddziałów do PDF
             if not silnik.KONTO.get("admin"):
                 return {"code": 403, "body": {"error": "Dane oddziałów zmienia tylko administrator."}}

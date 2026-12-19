@@ -58,7 +58,7 @@ class PowiadomieniaMixin:
         maks = max([p["id"] for p in lista] or [0])
         if self._pow_start:
             if n:
-                self._pow_dymek("Panel Latex Serwis", f"Masz {n} nieprzyjęte powiadomienia – kliknij „🔔 Powiadomienia”.")
+                self._pow_dymek("Panel Latex Serwis", f"Masz {P.ile(n)} – kliknij „🔔 Powiadomienia”.")
         else:
             swieze = [p for p in do_przyjecia if p["id"] > self._pow_max]
             for p in sorted(swieze, key=lambda x: x["id"])[-3:]:
@@ -89,8 +89,9 @@ class PowiadomieniaMixin:
         tk.Label(w, text=t2, bg=SURFACE, fg=MUTED, font=self.fonts.small, anchor="w", wraplength=340,
                  justify="left").pack(fill="x", padx=12, pady=(0, 8))
         w.update_idletasks()
+        self._pow_okienka = [o for o in getattr(self, "_pow_okienka", []) if o.winfo_exists()] + [w]
         x = w.winfo_screenwidth() - w.winfo_reqwidth() - 24
-        y = w.winfo_screenheight() - w.winfo_reqheight() - 70
+        y = w.winfo_screenheight() - w.winfo_reqheight() - 70 - (len(self._pow_okienka) - 1) * (w.winfo_reqheight() + 8)
         w.geometry(f"+{x}+{y}")
         w.bind("<Button-1>", lambda e: (w.destroy(), self.powiadomienia_okno()))
         w.after(10000, lambda: w.winfo_exists() and w.destroy())
@@ -183,7 +184,7 @@ class PowiadomieniaOkno(tk.Toplevel):
     def _po_przyjeciu(self, err):
         if err:
             from tkinter import messagebox
-            messagebox.showerror("Powiadomienia", f"Nie udało się zapisać: {err}", parent=self)
+            messagebox.showerror("Powiadomienia", f"Nie udało się zapisać: {err}", parent=self if self.winfo_exists() else self.app)
         self.app._pow_sprawdz_teraz()
 
     def otworz(self, p):

@@ -481,9 +481,12 @@ async function fakSzcz(tr){const box=tr.nextElementSibling,td=box.firstElementCh
   <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px"><tr><th>Towar</th><th class="n">Ilość</th><th class="n">Cena netto</th><th class="n">Wartość netto</th><th class="n">VAT</th></tr>${f.pozycje.map(p=>`<tr><td>${esc(p.nazwa)}${p.indeks?' <span class="muted">ind. '+esc(p.indeks)+'</span>':''}</td><td class="n">${p.ilosc} ${esc((p.jedn||'').toLowerCase())}</td><td class="n">${zl(p.cena)}</td><td class="n">${zl(p.wartosc)}</td><td class="n">${esc(p.vat)}%</td></tr>`).join('')}
   <tr><td colspan="3" class="n">Netto / VAT / <b>Brutto</b></td><td class="n" colspan="2">${zl(f.netto)} / ${zl(f.vat)} / <b>${zl(f.brutto)}</b></td></tr></table></div>`}
  catch(e){td.innerHTML=`<div class="msg e">${esc(e.message)}</div>`}}
+// „Otwórz w Ofertach” z Powiadomień: oferta po identyfikatorze (cały oddział, nie tylko moje); bez niej – szukanie po rejestracji/kliencie
+async function histZPowiadomienia(p){$('#hq').value='';if(!hdlg.open)hdlg.showModal();await loadHist();const caly=()=>{if($('#hk')&&$('#hk').value!==''){$('#hk').value='';drawHist()}};caly();
+ const h=p.oid&&HL.find(x=>x.oid===p.oid);if(h){HL=[h];drawHist();return}if(p.szukaj){$('#hq').value=p.szukaj;await loadHist();caly()}}
 function openHist(){$('#hq').value='';loadHist();hdlg.showModal()}
-let HL=[],HADM=false;
-async function loadHist(){const j=await api('/api/history?q='+encodeURIComponent($('#hq').value));HL=j.lista;HADM=j.admin;ME=j.me||ME;
+let HL=[],HADM=false,HSEQ=0;
+async function loadHist(){const sq=++HSEQ;const j=await api('/api/history?q='+encodeURIComponent($('#hq').value));if(sq!==HSEQ)return;HL=j.lista;   /* rysuje tylko ostatnie wyszukiwanie */HADM=j.admin;ME=j.me||ME;
  const osoby=[...new Set(HL.map(h=>h.kto))].sort();const cur=$('#hk')?$('#hk').value:(HADM?'':'__me');const wielu=HADM||new Set(HL.map(h=>h.owner)).size>1;
  const cs=$('#hs')?$('#hs').value:'',co=$('#ho')?$('#ho').value:'',ods=[...new Set(HL.map(h=>h.oddzial).filter(Boolean))].sort();const nOd=HL.filter(h=>h.oddzwon&&h.owner===ME).length,nOdp=0;
  $('#hfil').innerHTML=(wielu?`<label style="font-size:12px;color:var(--muted)">Pokaż <select id="hk" onchange="drawHist()"><option value="__me" ${cur==='__me'?'selected':''}>moje (${HL.filter(h=>h.owner===ME).length})</option><option value="" ${cur===''?'selected':''}>${HADM?'wszyscy':'cały oddział'} (${HL.length})</option>${osoby.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select></label> `:'')+
@@ -669,7 +672,7 @@ async function powWyslij(){const d=powDane(),b=$('#powWyslij');if(!d.klient&&!d.
  try{await api('/api/powiadom',d);msg('#powMsg','✔ Wysłano do serwisu '+d.oddzial+'.');setTimeout(()=>powdlg.close(),900)}catch(e){msg('#powMsg',e.message,1);b.disabled=false}}
 document.addEventListener('input',e=>{if(e.target&&e.target.id&&e.target.id.startsWith('pw_'))powPodglad()});
 // prośba z okna programu („Otwórz w Ofertach” w Powiadomieniach) – Historia ofert z tym klientem
-setInterval(async()=>{if(document.hidden||!window.pywebview)return;try{const p=await api('/api/prosba');if(p&&(p.szukaj||p.oid)){if(!hdlg.open)openHist();$('#hq').value=p.szukaj||p.oid||'';loadHist()}}catch(e){}},3000);
+setInterval(async()=>{if(document.hidden||!window.pywebview)return;try{const p=await api('/api/prosba');if(p&&(p.szukaj||p.oid))await histZPowiadomienia(p)}catch(e){}},3000);
 function drawKz(){powRys('o',ULS.length>0);const b=$('#kz');if(!CFG.zamawianie||!ULS.length){b.style.display='none';return}b.style.display='';
  b.innerHTML='<b>🚚 2. Klient przyjął? Zamów u dostawcy (xPartner)</b>'+ULS.map(u=>`<button class="sec" onclick='kDodaj(${u.id},${u.szt||4},${esc(JSON.stringify(u.nazwa))});openKosz()'>🛒 Do koszyka: ${esc(u.nazwa)} · <b>${u.szt||4} szt.</b></button>`).join('')+
  '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij oponę, którą wybrał klient – trafi do koszyka xPartner z ilością z oferty; ceny zakupu i stany sprawdzę w koszyku. Klient tego nie widzi.</span>'}

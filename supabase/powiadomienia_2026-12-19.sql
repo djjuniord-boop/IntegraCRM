@@ -64,3 +64,43 @@ begin
 end $$;
 revoke all on function public.powiadomienie_przyjmij(bigint) from public, anon;
 grant execute on function public.powiadomienie_przyjmij(bigint) to authenticated;
+
+-- Poprawki po recenzji (2026-12-19): imię nadawcy wpisuje baza (nie do podrobienia), „Przyjąłem” bez wyścigu.
+create or replace function public.powiadomienia_nadawca()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare m public.app_users;
+begin
+  select * into m from public.me();
+  new.nadawca := lower(coalesce((select auth.jwt()) ->> 'email', new.nadawca));
+  new.nadawca_nazwa := left(coalesce(nullif(m.name, ''), new.nadawca), 120);
+  return new;
+end $$;
+revoke all on function public.powiadomienia_nadawca() from public, anon, authenticated;
+create trigger powiadomienia_nadawca before insert on public.powiadomienia
+  for each row execute function public.powiadomienia_nadawca();
+revoke insert on public.powiadomienia from authenticated;
+grant insert (oddzial, rodzaj, klient, telefon, rej, towar, zamowienie, termin, zlecenie, uwagi, oid)
+  on public.powiadomienia to authenticated;
+
+create or replace function public.powiadomienie_przyjmij(p_id bigint)
+returns public.powiadomienia
+language plpgsql security definer set search_path = '' as $$
+declare
+  m public.app_users;
+  r public.powiadomienia;
+begin
+  select * into m from public.me();
+  if m.email is null then raise exception 'Brak dostępu' using errcode = '42501'; end if;
+  select * into r from public.powiadomienia where id = p_id;
+  if r.id is null or not public.has_module('oferty') or not public.has_branch(r.oddzial) then
+    raise exception 'Brak dostępu do tego powiadomienia' using errcode = '42501';
+  end if;
+  update public.powiadomienia
+     set przyjal = lower(m.email), przyjal_nazwa = coalesce(nullif(m.name, ''), m.email), przyjete_at = now()
+   where id = p_id and przyjal is null
+  returning * into r;
+  if r.id is null then
+    select * into r from public.powiadomienia where id = p_id;   -- ktoś przyjął wcześniej – zostaje jego nazwisko
+  end if;
+  return r;
+end $$;

@@ -213,8 +213,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.after(900, lambda: self.check_updates(manual=False))
         if self.session:
             self.after(30 * 60 * 1000, self._keep_session)
-            self.after(1500, lambda: czuwanie.start(self))
-            self.after(3000, self.powiadomienia_start)   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h
+            self.after(1500, lambda: czuwanie.start(self))   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h
+            self.after(3000, self.powiadomienia_start)       # 🔔 powiadomienia z ofert – co 30 s
         self._stat("start")
 
     def _screenshots(self, out_dir):
@@ -352,9 +352,10 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.head_sub = tk.Label(titles, text=f"wersja {VERSION}", bg=SURFACE, fg=MUTED, font=f.small)
         self.head_sub.pack(anchor="w")   # nazwa otwartej zakładki – uzupełnia show_tab
         FlatButton(head, "⚙  Ustawienia", lambda: SettingsDialog(self), "ghost", f.body, 14, 7).pack(side="right")
-        self.powiadomienia_przycisk(head)   # 🔔 powiadomienia z ofert (2026-12-19)
         if self.session:
             FlatButton(head, "Wyloguj", self.logout, "ghost", f.body, 14, 7).pack(side="right", padx=(0, 8))
+        self.powiadomienia_przycisk(head)   # 🔔 powiadomienia z ofert (2026-12-19) – na lewo od „Wyloguj”
+        if self.session:
             who = self.session.profile.get("name") or self.session.email
             tk.Label(head, text=f"{who}\n{'administrator' if self.session.is_admin else 'użytkownik'}",
                      bg=SURFACE, fg=MUTED, font=f.small, justify="right").pack(side="right", padx=12)
