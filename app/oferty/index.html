@@ -55,7 +55,8 @@ input:disabled,select:disabled,textarea:disabled{background:#eee;color:#888;curs
 .uwbox{margin:6px 0 12px;padding:10px 12px;border-radius:10px;background:#fffdf5;border:1px solid #f0d27a}.uwbox textarea{min-height:0;margin-top:6px}
 .uwh{display:inline-block;background:#fff8e1;border:1px solid #f0d27a;color:#6b4e00;border-radius:7px;padding:2px 8px;font-size:12px;margin-top:4px;max-width:420px;white-space:pre-wrap}
 .tog{cursor:pointer;user-select:none}.tog .chev{float:right;font-size:13px;font-weight:600;color:#555;border:1px solid #ccc;border-radius:8px;padding:3px 10px}
-.kz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff7f7;border:1px solid #f3c6c9}
+.kz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px;padding:10px 12px;border-radius:10px;background:#E1F5EE;border:1px solid #0F6E56;color:#085041}
+.kz>b{font-size:16px;flex-basis:100%}.kz button{border-color:#0F6E56;color:#085041;background:#fff}.kz button:hover{background:#c9eedf}.kz .muted{color:#0F6E56}
 .kcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.kbox{border:1px solid var(--line);border-radius:10px;padding:10px 14px}.kbox h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
 .kbox label{display:block;margin:6px 0;font-size:13px}.kbox input:not([type]),.kbox textarea{width:100%;box-sizing:border-box}.kadr{border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:4px 0;cursor:pointer;display:flex;gap:8px;align-items:flex-start}
 .kadr.on{border-color:var(--navy);background:#f6f7fb}.kadr.nowy{display:block;border-style:dashed}.kform{display:none;grid-template-columns:2fr 1fr;gap:6px;margin-top:6px}.kadr.nowy.on .kform{display:grid}
@@ -635,10 +636,10 @@ function setOdd(v){if(oddzF()){FODD=v;FPDF=''}else{OODD=v;OPDF=''}['#waInfo','#f
 async function setOddCeny(){try{await loadCfg()}catch(e){return}
  try{if(oddzF()){if(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR)await fLicz()}else if(ULS.length||HDATA)await offer(true);else if(WIDOK==='t'&&!TL.length&&OODD)tSzukaj()}catch(e){}}
 function drawKz(){const b=$('#kz');if(!CFG.zamawianie||!ULS.length){b.style.display='none';return}b.style.display='';
- b.innerHTML='<b>🛒 Zamów w xPartner:</b>'+ULS.map(u=>`<button class="sec" onclick='kDodaj(${u.id},${u.szt||4},${esc(JSON.stringify(u.nazwa))});openKosz()'>🛒 ${esc(u.nazwa)} · <b>${u.szt||4} szt.</b></button>`).join('')+
- '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij oponę, którą wybrał klient – trafi do koszyka z ilością z oferty, ceny i stany sprawdzę na żywo.</span>'}
+ b.innerHTML='<b>🚚 2. Klient przyjął? Zamów u dostawcy (xPartner)</b>'+ULS.map(u=>`<button class="sec" onclick='kDodaj(${u.id},${u.szt||4},${esc(JSON.stringify(u.nazwa))});openKosz()'>🛒 Do koszyka: ${esc(u.nazwa)} · <b>${u.szt||4} szt.</b></button>`).join('')+
+ '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij oponę, którą wybrał klient – trafi do koszyka xPartner z ilością z oferty; ceny zakupu i stany sprawdzę w koszyku. Klient tego nie widzi.</span>'}
 function drawUl(){const od=CFG.oddzialy||[];if(!oddzWielu())OODD=od[0]||'';
- $('#ul').innerHTML='<b style="font-size:16px">PDF oferty dla klienta</b> <span class="tag">jeden model opony · każda usługa osobno · dane Twojego oddziału</span>'+
+ $('#ul').innerHTML='<b style="font-size:16px">👤 1. Dla klienta – PDF oferty</b> <span class="tag">ceny sprzedaży · jeden model opony · każda usługa osobno · dane Twojego oddziału</span>'+
  (od.length>1?' '+oddzTag(OODD):'')+
  '<br>'+(ULS.length>1?`<button class="ulk" style="border-color:var(--red);font-weight:700" onclick="pdfOferta(this,1)">📄 Wszystkie (${ULS.length}) w jednym PDF</button>`:'')+ULS.map(u=>`<button class="ulk" data-id="${u.id}" data-n="${esc(u.nazwa)}" onclick="pdfOferta(this)">📄 ${esc(u.nazwa)} <span>${zl(u.cena)}</span></button>`).join('')+
  (ULS.length>=2&&ULS.length<=3?`<button class="ulk" onclick="pdfOferta(this,2)" title="Wszystkie modele obok siebie na jednej stronie + co daje lepsza etykieta UE">⚖ Porównanie ${ULS.length} opon (1 strona)</button>`:'')+
@@ -982,7 +983,7 @@ function fSumDraw(r){const zle=r.propozycje.filter(p=>p.blad),ost=r.propozycje.f
  $('#fSum').innerHTML=mzB()+'<div class="vcards">'+r.propozycje.map((p,i)=>{const f=FWS[i]||{};return `<div class="vcard${p.blad?' zle':''}"><div class="t">Propozycja ${p.nr}</div><div class="m">${esc(f.nazwa||'')}${FOPS.length===1?' + '+esc(FOPS[0].nazwa):FOPS.length?' + '+FOPS.length+' opony do wyboru':''}</div>${fFoto(f)?`<img class="fph" src="${esc(fFoto(f))}" alt="">`:''}${f.stan!=null&&+f.stan<FIL?`<div class="bl" style="color:#92400e;margin:0 0 6px">⚠ w xPartner tylko ${+f.stan} szt. felgi</div>`:''}
  ${p.pozycje.map(x=>`<div class="l"><span>${FKAT[x.k]?FKAT[x.k]+' ('+x.q+' szt.)':esc(x.nazwa)}</span><span>${zl(x.w)}</span></div>`).join('')}<div class="tot"><span>RAZEM brutto${FOPS.length>1?' (z oponą 1)':''}</span><b>${zl(p.razem)}</b></div>${FOPS.length>1?(p.warianty||[]).map(x=>`<div class="l"><span>Zestaw ${'ABC'[i]}${x.op} · z oponą ${x.op}</span><b>${zl(x.razem)}</b></div>`).join('')+(p.warianty||[]).map(x=>mzL('Marża netto · zestaw '+'ABC'[i]+x.op,x.marza)).join(''):mzL('Marża netto',p.marza)}${p.blad?`<div class="bl">⛔ ${esc(p.blad)}</div>`:''}${p.ostrz?`<div class="bl" style="color:#92400e">⚠ ${esc(p.ostrz)}</div>`:''}</div>`}).join('')+'</div>'}
 function fUlDraw(r){const od=CFG.oddzialy||[];if(!oddzWielu())FODD=od[0]||'';const P=r.propozycje,zle=P.some(p=>p.blad),kpl=FOPS.length?'komplet':'razem';
- $('#fUl').innerHTML='<b style="font-size:16px">PDF oferty dla klienta</b> <span class="tag">'+(FOPS.length>1?'jedna strona: felgi × opony, klient wybiera zestaw':'każda propozycja osobno, duże zdjęcie felgi')+' · dane Twojego oddziału</span>'+
+ $('#fUl').innerHTML='<b style="font-size:16px">👤 1. Dla klienta – PDF oferty</b> <span class="tag">ceny sprzedaży · '+(FOPS.length>1?'jedna strona: felgi × opony, klient wybiera zestaw':'każda propozycja osobno, duże zdjęcie felgi')+' · dane Twojego oddziału</span>'+
  (od.length>1?' '+oddzTag(FODD):'')+
  ` <button class="ulk" style="padding:4px 10px" onclick="grOtworz()" title="Gotowa grafika z tej oferty do wrzucenia na Facebooka – wszystkie teksty, ceny i tło do zmiany">🖼 Grafika na Facebooka</button>`+
  ` <label style="font-size:12px;color:var(--muted)" title="Za ofertą każda felga na osobnej stronie – duże zdjęcia, parametry i cena"><input type="checkbox" ${FZSTR?'checked':''} onchange="FZSTR=this.checked"> Dołącz strony ze zdjęciami felg</label>`+'<br>'+
@@ -991,9 +992,9 @@ function fUlDraw(r){const od=CFG.oddzialy||[];if(!oddzWielu())FODD=od[0]||'';con
  P.map((p,i)=>`<button class="ulk" ${p.blad?'disabled title="Opony nie pasują do tej felgi"':''} onclick="fPdf(this,${i})">📄 ${p.nr} · ${esc((FWS[i]||{}).nazwa||'')} – ${kpl} <span>${zl(p.razem)}</span></button>`).join(''))+
  (od.length?'':'<div class="msg e">Twoje konto nie ma przypisanego oddziału – PDF nie powstanie. Poproś administratora (UŻYTKOWNICY → konto → oddziały).</div>')}
 function fKzDraw(r){const b=$('#fKz');if(!CFG.zamawianie){b.style.display='none';return}b.style.display='';const ilo=FILO??FIL;
- const bt=(id,n,q,pre)=>`<button class="sec" onclick='kDodaj(${+id},${+q},${esc(JSON.stringify(String(n)))});openKosz()'>🛒 ${pre||''}${esc(n)} · <b>${q} szt.</b></button>`;
- b.innerHTML='<b>🛒 Zamów w xPartner:</b>'+FWS.map((f,i)=>bt(f.id,f.nazwa,FIL,(i+1)+' · ')).join('')+FOPS.map(o=>ilo?bt(o.id,o.nazwa,ilo):'').join('')+(FCZ&&FTP?bt(FCZ.id,FCZ.nazwa,FTP):'')+
- '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij to, co wybrał klient (jedną felgę i opony) – trafi do koszyka z ilością z oferty, ceny i stany sprawdzę na żywo.</span>'}
+ const bt=(id,n,q,pre)=>`<button class="sec" onclick='kDodaj(${+id},${+q},${esc(JSON.stringify(String(n)))});openKosz()'>🛒 Do koszyka: ${pre||''}${esc(n)} · <b>${q} szt.</b></button>`;
+ b.innerHTML='<b>🚚 2. Klient przyjął? Zamów u dostawcy (xPartner)</b>'+FWS.map((f,i)=>bt(f.id,f.nazwa,FIL,(i+1)+' · ')).join('')+FOPS.map(o=>ilo?bt(o.id,o.nazwa,ilo):'').join('')+(FCZ&&FTP?bt(FCZ.id,FCZ.nazwa,FTP):'')+
+ '<span class="muted" style="font-size:12px;flex-basis:100%">Kliknij to, co wybrał klient (jedną felgę i opony) – trafi do koszyka xPartner z ilością z oferty; ceny zakupu i stany sprawdzę w koszyku. Klient tego nie widzi.</span>'}
 // ===== GRAFIKA NA FACEBOOKA (post pionowy 1080×1350) z oferty felg – wszystko edytowalne (decyzja właściciela 2026-12-09) =====
 // Rysowana w przeglądarce na <canvas> (bez dodatkowych bibliotek), zapis PNG przez program do folderu ofert.
 let GR=null,GRLOGO={},GROPZ={};/* GROPZ: zdjęcia opon z bazy {id:[data:]} */const GRIMG=new Map();
