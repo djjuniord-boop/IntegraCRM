@@ -17,6 +17,7 @@ CHANGELOG = [
         "changes": ["Nowy wygląd: jeden pasek u góry (logo, zakładki, powiadomienia, konto) i więcej miejsca na pracę. Ustawienia i „Wyloguj” są w menu pod nazwiskiem",
                     "Ekran „Dziś” pokazuje, co jest do zrobienia: klienci do oddzwonienia, powiadomienia do przyjęcia („Przyjąłem” od razu na liście), oferty niewysłane i przyjęte do zamówienia, wynik marży z planem na dziś",
                     "Oferty: po prawej lista „Co dalej z tą ofertą” – wyślij klientowi, zaznacz odpowiedź (Przyjął / Zrezygnował), zamów w xPartner, przekaż do serwisu. Oddział oferty jest w górnym pasku",
+                    "Poprawka: „Zrób ofertę” nie kasuje już wpisanego klienta (oferty zapisywały się w Historii bez klienta)",
                     "Po udanym zamówieniu oferta sama dostaje status „Zamówiona”",
                     "Wszystkie błędy programu zapisują się w dzienniku; administrator widzi je w Dzienniku zmian („Tylko błędy programu”)",
                     "Po 8 godzinach program pyta, czy go zamknąć – sam się już nie zamyka",

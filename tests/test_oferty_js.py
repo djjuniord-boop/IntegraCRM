@@ -148,6 +148,7 @@ def test_niepelny_rozmiar_w_oknie():
             pg.on("pageerror", lambda e: bledy.append(str(e)))
             pg.goto(p.as_uri())
             pg.wait_for_timeout(800)
+            pg.fill("#klient", "Firma Test")   # klient wpisany przed „Zrób ofertę” trafia do oferty (2026-12-22)
             pg.fill("#quick", "zima r16")
             pg.evaluate("quick()")
             pg.wait_for_timeout(1200)
@@ -169,13 +170,14 @@ def test_niepelny_rozmiar_w_oknie():
             pg.fill("#quick", "zima r16")   # nowe szybkie polecenie czyści poprzednią ofertę (2026-11-18)
             pg.evaluate("quick()")
             pg.wait_for_timeout(1200)
-            po = pg.evaluate("[$('#outCard').style.display, SEL.size, OID, $('#quick').value]")
+            po = pg.evaluate("[$('#outCard').style.display, SEL.size, OID, $('#quick').value, $('#klient').value]")
             b.close()
     finally:
         p.unlink()
         S.KONTO.clear(); S.KONTO.update(stare)
     assert not bledy, bledy
     assert oferty, "brak wywołania oferty"
+    assert oferty[0]["klient"] == "Firma Test" and po[4] == "", (oferty[0]["klient"], po)   # a po gotowej ofercie następna zaczyna bez klienta
     assert oferta_byla and po[:2] == ["none", 0] and po[2] != stary_oid and po[3] == "zima r16", po
     o = oferty[-1]
     assert sorted(v["rozmiar"] for v in o["pojazdy"]) == ["195/65 R16", "205/55 R16"], o["pojazdy"]
