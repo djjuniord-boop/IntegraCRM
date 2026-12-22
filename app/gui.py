@@ -190,12 +190,12 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.fonts = Fonts(self)
         esc_zamyka(self)   # Esc zamyka okna dialogowe (jak „Anuluj”)
         self.title(f"Panel Latex Serwis  v{VERSION}")
-        self.geometry("1100x820")
+        self.geometry("1200x820")
         try:
             self.state("zoomed")   # Windows: pełny ekran roboczy – więcej miejsca na wynik i mail
         except tk.TclError:
             pass
-        self.minsize(1000, 680)
+        self.minsize(1180, 680)
         self.configure(bg=BG)
         set_icon(self)
         self._style()
@@ -383,7 +383,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         tab_list.append(("help", "Pomoc"))
         self.current_tab = tab_list[0][0]
         for key, label in tab_list:
-            b = tk.Label(tabs, text=label, bg=BLACK, fg="#D6D6D6", font=(f.family, 11), padx=15, pady=9,
+            b = tk.Label(tabs, text=label, bg=BLACK, fg="#D6D6D6", font=(f.family, 11), padx=13, pady=9,
                          cursor="hand2")
             b.pack(side="left", fill="y")
             b.bind("<Button-1>", lambda e, k=key: self.show_tab(k))
@@ -433,7 +433,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         m = tk.Menu(self, tearoff=0, font=self.fonts.body)
         if self.session:
             m.add_command(label=f"{self.session.email} – {'administrator' if self.session.is_admin else 'użytkownik'}", state="disabled")
-        m.add_command(label="Ustawienia", command=lambda: SettingsDialog(self))
+        if not self.session or self.session.is_admin or not KONTROLA_WYGASZONA:   # pracownik nie ma tam teraz nic do ustawienia
+            m.add_command(label="Ustawienia", command=lambda: SettingsDialog(self))
         if "oferty" in self.pages:
             m.add_command(label="Uruchom Oferty ponownie", command=self.oferty_restart)
         if self.session:

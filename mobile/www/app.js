@@ -43,7 +43,7 @@
   // rejestr błędów (2026-12-22): każdy błąd aplikacji trafia do Dziennika zmian (czynność „błąd”), jak w Panelu; bez danych klientów
   const zgl = {}; let zglTrwa = false;
   A.zglosBlad = function (tekst, gdzie) {
-    const t = String(tekst || "błąd").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[e-mail]").replace(/(?:\+?48[ -]?)?\d{3}[ -]?\d{3}[ -]?\d{3}/g, "[telefon]").replace(/\b[A-Z]{2,3} ?(?=[A-Z0-9]*\d)[A-Z0-9]{4,5}\b/g, "[nr rej.]").slice(0, 300);
+    const t = String(tekst || "błąd").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[e-mail]").replace(/(?:\+?48[ -]?)?\d{3}[ -]?\d{3}[ -]?\d{3}/g, "[telefon]").replace(/\(\s*login\s*,\s*has[łl]o\s*\)\s*=\s*\([^)]*\)?/gi, "[dane logowania]").replace(/\b(?=[A-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b/gi, "[VIN]").replace(/\d{2}[ -]\d{3}[ -]\d{2}[ -]\d{2}/g, "[telefon]").replace(/\b[A-Z]\d ?[A-Z0-9]{3,5}\b/g, "[nr rej.]").replace(/\b[A-Z]{2,3}[ -]?(?=[A-Z0-9]*\d)[A-Z0-9]{4,5}\b/gi, "[nr rej.]").slice(0, 300);
     const teraz = Date.now(); if (zglTrwa || !ses || teraz - (zgl[t] || 0) < 60000) return; zgl[t] = teraz; zglTrwa = true;
     (async () => { try { await A.http(SB + "/rest/v1/rpc/log_event", "POST", { apikey: ANON, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" },
       JSON.stringify({ p_action: "błąd", p_entity: "aplikacja na telefon", p_label: String(gdzie || "błąd").slice(0, 60), p_detail: { opis: t } })); } catch (e) {} zglTrwa = false; })();

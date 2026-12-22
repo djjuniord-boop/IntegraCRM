@@ -2,7 +2,8 @@
 
 zglos(...) zapisuje błąd w dwóch miejscach: data/error.log na tym komputerze i Dziennik zmian w bazie
 (czynność „błąd”, widzi go administrator). Bez internetu wpis czeka w data/bledy_kolejka.jsonl i wysyła się później.
-Do bazy nie trafiają e-maile, telefony ani numery rejestracyjne – są zasłaniane. Funkcje tego modułu nigdy nie rzucają błędu.
+Przed zapisem do bazy zasłaniamy e-maile, telefony, numery rejestracyjne i VIN (imion nie da się rozpoznać – nie wpisuj ich do
+treści błędów); login i hasło xPartner są zasłaniane wszędzie, także w pliku. Funkcje tego modułu nigdy nie rzucają błędu.
 Wywoływać można z każdego wątku i z obu procesów (program i okno Ofert).
 """
 import datetime
@@ -26,13 +27,21 @@ _wysylka = threading.Lock()
 _ostatnie = {}
 _w_trakcie = threading.local()
 
-_MASKI = ((re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[e-mail]"),
+_HASLA = re.compile(r"\(\s*login\s*,\s*has[łl]o\s*\)\s*=\s*\([^)]*\)?", re.I)   # xPartner odsyła w błędzie login i hasło
+_MASKI = ((re.compile(r"\b(?=[A-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b", re.I), "[VIN]"),
+          (re.compile(r"(?<!\d)\d{2}[ -]\d{3}[ -]\d{2}[ -]\d{2}(?!\d)"), "[telefon]"),
+          (re.compile(r"\b[A-Z]\d ?[A-Z0-9]{3,5}\b"), "[nr rej.]"),
+          (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[e-mail]"),
           (re.compile(r"(?<!\d)(?:\+?48[ -]?)?\d{3}[ -]?\d{3}[ -]?\d{3}(?!\d)"), "[telefon]"),
-          (re.compile(r"\b[A-Z]{2,3} ?(?=[A-Z0-9]*\d)[A-Z0-9]{4,5}\b"), "[nr rej.]"))
+          (re.compile(r"\b[A-Z]{2,3}[ -]?(?=[A-Z0-9]*\d)[A-Z0-9]{4,5}\b", re.I), "[nr rej.]"))
+
+
+def bez_hasel(tekst) -> str:
+    return _HASLA.sub("[dane logowania xPartner – ukryte]", str(tekst or ""))
 
 
 def bez_danych(tekst) -> str:
-    t = str(tekst or "")
+    t = bez_hasel(tekst)
     for wzor, na in _MASKI:
         t = wzor.sub(na, t)
     return t
@@ -59,7 +68,7 @@ def zglos(blad, gdzie, **dodatkowe) -> bool:
     try:
         wyjatek = isinstance(blad, BaseException)
         typ = type(blad).__name__ if wyjatek else "komunikat"
-        tekst = str(blad)
+        tekst = bez_hasel(blad)
         klucz = (typ, tekst[:200])
         teraz = time.monotonic()
         with _blok:
@@ -92,7 +101,7 @@ def _do_pliku(exc, typ, tekst, gdzie, dodatkowe):
         with open(paths.LOG_PATH, "a", encoding="utf-8") as f:
             f.write(f"\n[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {gdzie} – {typ}: {tekst}{dod}\n")
             if exc is not None and exc.__traceback__ is not None:
-                f.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+                f.write(bez_hasel("".join(traceback.format_exception(type(exc), exc, exc.__traceback__))))
     except OSError:
         pass
 

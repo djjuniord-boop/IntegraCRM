@@ -44,6 +44,7 @@ class SettingsDialog(tk.Toplevel):
         self.v_tess = tk.StringVar(value=cfg["tesseract_cmd"])
         self.v_upd = tk.StringVar(value=cfg["update_source"])
         self.v_name = tk.StringVar(value=cfg.get("sender_name") or mailer.DEFAULT_SENDER)
+        self._nadawca_start = self.v_name.get().strip()
 
         r = [1]
 
@@ -89,8 +90,9 @@ class SettingsDialog(tk.Toplevel):
             r[0] += 1
             note("E-maile wysyła serwer firmy. Odbiorców ustawia administrator.")
         self.v_cc = tk.BooleanVar(value=bool(cfg.get("cc_self", True)))
-        ttk.Checkbutton(body, text="Wysyłaj kopię (DW) do mnie", variable=self.v_cc
-                        ).grid(row=r[0], column=1, sticky="w", padx=12)
+        if not KONTROLA_WYGASZONA:   # dotyczy tylko e-maili Kontroli CRM
+            ttk.Checkbutton(body, text="Wysyłaj kopię (DW) do mnie", variable=self.v_cc
+                            ).grid(row=r[0], column=1, sticky="w", padx=12)
         r[0] += 1
         self.v_stats = tk.BooleanVar(value=bool(cfg.get("stats_enabled", True)))   # bez pola – po zalogowaniu zdarzenia zapisuje dziennik firmy
         self.v_marza = tk.BooleanVar(value=bool(cfg.get("marza_enabled", False)))
@@ -149,8 +151,11 @@ class SettingsDialog(tk.Toplevel):
             split = lambda v: [x.strip() for x in v.get().split(",") if x.strip()]
             try:   # świeży stan z bazy – nie kasujemy kluczy, których to okno nie zmienia (np. odbiorców MARŻY)
                 value = dict(self.master.session.company() or COMPANY)
-                value.update(recipients=new["recipients"], sender_name=new["sender_name"],
-                             by_branch={b: split(v) for b, v in self.v_by.items() if split(v)})
+                if new["sender_name"] != self._nadawca_start:   # tylko zmienione przez administratora
+                    value["sender_name"] = new["sender_name"]
+                if not KONTROLA_WYGASZONA:   # pola odbiorców ukryte – nie nadpisujemy ich w bazie
+                    value.update(recipients=new["recipients"],
+                                 by_branch={b: split(v) for b, v in self.v_by.items() if split(v)})
                 self.master.session.set_company(value)
                 COMPANY.clear()
                 COMPANY.update(value)

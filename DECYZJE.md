@@ -32,7 +32,6 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
   i spraw pilnych, rysowane ikony zamiast emoji, tekst nie mniejszy niż 12–13 px.
 - **Oferty bez wpisanego klienta zostają dozwolone** – bez przypominania i bez dodatkowych pól. (2026-12-22)
 - Zawsze online, minimalna wersja podnosi się sama przy każdym wydaniu oficjalnym. (2026-10-17)
-- **Aplikacja Android (`mobile/`) zawieszona** – nie przenosimy zmian. (2026-11-09)
 - **SERWIS QR wygaszony w programie** (zakładka, kafel, pomoc ukryte); strona z kodów QR działa. (2026-11-16)
 - Jedno okno programu – drugie uruchomienie podnosi już otwarte. (2026-11)
 

@@ -35,7 +35,7 @@ def test_odmiana():
 def test_prosba_otworz_oferte():
     import powiadomienia as P
     P.prosba_zapisz(P1)
-    assert P.prosba_odbierz() == {"oid": "o1", "szukaj": "OP 12345", "nowa": False, "historia": False}
+    assert P.prosba_odbierz() == {"oid": "o1", "szukaj": "OP 12345", "nowa": False, "historia": ""}
     assert P.prosba_odbierz() is None   # jednorazowa
 
 

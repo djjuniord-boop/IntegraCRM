@@ -25,6 +25,10 @@ def test_bledy_kolejka_i_maski():
     try:
         t = b.bez_danych("jan@firma.pl tel 600 100 200, auto DW 12345 i 205/55 R16")
         assert "jan@" not in t and "600 100" not in t and "12345" not in t and "205/55 R16" in t, t
+        for x in ("dw 12345", "DW-12345", "71 123 45 67", "WVWZZZ1KZAW123456"):
+            assert "[" in b.bez_danych(x) and x not in b.bez_danych("auto " + x), b.bez_danych(x)
+        h = b.bez_hasel("Dane nie są zgodne z wymaganymi (login, hasło)=(jan, tajne1)")
+        assert "tajne1" not in h and "jan" not in h, h
         try:
             raise ValueError("coś nie działa dla OP 12345")
         except ValueError as e:

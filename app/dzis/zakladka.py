@@ -166,7 +166,8 @@ class DzisMixin:
             rzad = tk.Frame(page, bg=BG)
             rzad.pack(fill="x", pady=(0, 12))
             for i, (k, akcja) in enumerate((("oddzwon", self.dzis_historia), ("powiadomienia", self.powiadomienia_okno),
-                                            ("niewyslane", self.dzis_historia), ("przyjete", self.dzis_historia))):
+                                            ("niewyslane", lambda: self.dzis_historia("nowa")),
+                                            ("przyjete", lambda: self.dzis_historia("przyjeta")))):
                 ramka = card(rzad, cursor="hand2")
                 ramka.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 6, 0 if i == 3 else 6))
                 rzad.columnconfigure(i, weight=1, uniform="l")
@@ -256,8 +257,9 @@ class DzisMixin:
     def dzis_otworz(self, r):
         self._dzis_prosba(r)
 
-    def dzis_historia(self):
-        self._dzis_prosba({"historia": True})
+    def dzis_historia(self, status="oddzwon"):
+        """Historia ofert z filtrem: moje oferty w tym statusie."""
+        self._dzis_prosba({"historia": status})
 
     def _dzis_prosba(self, r, nowa=False):
         import powiadomienia as P

@@ -28,6 +28,7 @@ STORAGE = paths.DATA_DIR / "oferty_webview"
 
 
 # ---------- zamówienie w toku (czuwanie.py nie zamyka wtedy programu) ----------
+PODPOWIEDZI = ("Najpierw", "Wpisz", "Wybierz", "Zaznacz", "Podaj")   # początki komunikatów, które tylko prowadzą użytkownika
 ZAJETE = paths.DATA_DIR / "oferty_zamowienie.tmp"
 
 
@@ -951,7 +952,11 @@ class Api:
             if zamowienie:
                 _zajete(False)
         if isinstance(r, dict) and int(r.get("code") or 0) >= 400:
-            bledy.zglos(str((r.get("body") or {}).get("error") or "błąd"), "Oferty", polecenie=droga, kod=r["code"])
+            if isinstance(r.get("body"), dict) and r["body"].get("error"):
+                r["body"]["error"] = bledy.bez_hasel(r["body"]["error"])   # xPartner odsyła w błędzie login i hasło
+            tekst = str((r.get("body") or {}).get("error") or "błąd")
+            if not (r["code"] == 400 and tekst.startswith(PODPOWIEDZI)):   # „wybierz oddział”, „wpisz …” to nie błędy
+                bledy.zglos(tekst, "Oferty", polecenie=droga, kod=r["code"])
         return r
 
     def _call(self, path, body=None):

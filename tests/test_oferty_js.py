@@ -60,6 +60,16 @@ def test_okna_ofert_bez_bledow_js():
                 except Exception as e:
                     bledy.append("%s: %s" % (js, e))
                 pg.wait_for_timeout(250)
+            # status „Zamówiona” tylko dla ofert, z których są pozycje w koszyku (2026-12-22)
+            st = pg.evaluate("""(async()=>{const W=[];const o=window.pywebview.api.call;window.pywebview.api.call=async(p,b)=>{if(p==='/api/status')W.push(b.oid+':'+b.status);
+              if(p==='/api/koszyk/zamow')return{code:200,body:{zamowienia:[{nr:'1',magazyn:'X'}],czesci:1}};return o(p,b)};
+              const ka=window.kAdresy;window.kAdresy=async()=>{};const zam=async()=>{KSENT=false;window._kD={};const b=document.createElement('button');b.id='kZam';$('#kpF').innerHTML='';$('#kpF').append(b);W.length=0;await kZamow();return W.slice()};
+              KOSZ=[];kSave();widok('o');OODD='Latex Wrocław';OID='A';HOWNER='';kDodaj(1,4,'opona A',1);OID='B';kDodaj(2,4,'opona B',1);kUsun(1);const r1=await zam();
+              OID='A';kDodaj(3,4,'A',1);OID='B';kDodaj(4,4,'B',1);const r2=await zam();
+              OID='A';widok('t');kDodaj(5,4,'czujnik');const r3=await zam();
+              STO.O='zamowiona';widok('o');window.pywebview.api.call=o;KOSZ=[];kSave();OID=null;OODD='';window.kAdresy=ka;return [r1,r2,r3]})()""")
+            if st != [["B:zamowiona"], ["A:zamowiona", "B:zamowiona"], []]:
+                bledy.append("status po zamówieniu: %s" % st)
             # „pokazuj od 4 sztuk” (2026-12-11): domyślnie zaznaczone, chowa opony i felgi poniżej 4 szt.
             L = "[{id:1,ilosc:3,homol:[],nazwa:'A',model:'',indeks:''},{id:2,ilosc:4,homol:[],nazwa:'B',model:'',indeks:''}]"
             if pg.evaluate("$('#f_od4').checked&&$('#ff_od4').checked") is not True or pg.evaluate("filt(%s).length" % L) != 1:
