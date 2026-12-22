@@ -3,6 +3,7 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 import cloud
+from konfig import KONTROLA_WYGASZONA
 from ui import BG, FlatButton, INK, MUTED, RED, SURFACE, set_icon
 
 ZALEZNE_OD_OFERT = ("felgi", "tpms", "ceny", "dobor", "zamowienia", "zamawianie")   # bez „Oferty – opony” nie mają sensu
@@ -50,7 +51,8 @@ class UserDialog(tk.Toplevel):
                 cb.grid(row=i // kolumny, column=i % kolumny, sticky="w", padx=(0, 12))
                 self._cb[id(var)] = cb
         oferty = ("oferty",) + ZALEZNE_OD_OFERT
-        group("Moduły", [(n, self.v_mod[k]) for k, n in cloud.MODULES if k not in oferty])
+        group("Moduły", [(n, self.v_mod[k]) for k, n in cloud.MODULES if k not in oferty
+                          and not (KONTROLA_WYGASZONA and k in ("crm", "historia"))])
         group("Oferty i xPartner (pozostałe – tylko razem z „Oferty – opony”)",
               [(dict(cloud.MODULES)[k], self.v_mod[k]) for k in oferty])
         rr = tk.Frame(self, bg=SURFACE)
@@ -274,6 +276,9 @@ class AuditWindow(tk.Toplevel):
         e.pack(side="left", padx=8, ipady=3)
         e.bind("<Return>", lambda ev: self.load())
         FlatButton(bar, "Szukaj", self.load, "primary", f.body, 14, 6).pack(side="left")
+        self.v_bl = tk.BooleanVar(value=False)
+        tk.Checkbutton(bar, text="Tylko błędy programu", variable=self.v_bl, command=self.load, bg=BG, activebackground=BG,
+                       font=f.body).pack(side="left", padx=(12, 0))
         self.msg = tk.Label(bar, text="", bg=BG, fg=MUTED, font=f.small)
         self.msg.pack(side="left", padx=12)
         cols = ("at", "email", "action", "entity", "label", "detail")
@@ -290,11 +295,11 @@ class AuditWindow(tk.Toplevel):
 
     def load(self):
         self.msg.config(text="Wczytuję…")
-        q = self.v_q.get()
+        q, tylko_bledy = self.v_q.get(), self.v_bl.get()
 
         def work():
             try:
-                rows = self.app.session.audit(query=q)
+                rows = self.app.session.audit(query=q, bledy=True) if tylko_bledy else self.app.session.audit(query=q)
                 self.app.after(0, self.show, rows)
             except Exception as e:
                 self.app.after(0, lambda err=str(e): self.msg.config(text=f"Błąd: {err}", fg=RED))

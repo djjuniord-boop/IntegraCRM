@@ -4,7 +4,7 @@ from tkinter import messagebox, ttk
 import cloud
 from kontrola import mailer
 from ui import BLACK, FlatButton, INK, MUTED, RED, SURFACE, set_icon, opis_bledu
-from konfig import COMPANY, load_config, save_config
+from konfig import COMPANY, KONTROLA_WYGASZONA, load_config, save_config
 
 
 # ---------- ustawienia ----------
@@ -71,13 +71,15 @@ class SettingsDialog(tk.Toplevel):
         if admin:
             note("E-maile wysyła serwer firmy. Nadawca i odbiorcy są wspólni – zapisują się dla wszystkich.", 0)
             row("Nazwa nadawcy", self.v_name)
-            row("Odbiorcy (domyślni)", self.v_to)
+            if not KONTROLA_WYGASZONA:   # odbiorcy dotyczą tylko e-maili Kontroli CRM
+                row("Odbiorcy (domyślni)", self.v_to)
             for b in cloud.BRANCHES:
                 self.v_by[b] = tk.StringVar(value=", ".join(by.get(b) or []))
-                row(f"Odbiorcy – {b}", self.v_by[b])
-            note("Kilka adresów oddziel przecinkiem. Jeśli pole oddziału jest puste, e-maile dostają odbiorcy domyślni.\n"
+                if not KONTROLA_WYGASZONA:
+                    row(f"Odbiorcy – {b}", self.v_by[b])
+            note(("" if KONTROLA_WYGASZONA else "Kilka adresów oddziel przecinkiem. Jeśli pole oddziału jest puste, e-maile dostają odbiorcy domyślni.\n") +
                  "Odbiorców e-maili MARŻY ustawiasz w zakładce MARŻA → „Odbiorcy e-maili”.")
-        else:
+        elif not KONTROLA_WYGASZONA:
             moje = sess.branches() if sess else []
             linie = [f"{b}: {', '.join(by.get(b) or cfg['recipients']) or '—'}" for b in moje]
             tk.Label(body, text="Odbiorcy e-maili", bg=SURFACE, fg=INK, font=f.body, anchor="nw").grid(
@@ -95,8 +97,9 @@ class SettingsDialog(tk.Toplevel):
         self.v_serwis = tk.BooleanVar(value=bool(cfg.get("serwis_enabled", False)))
         if admin:
             section("Zaawansowane")
-            row("Tesseract (puste – wykrywany sam)", self.v_tess)
-            note("tylko do skanów PDF z Integry (zdjęcie strony zamiast tekstu)")
+            if not KONTROLA_WYGASZONA:
+                row("Tesseract (puste – wykrywany sam)", self.v_tess)
+                note("tylko do skanów PDF z Integry (zdjęcie strony zamiast tekstu)")
             row("Źródło aktualizacji", self.v_upd)
             note("Puste pole oznacza GitHub (zalecane). Zapisuje się tylko na tym komputerze.")
 
@@ -104,7 +107,7 @@ class SettingsDialog(tk.Toplevel):
         bar.pack(fill="x")
         btns = tk.Frame(bar, bg=SURFACE)
         btns.pack(side="right")
-        if self.company_mode == "admin":
+        if self.company_mode == "admin" and not KONTROLA_WYGASZONA:
             FlatButton(btns, "Wyślij test", self.test, "ghost", f.body, 14, 6).pack(side="left", padx=4)
         FlatButton(btns, "Anuluj", self.destroy, "ghost", f.body, 14, 6).pack(side="left", padx=4)
         FlatButton(btns, "Zapisz", self.save, "primary", f.label, 18, 6).pack(side="left", padx=(4, 0))

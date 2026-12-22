@@ -43,6 +43,7 @@ class FlatButton(tk.Label):
         "primary": (RED, "white", RED_DARK),
         "dark": (BLACK, "white", "#333333"),
         "ghost": (SURFACE, BLACK, "#EFEFEF"),
+        "pasek": (BLACK, "white", "#333333"),    # przyciski na czarnym pasku okna
         "danger": (SURFACE, RED_DARK, ERR_BG),   # akcje nieodwracalne (usuń konto, wyczyść)
     }
 
@@ -59,8 +60,8 @@ class FlatButton(tk.Label):
         self._obwodka = self.cget("highlightbackground")   # kolor ramki/obwódki włączonego przycisku
         self._cmd = command
         self._enabled = True
-        self.bind("<Enter>", lambda e: self._enabled and self.config(bg=hover))
-        self.bind("<Leave>", lambda e: self.config(bg=bg if self._enabled else OFF_BG))
+        self.bind("<Enter>", lambda e: self._enabled and self.config(bg=self._c[2]))
+        self.bind("<Leave>", lambda e: self.config(bg=self._c[0] if self._enabled else OFF_BG))
         self.bind("<Button-1>", lambda e: self._enabled and self._cmd())
         self.bind("<Return>", self._klawisz)
         self.bind("<KP_Enter>", self._klawisz)
@@ -70,6 +71,12 @@ class FlatButton(tk.Label):
         if self._enabled:
             self._cmd()
         return "break"
+
+    def kolory(self, kind):
+        """Zmienia styl przycisku (np. czerwony, gdy coś czeka)."""
+        bg, fg, hover = self._c = self.STYLES[kind]
+        self._obwodka = bg
+        self.config(bg=bg, fg=fg, highlightbackground=bg)
 
     def set_enabled(self, on: bool, text: str | None = None):
         self._enabled = on

@@ -121,6 +121,18 @@ class FakeSession(cloud.Session):
                     {"created_at": "2026-10-13T11:00:00Z", "pdf_name": "opole.pdf", "n_integra": 5, "n_crm": 5,
                      "missing": [], "uncertain": [], "user_email": "opole@example.com", "branches": ["Latex Opole"]}]
             return [r for r in rows if self.is_admin or set(r["branches"]) & set(self.profile["branches"])]
+        if path.startswith("/rest/v1/oferty?") and method == "GET":   # ekran Dziś – zmyślone oferty
+            import datetime as d
+            t = lambda n: (d.datetime.now(d.timezone.utc) - d.timedelta(days=n)).isoformat()
+            o = lambda i, st, n, kl, poj: {"oid": f"o{i}", "status": st, "status_at": t(n), "created_at": t(n), "klient": kl,
+                                           "typ": None, "oddzial": "Latex Wrocław", "pojazdy": [poj]}
+            return [o(1, "wyslana", 3, "Jan Kowalski", {"rej": "OP 12345"}), o(2, "wyslana", 2.1, "", {"rozmiar": "205/55 R16"}),
+                    o(3, "nowa", 1, "", {"rozmiar": "225/45 R17"}), o(4, "przyjeta", 1, "Firma Przykład", {"rej": "DW 9K001"})]
+        if path.startswith("/rest/v1/powiadomienia?"):
+            import datetime as d
+            return [{"id": 7, "created_at": d.datetime.now(d.timezone.utc).isoformat(), "oddzial": "Latex Wrocław", "rodzaj": "umowiony",
+                     "nadawca": "m@example.com", "nadawca_nazwa": "Michał", "klient": "Jan Kowalski", "rej": "DW12345",
+                     "towar": "Optimo 205/55 R16, 4 szt.", "termin": "jutro 10:00", "przyjal": None}]
         if "audit_log" in path:
             return [{"at": "2026-10-13T15:40:00Z", "email": "test@example.com", "action": "mail",
                      "entity": "sprawdzenie", "label": "test.pdf", "detail": {"do": "a@example.com"}}]
@@ -146,6 +158,7 @@ SCENARIOS = [
     ("kontrola_opole", FakeSession("user", ["crm", "historia"], ["Latex Opole"])),
     ("marza_serwis", FakeSession("user", ["marza", "serwis"], ["Latex Wrocław"])),
     ("handlowiec_wroclaw", FakeSession("user", ["wyniki"], ["Latex Wrocław"])),
+    ("handlowiec_oferty", FakeSession("user", ["oferty", "zamowienia", "zamawianie"], ["Latex Wrocław"])),
     ("handlowiec_stangum", FakeSession("user", ["wyniki"], ["Stangum Opole"])),
 ]
 
@@ -264,6 +277,8 @@ def run_scenario(label, sess):
     def collect():
         if "main" in app.pages:
             info["branches_crm"] = list(app.branch_vars)
+        if getattr(app, "dzis_liczniki", None):
+            info["dzis_liczniki"] = [app.dzis_liczniki[k][1].cget("text") for k in ("oddzwon", "powiadomienia", "niewyslane", "przyjete")]
         if "users" in app.pages:
             info["users_rows"] = len(app.users_tv.get_children())
         if "depozyt" in app.pages:
@@ -368,18 +383,17 @@ def main():
         all_shots += d["shots"]
     checks = {
         "admin_ma_wszystkie_zakladki": all(t in result.get("admin", {}).get("tabs", []) for t in
-                                           ("main", "hist", "marza", "wyniki", "users", "help")),
+                                           ("dzis", "marza", "wyniki", "oferty", "depozyt", "users", "help")),
         "bez_statystyk_i_serwisu": not ({"stat", "serwis"} & set(result.get("admin", {}).get("tabs", []))),
         "depozyt_spis_i_szukanie": (result.get("admin", {}).get("depozyt_wiersze") == 5
                                     and result.get("admin", {}).get("depozyt_szukaj", [""])[0].startswith("DX5521K")
                                     and "depozyt" not in result.get("kontrola_opole", {}).get("tabs", [])),
         "admin_lista_uzytkownikow": result.get("admin", {}).get("users_rows") == 2,
         "okno_logowania": result.get("logowanie", {}).get("shown") is True,
-        "historia_z_bazy": result.get("admin", {}).get("history_rows") == 2,
-        "historia_opole_tylko_swoja": result.get("kontrola_opole", {}).get("history_rows") == 1,
-        "opole_tylko_kontrola": result.get("kontrola_opole", {}).get("tabs") == ["main", "hist", "help"],
-        "opole_tylko_swoj_oddzial": result.get("kontrola_opole", {}).get("branches_crm") == ["Latex Opole"],
-        "marza_serwis_bez_kontroli": "main" not in result.get("marza_serwis", {}).get("tabs", ["main"]),
+        # KONTROLA CRM i HISTORIA wygaszone (2026-12-22) – nikt nie widzi zakładek
+        "kontrola_wygaszona": all(not ({"main", "hist"} & set(r.get("tabs", ["main"]))) for k, r in result.items() if k != "logowanie"),
+        "sama_kontrola_tylko_pomoc": result.get("kontrola_opole", {}).get("tabs") == ["help"],
+        "dzis_oferty": result.get("handlowiec_oferty", {}).get("dzis_liczniki") == ["2", "1", "1", "1"],
         "marza_ma_wyniki": "wyniki" in result.get("marza_serwis", {}).get("tabs", []),
         "admin_wyniki_oba_oddzialy": result.get("admin", {}).get("wyniki_dane") == ["opole", "wroclaw"],
         "handlowiec_tylko_wyniki": result.get("handlowiec_wroclaw", {}).get("tabs") == ["wyniki", "help"],
@@ -391,13 +405,10 @@ def main():
                                           and result.get("marza_serwis", {}).get("wyniki_przyciski_edycji") == 0),
         "wyniki_oznaczenia": (any(r[0].endswith("(ręcznie)") for r in result.get("admin", {}).get("wyniki_tabela", []))
                               and any(r[2].endswith("✎") for r in result.get("admin", {}).get("wyniki_tabela", []))),
-        "kontrola_sama_sprawdza": (result.get("admin", {}).get("kontrola_auto_etap", 0) == 2
-                                   and result.get("admin", {}).get("kontrola_auto_braki") == ["PO9AB12"]),
         "dzis_dla_kilku_modulow": (result.get("admin", {}).get("tabs", [""])[0] == "dzis"
                                    and result.get("marza_serwis", {}).get("tabs", [""])[0] == "dzis"
                                    and "dzis" not in result.get("kontrola_opole", {}).get("tabs", [])
                                    and "dzis" not in result.get("handlowiec_wroclaw", {}).get("tabs", [])),
-        "kontrola_tresc_maila_widoczna": result.get("admin", {}).get("mail_tresc_px", 0) >= 80,
         "stangum_bez_wynikow": result.get("handlowiec_stangum", {}).get("wyniki_oddzialy") == [],
     }
     report = {"ok": not all_err and all(checks.values()), "checks": checks, "scenarios": result,

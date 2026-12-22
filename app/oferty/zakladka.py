@@ -1,7 +1,9 @@
 """Zakładka OFERTY OPON: okno modułu (osobny proces WebView2) osadzone w zakładce – jak panel SERWIS QR."""
 import time
 import tkinter as tk
-from ui import BLACK, FlatButton, LINE, MUTED, OK, RED, SURFACE, WARN
+
+import bledy
+from ui import FlatButton, MUTED, RED, SURFACE, WARN
 
 
 class OfertyMixin:
@@ -13,21 +15,21 @@ class OfertyMixin:
         self._of_hwnd = 0
         self._of_gen = 0
         page.configure(padx=0, pady=0)
-        bar = tk.Frame(page, bg=SURFACE, padx=16, pady=6, highlightthickness=1, highlightbackground=LINE)
-        bar.pack(fill="x")
-        tk.Label(bar, text="Oferty (xPartner)", bg=SURFACE, fg=BLACK, font=f.label).pack(side="left")
-        self.of_banner = tk.Label(bar, text="", bg=SURFACE, fg=MUTED, font=f.small, anchor="w")
-        self.of_banner.pack(side="left", padx=(8, 0), fill="x", expand=True)
-        FlatButton(bar, "Uruchom ponownie", self.oferty_restart, "ghost", f.small, 10, 3).pack(side="right")
         self.of_host = tk.Frame(page, bg=SURFACE)
         self.of_host.pack(fill="both", expand=True)
         self.of_msg = tk.Label(self.of_host, text="", bg=SURFACE, fg=MUTED, font=f.body, justify="center")
         self.of_msg.place(relx=0.5, rely=0.4, anchor="center")
+        self.of_btn = FlatButton(self.of_host, "Uruchom ponownie", self.oferty_restart, "primary", f.body, 16, 7)
         self.of_host.bind("<Configure>", lambda e: self._of_fit())
 
     def _of_say(self, text, kind="idle"):
         self.of_msg.config(text=text, fg={"warn": WARN, "bad": RED}.get(kind, MUTED))
         self.of_msg.lift()
+        if kind == "idle":   # przycisk tylko wtedy, gdy moduł nie działa (stale jest też w menu pod nazwiskiem)
+            self.of_btn.place_forget()
+        else:
+            self.of_btn.place(relx=0.5, rely=0.4, y=self.of_msg.winfo_reqheight() // 2 + 30, anchor="center")
+            self.of_btn.lift()
 
     def oferty_on_show(self):
         from serwis import embed_win
@@ -107,7 +109,6 @@ class OfertyMixin:
                     self._of_say("")
                     if self.current_tab != "oferty":
                         embed_win.show(hwnd, False)
-                    self.of_banner.config(text="połączono z bazą · ceny i stany na żywo z xPartner", fg=OK)
                     okno.gui_log("okno osadzone w zakładce")
                     self.after(2000, lambda: self._of_watch(gen))
                     return
@@ -123,16 +124,17 @@ class OfertyMixin:
             return
         if self._of_proc.poll() is not None or not embed_win.alive(self._of_hwnd):
             self.oferty_stop()
-            self._of_say("Moduł został zamknięty.\nKliknij „Uruchom ponownie” na pasku powyżej.", "warn")
+            self._of_say("Moduł został zamknięty. Uruchom go ponownie.", "warn")
             return
         self.after(2000, lambda: self._of_watch(gen))
 
     def _of_fail(self, err, kill=False):
         from oferty import okno
         okno.gui_log(f"błąd: {err}")
+        bledy.zglos(str(err), "Oferty – uruchomienie okna")
         if kill:
             self.oferty_stop()
         tail = okno.log_tail(6)
         self._of_say(f"Moduł ofert nie uruchomił się.\n\nPowód: {err}\n\n"
                      + (f"Dziennik (data\\oferty.log):\n{tail}\n\n" if tail else "")
-                     + "Kliknij „Uruchom ponownie” na pasku powyżej.", "bad")
+                     + "Uruchom moduł ponownie.", "bad")

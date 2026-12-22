@@ -9,13 +9,13 @@ import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
+import bledy
 import cloud
-import paths
 import czuwanie
 import updater
 from version import CHANGELOG, RELEASED, VERSION
 from ui import ASSETS, BG, BLACK, FlatButton, Fonts, INK, LINE, MUTED, RED, SURFACE, card, esc_zamyka, set_icon, step_badge, opis_bledu
-from konfig import COMPANY, SERWIS_WYGASZONY, load_config, migrate_config, save_config, update_source
+from konfig import COMPANY, KONTROLA_WYGASZONA, SERWIS_WYGASZONY, load_config, migrate_config, save_config, update_source
 from ustawienia import SettingsDialog
 from logowanie import login_flow
 try:
@@ -37,7 +37,7 @@ from serwis.zakladka import SerwisMixin
 from oferty.zakladka import OfertyMixin
 from uzytkownicy.zakladka import UzytkownicyMixin
 from wyniki.zakladka import WynikiMixin
-from dzis.zakladka import DzisMixin, kafle_konta
+from dzis.zakladka import DzisMixin, kafle_konta, pokaz_dzis
 from depozyt.zakladka import DepozytMixin
 from powiadomienia.zakladka import PowiadomieniaMixin
 
@@ -88,22 +88,23 @@ HELP_MODULES = [
                               "„Zrób ofertę”. Opony z mniejszym stanem niż potrzeba są na końcu listy z dopiskiem "
                               "„⚠ tylko N szt.”. Można też wpisać niepełny rozmiar („20555”, „R20”) albo samą markę "
                               "i sezon („zima pirelli”) – nad wynikami pojawi się pasek rozmiarów do filtrowania "
-                              "(najwyżej 1000 opon). „Zapytanie klienta” rozwiniesz kliknięciem w nagłówek."),
-        ("Czujniki TPMS", "Przełącznik „📡 Czujniki TPMS” w nagłówku Ofert: szybkie polecenie (np. „kia sportage 4 szt”, numer OE "
+                              "(najwyżej 1000 opon). Listę kilku aut wkleisz w „Kilka pojazdów, lista z maila albo Excel”."),
+        ("Czujniki TPMS", "Przełącznik „Czujniki TPMS” w nagłówku Ofert: szybkie polecenie (np. „kia sportage 4 szt”, numer OE "
                           "ze starego czujnika, „uniwersalny srebrny”), filtry i dodawanie do koszyka. Koszyk jest wspólny z oponami – "
                           "opony i czujniki zamówisz jednym zamówieniem. Bez tworzenia ofert."),
-        ("Felgi", "Przełącznik „⚙️ Felgi”: szybkie polecenie (np. „5x112 R18 alu”, „audi a4 b9 2021”), kafelki ze zdjęciami "
+        ("Felgi", "Przełącznik „Felgi”: szybkie polecenie (np. „5x112 R18 alu”, „audi a4 b9 2021”), kafelki ze zdjęciami "
                   "z xPartner. Kliknij do 3 felg – każda to osobna propozycja; do kompletu dodasz opony, czujniki TPMS, montaż "
                   "i przechowalnię. PDF każdej propozycji albo „Porównanie” wszystkich na jednej stronie."),
-        ("Dobierz po aucie", "Przycisk „🚗 Dobierz po aucie” (felgi i opony): marka, model, rok, wersja → rozstaw śrub, otwór, "
+        ("Dobierz po aucie", "Przycisk „Dobierz po aucie” (felgi i opony): marka, model, rok, wersja → rozstaw śrub, otwór, "
                              "moment dokręcenia, ciśnienie i rozmiary fabryczne. „Szukaj felg” ocenia każdą felgę "
                              "(pasuje / z pierścieniem / sprawdź ET / nie pasuje), „Szukaj opon” wpisuje rozmiar do oferty."),
-        ("Oferta i PDF", "Zaznacz opony i kliknij „Generuj ofertę” – ceny i stany odświeżą się na żywo. PDF dla klienta "
-                         "z danymi Twojego oddziału; rabat wpisujesz w „Warunkach tej oferty”. W „📝 Uwagi do oferty” "
-                         "zapisz informacje tylko dla nas (nie trafiają do PDF)."),
+        ("Oferta i PDF", "Zaznacz opony i kliknij „Zrób ofertę z zaznaczonych” – ceny i stany odświeżą się na żywo. PDF dla klienta "
+                         "z danymi Twojego oddziału; rabat wpisujesz w „Warunkach tej oferty”. W „Uwagi do oferty i dla klienta” "
+                         "zapisz informacje tylko dla nas albo na PDF. Po prawej „Co dalej z tą ofertą” prowadzi po kolei: "
+                         "wyślij klientowi, zaznacz odpowiedź, zamów, przekaż do serwisu."),
         ("Historia ofert", "Wszystkie oferty z uwagami i statusami. „Otwórz i odśwież” wczytuje ofertę z aktualnymi "
-                           "cenami, „🛒 Zamów” prowadzi od razu do zamawiania."),
-        ("Koszyk xPartner", "Opony dodasz przyciskiem 🛒 w wynikach albo w ofercie. W koszyku: ilości, ceny zakupu, "
+                           "cenami, „Zamów” prowadzi od razu do zamawiania."),
+        ("Koszyk xPartner", "Opony dodasz przyciskiem koszyka w wynikach albo w ofercie. W koszyku: ilości, ceny zakupu, "
                             "adres dostawy oddziału albo jednorazowy. Faktura VAT i przelew są stałe; przed wysłaniem "
                             "pokazuje się kwota do potwierdzenia, a po – numer zamówienia z xPartner."),
         ("Zamówienia xPartner", "Otwarte zamówienia, zrealizowane (domyślnie 2 dni – dłuższy okres wybierz datami) "
@@ -145,6 +146,11 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
                 pass
             if stats is not None:
                 stats.SESSION = session
+            # wszystkie błędy → data/error.log i Dziennik zmian (2026-12-22)
+            bledy.WYSLIJ = lambda obiekt, etykieta, szcz: session.rpc(
+                "log_event", p_action="błąd", p_entity=obiekt, p_label=etykieta, p_detail=szcz)
+            bledy.podlacz_okno()
+            threading.Thread(target=bledy.wyslij_kolejke, daemon=True).start()   # błędy zapisane bez internetu
             try:
                 COMPANY.update(session.company())
             except Exception:   # chwilowy błąd sieci: ponawiamy w tle, żeby KONTROLA nie wzięła lokalnych odbiorców
@@ -184,12 +190,12 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.fonts = Fonts(self)
         esc_zamyka(self)   # Esc zamyka okna dialogowe (jak „Anuluj”)
         self.title(f"Panel Latex Serwis  v{VERSION}")
-        self.geometry("1000x820")
+        self.geometry("1100x820")
         try:
             self.state("zoomed")   # Windows: pełny ekran roboczy – więcej miejsca na wynik i mail
         except tk.TclError:
             pass
-        self.minsize(860, 680)
+        self.minsize(1000, 680)
         self.configure(bg=BG)
         set_icon(self)
         self._style()
@@ -213,7 +219,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.after(900, lambda: self.check_updates(manual=False))
         if self.session:
             self.after(30 * 60 * 1000, self._keep_session)
-            self.after(1500, lambda: czuwanie.start(self))   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h
+            self.after(1500, lambda: czuwanie.start(self))   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h (po potwierdzeniu)
             self.after(3000, self.powiadomienia_start)       # 🔔 powiadomienia z ofert – co 30 s
         self._stat("start")
 
@@ -259,7 +265,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             fh.write(f"enable={self.dnd_ok}\n")
         if "main" in self.pages:
             self.show_tab("main")
-        if self.dnd_ok:
+        if self.dnd_ok and "main" in self.pages:
             self._simulate_drop(r"C:\Raporty\Integra zakończone 09.10.pdf")
             import time
             t_end = time.time() + 1.5
@@ -282,8 +288,9 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         mw.destroy()
         self.show_tab("help")
         grab(self, "3-pomoc")
-        self.show_tab("hist")
-        grab(self, "5-historia")
+        if "hist" in self.pages:
+            self.show_tab("hist")
+            grab(self, "5-historia")
         if "marza" in self.pages:
             self.show_tab("marza")
             grab(self, "7-marza")
@@ -300,7 +307,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             with open(f"{out_dir}/serwis_embed.txt", "w", encoding="utf-8") as fh:
                 fh.write(f"embedded={bool(self._serwis_hwnd)}\nmsg={self.serwis_msg.cget('text')}\n")
             grab(self, "8-serwis")
-            self.show_tab("hist")
+            self.show_tab("help")
             self.update()
             time.sleep(0.5)
             grab(self, "8b-serwis-ukryty")
@@ -334,71 +341,54 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
     # ---------- układ ----------
     def _build(self):
         f = self.fonts
-        head = tk.Frame(self, bg=SURFACE, padx=22, pady=8)
+        # jeden pasek: logo, zakładki, powiadomienia i konto (2026-12-22) – więcej miejsca na pracę
+        head = tk.Frame(self, bg=BLACK)
         head.pack(fill="x")
-        logo_ok = False
         try:
-            if (ASSETS / "logo.png").exists():
-                self._logo = tk.PhotoImage(file=str(ASSETS / "logo.png"))
-                tk.Label(head, image=self._logo, bg=SURFACE).pack(side="left")
-                logo_ok = True
+            self._logo = tk.PhotoImage(file=str(ASSETS / "logo_pasek.png"))
+            tk.Label(head, image=self._logo, bg=SURFACE, padx=0, pady=0).pack(side="left", ipadx=12, ipady=5, fill="y")
         except tk.TclError:
-            pass
-        if not logo_ok:
-            tk.Label(head, text="LATEX", bg=SURFACE, fg=RED, font=(f.family, 20, "bold")).pack(side="left")
-        titles = tk.Frame(head, bg=SURFACE)
-        titles.pack(side="left", padx=(18, 0))
-        tk.Label(titles, text="Panel Latex Serwis", bg=SURFACE, fg=BLACK, font=f.h1).pack(anchor="w")
-        self.head_sub = tk.Label(titles, text=f"wersja {VERSION}", bg=SURFACE, fg=MUTED, font=f.small)
-        self.head_sub.pack(anchor="w")   # nazwa otwartej zakładki – uzupełnia show_tab
-        FlatButton(head, "⚙  Ustawienia", lambda: SettingsDialog(self), "ghost", f.body, 14, 7).pack(side="right")
-        if self.session:
-            FlatButton(head, "Wyloguj", self.logout, "ghost", f.body, 14, 7).pack(side="right", padx=(0, 8))
-        self.powiadomienia_przycisk(head)   # 🔔 powiadomienia z ofert (2026-12-19) – na lewo od „Wyloguj”
-        if self.session:
-            who = self.session.profile.get("name") or self.session.email
-            tk.Label(head, text=f"{who}\n{'administrator' if self.session.is_admin else 'użytkownik'}",
-                     bg=SURFACE, fg=MUTED, font=f.small, justify="right").pack(side="right", padx=12)
-        tk.Frame(self, bg=RED, height=4).pack(fill="x")
-
-        # zakładki jako przyciski (czytelniejsze niż systemowy Notebook)
-        tabs = tk.Frame(self, bg=BLACK)
-        tabs.pack(fill="x")
+            tk.Label(head, text="LATEX", bg=SURFACE, fg=RED, font=(f.family, 16, "bold")).pack(side="left", ipadx=12, fill="y")
+        kto = (self.session.profile.get("name") or self.session.email) if self.session else "Ustawienia"
+        FlatButton(head, f"{kto}  ▾", self.menu_konta, "pasek", f.body, 14, 7).pack(side="right", padx=(0, 8))
+        self.powiadomienia_przycisk(head)   # 🔔 powiadomienia z ofert (2026-12-19)
+        tabs = tk.Frame(head, bg=BLACK)
+        tabs.pack(side="left", fill="y", padx=(8, 0))
+        tk.Frame(self, bg=RED, height=3).pack(fill="x")
         self.pages, self.tab_btns, self.tab_names = {}, {}, {}
         holder = tk.Frame(self, bg=BG)
         holder.pack(fill="both", expand=True)
         shot = bool(os.environ.get("INTEGRA_SHOT"))
         can = (lambda m: shot or self.session.can(m)) if self.session else (lambda m: True)
         tab_list = []
-        if self.session and len(kafle_konta(can)) >= 2:   # ekran startowy – gdy konto ma kilka modułów
-            tab_list.append(("dzis", "DZIŚ"))
+        if self.session and pokaz_dzis(kafle_konta(can)):   # ekran startowy – konto z Ofertami albo kilkoma modułami
+            tab_list.append(("dzis", "Dziś"))
         # każda zakładka to osobny moduł włączany w uprawnieniach konta (admin ma wszystkie)
-        if can("crm"):
-            tab_list.append(("main", "KONTROLA"))
-        if can("historia"):
-            tab_list.append(("hist", "HISTORIA"))
+        if can("crm") and not KONTROLA_WYGASZONA:
+            tab_list.append(("main", "Kontrola"))
+        if can("historia") and not KONTROLA_WYGASZONA:
+            tab_list.append(("hist", "Historia"))
         if can("marza"):
-            tab_list.append(("marza", "MARŻA"))
+            tab_list.append(("marza", "Marża"))
         if can("wyniki") or can("marza"):   # baza też daje wyniki kontom z MARŻĄ
-            tab_list.append(("wyniki", "WYNIKI"))
+            tab_list.append(("wyniki", "Wyniki"))
         if can("serwis") and not SERWIS_WYGASZONY:
-            tab_list.append(("serwis", "SERWIS QR  β"))
+            tab_list.append(("serwis", "Serwis QR"))
         if can("oferty"):
-            tab_list.append(("oferty", "OFERTY"))
+            tab_list.append(("oferty", "Oferty"))
         if can("depozyt"):
-            tab_list.append(("depozyt", "DEPOZYT"))
+            tab_list.append(("depozyt", "Depozyt"))
         if self.session and self.session.is_admin:
-            tab_list.append(("users", "UŻYTKOWNICY"))
-        tab_list.append(("help", "POMOC I WERSJE"))
+            tab_list.append(("users", "Użytkownicy"))
+        tab_list.append(("help", "Pomoc"))
         self.current_tab = tab_list[0][0]
         for key, label in tab_list:
-            b = tk.Label(tabs, text=label, bg=BLACK, fg="#BBBBBB", font=f.label, padx=20, pady=9,
+            b = tk.Label(tabs, text=label, bg=BLACK, fg="#D6D6D6", font=(f.family, 11), padx=15, pady=9,
                          cursor="hand2")
-            b.pack(side="left")
+            b.pack(side="left", fill="y")
             b.bind("<Button-1>", lambda e, k=key: self.show_tab(k))
             self.tab_btns[key] = b
-            nazwa = label.replace("β", "").strip()
-            self.tab_names[key] = nazwa if nazwa == "SERWIS QR" else nazwa.capitalize()
+            self.tab_names[key] = label
             self.pages[key] = tk.Frame(holder, bg=BG, padx=22, pady=10)
         # bez modułu – elementy używane przez inne funkcje okna budowane poza ekranem
         self._build_main(self.pages["main"] if "main" in self.pages else tk.Frame(self))
@@ -437,6 +427,22 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
                 tk.Label(self.pages["depozyt"], text=f"Nie udało się wczytać zakładki DEPOZYT: {e}",
                          bg=BG, fg=RED, font=self.fonts.body).pack(anchor="w")
         self.show_tab(self.current_tab)
+
+    def menu_konta(self):
+        """Menu pod nazwiskiem: ustawienia, ponowne uruchomienie Ofert, wylogowanie."""
+        m = tk.Menu(self, tearoff=0, font=self.fonts.body)
+        if self.session:
+            m.add_command(label=f"{self.session.email} – {'administrator' if self.session.is_admin else 'użytkownik'}", state="disabled")
+        m.add_command(label="Ustawienia", command=lambda: SettingsDialog(self))
+        if "oferty" in self.pages:
+            m.add_command(label="Uruchom Oferty ponownie", command=self.oferty_restart)
+        if self.session:
+            m.add_separator()
+            m.add_command(label="Wyloguj", command=self.logout)
+        try:
+            m.tk_popup(self.winfo_pointerx(), self.winfo_pointery() + 12)
+        finally:
+            m.grab_release()
 
     def logout(self):
         if not messagebox.askyesno("Wyloguj", "Wylogować się? Program zostanie zamknięty."):
@@ -510,13 +516,12 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
     def show_tab(self, key):
         for k, p in self.pages.items():
             p.pack_forget()
-            self.tab_btns[k].config(fg="#BBBBBB", bg=BLACK)
+            self.tab_btns[k].config(fg="#D6D6D6", bg=BLACK)
         self.current_tab = key
         self.pages[key].pack(fill="both", expand=True)
         self.tab_btns[key].config(fg="white", bg=RED)
-        if hasattr(self, "head_sub"):
-            self.head_sub.config(text=f"{self.tab_names.get(key, '')}   ·   wersja {VERSION}")
-        if key == "dzis" and hasattr(self, "dzis_kafle"):
+        self.title(f"Panel Latex Serwis  v{VERSION} – {self.tab_names.get(key, '')}")
+        if key == "dzis" and hasattr(self, "dzis_wiersze"):
             self.dzis_odswiez()
         if "serwis" in self.pages and hasattr(self, "serwis_host"):
             try:
@@ -588,6 +593,9 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         steps_box.pack(fill="x")
         if mods:
             show(mods[0][0])
+        else:
+            tk.Label(how, text="To konto nie ma teraz żadnej zakładki. O dostęp poproś administratora.", bg=SURFACE, fg=INK,
+                     font=f.body).pack(anchor="w")
 
         log = card(page, padx=18, pady=14)
         log.pack(fill="both", expand=True)
@@ -754,15 +762,6 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
 
     def report_callback_exception(self, exc, val, tb):
         """Nieobsłużony błąd w oknie: zapis do data/error.log, zgłoszenie i komunikat zamiast cichej awarii."""
-        import datetime
-        import traceback
-        try:
-            paths.DATA_DIR.mkdir(parents=True, exist_ok=True)
-            with open(paths.LOG_PATH, "a", encoding="utf-8") as f:
-                f.write(f"\n[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}]\n"
-                        + "".join(traceback.format_exception(exc, val, tb)))
-        except OSError:
-            pass
         self._report(val, "okno programu")
         try:
             messagebox.showerror("Błąd", f"Wystąpił nieoczekiwany błąd:\n{val}\n\nZostał zapisany i zgłoszony autorowi.")
@@ -783,8 +782,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             return
         if any(f.lower().endswith((".pdf", ".xlsx", ".csv")) for f in files) and getattr(self, "current_tab", "") != "main":
             if "main" not in self.pages:
-                messagebox.showinfo("Przeciągnij plik", "To konto nie ma zakładki KONTROLA – pliki z Integry i CRM "
-                                    "sprawdza osoba z dostępem do Kontroli CRM.")
+                messagebox.showinfo("Przeciągnij plik", "Raporty sprzedaży przeciągnij na zakładkę Marża."
+                                    if "marza" in self.pages else "Na tej zakładce nie wczytuje się plików.")
                 return
             self.show_tab("main")   # np. upuszczenie na ekranie DZIŚ – wynik musi być widoczny
         used = False

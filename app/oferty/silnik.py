@@ -146,10 +146,13 @@ def motyw_pdf(html, oddzial):
     return html.replace("</style>", ":root{--k:%s;--kt:%s;--kn:%s}</style>" % (m["k"], m["kt"], m["kn"]))   # po domyślnych – wygrywa
 
 
+_AKT = threading.local()   # oddział tego zapytania – dwa zapytania naraz nie pomylą cen oddziałów (2026-12-22)
+
+
 def oddzial_cen():
     """Oddział, dla którego obowiązuje wspólna marża: wybrany w ofercie (KONTO['oddzial_akt'], gdy konto go ma),
     inaczej pierwszy pasujący z oddziałów konta; albo None."""
-    akt, konta = KONTO.get("oddzial_akt"), KONTO.get("oddzialy_konta") or []
+    akt, konta = getattr(_AKT, "oddzial", None) or KONTO.get("oddzial_akt"), KONTO.get("oddzialy_konta") or []
     if akt in ODDZ_CEN and (akt in konta or KONTO.get("admin")):   # administrator ustawia ceny każdego oddziału
         return akt
     if akt and akt in konta:   # oddział konta bez cen wspólnych (np. Latex Opole) – ceny własne, nie innego oddziału
@@ -2225,8 +2228,9 @@ def handle(path, body=None, open_path=None):
     route = u.path
     od = (body or {}).get("oddzial") if isinstance(body, dict) else None
     od = od or (qs.get("oddzial") or [""])[0]
+    _AKT.oddzial = None
     if od and od in (KONTO.get("oddzialy") or []) and (route in ODD_WYM or route == "/api/cfg"):   # oddział wybrany w ofercie (nie w Zamówieniach) – od niego zależą ceny wspólne (2026-12-18)
-        KONTO["oddzial_akt"] = od
+        KONTO["oddzial_akt"] = _AKT.oddzial = od
     if (route in ODD_WYM and isinstance(body, dict) and len(KONTO.get("oddzialy") or []) > 1
             and body.get("oddzial") not in KONTO["oddzialy"]):   # kilka oddziałów: oferta tylko z wybranym oddziałem (recenzja 1.2.59)
         return 400, {"error": "Najpierw wybierz oddział tej oferty – pasek na górze okna."}

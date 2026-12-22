@@ -74,11 +74,12 @@ def nowe(lista, ja: str) -> list:
     return [p for p in lista if not p.get("przyjal") and (p.get("nadawca") or "").lower() != ja]
 
 
-def prosba_zapisz(p: dict):
+def prosba_zapisz(p: dict, nowa=False):
     """Panel ofert (osobny proces) odczyta prośbę i otworzy Historię ofert z tym klientem."""
     tmp = PROSBA + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"oid": p.get("oid") or "", "szukaj": p.get("rej") or p.get("klient") or ""}, f, ensure_ascii=False)
+        json.dump({"oid": p.get("oid") or "", "szukaj": p.get("rej") or p.get("klient") or "", "nowa": bool(nowa),
+                   "historia": bool(p.get("historia"))}, f, ensure_ascii=False)
     os.replace(tmp, PROSBA)
 
 

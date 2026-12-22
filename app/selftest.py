@@ -157,10 +157,10 @@ def run(folder: str) -> int:
                 ui[nm]["rows"] = len(app.users_tv.get_children())
             app.destroy()
         res["ui"] = ui
-        from konfig import SERWIS_WYGASZONY   # SERWIS QR wygaszony = zakładki nie ma także u administratora
+        from konfig import KONTROLA_WYGASZONA, SERWIS_WYGASZONY   # SERWIS QR wygaszony = zakładki nie ma także u administratora
         res["ui_ok"] = ("users" in ui["admin"]["tabs"] and ("serwis" in ui["admin"]["tabs"]) == (not SERWIS_WYGASZONY)
                         and ui["admin"].get("rows") == 2 and "users" not in ui["user"]["tabs"]
-                        and "serwis" not in ui["user"]["tabs"] and "main" in ui["user"]["tabs"]
+                        and "serwis" not in ui["user"]["tabs"] and ("main" in ui["user"]["tabs"]) == (not KONTROLA_WYGASZONA)
                         and ui["user"]["branches"] == ["Latex Opole"])
         from serwis import serwis_window
         res["serwis_window"] = serwis_window.is_available() == ""

@@ -15,8 +15,8 @@ class PowiadomieniaMixin:
         if not self.session or not self.session.can("oferty"):
             self.pow_btn = None
             return
-        self.pow_btn = FlatButton(head, "🔔  Powiadomienia", self.powiadomienia_okno, "ghost", self.fonts.body, 14, 7)
-        self.pow_btn.pack(side="right", padx=(0, 8))
+        self.pow_btn = FlatButton(head, "🔔  Powiadomienia", self.powiadomienia_okno, "pasek", self.fonts.body, 14, 7)
+        self.pow_btn.pack(side="right", padx=(0, 4))
 
     def powiadomienia_start(self):
         if getattr(self, "pow_btn", None) is None:
@@ -54,7 +54,10 @@ class PowiadomieniaMixin:
         ja = self.session.email
         do_przyjecia = P.nowe(lista, ja)
         n = len(do_przyjecia)
-        self.pow_btn.config(text=f"🔔  Powiadomienia ({n})" if n else "🔔  Powiadomienia", fg=RED if n else BLACK)
+        self.pow_btn.config(text=f"🔔  Powiadomienia ({n})" if n else "🔔  Powiadomienia")
+        self.pow_btn.kolory("primary" if n else "pasek")   # czerwony, gdy coś czeka na przyjęcie
+        if hasattr(self, "dzis_pow_rysuj"):
+            self.dzis_pow_rysuj()
         maks = max([p["id"] for p in lista] or [0])
         if self._pow_start:
             if n:
@@ -95,6 +98,26 @@ class PowiadomieniaMixin:
         w.geometry(f"+{x}+{y}")
         w.bind("<Button-1>", lambda e: (w.destroy(), self.powiadomienia_okno()))
         w.after(10000, lambda: w.winfo_exists() and w.destroy())
+
+    def pow_przyjmij(self, pid, okno=None):
+        """„Przyjąłem” – z okna Powiadomień i z ekranu Dziś."""
+        sess = self.session
+
+        def praca():
+            try:
+                P.przyjmij(sess, pid)
+                err = None
+            except Exception as e:
+                err = str(e)
+            self.after(0, po, err)
+
+        def po(err):
+            if err:
+                from tkinter import messagebox
+                messagebox.showerror("Powiadomienia", f"Nie udało się zapisać: {err}",
+                                     parent=okno if okno is not None and okno.winfo_exists() else self)
+            self._pow_sprawdz_teraz()
+        threading.Thread(target=praca, daemon=True).start()
 
     def powiadomienia_okno(self):
         if self._pow_okno is not None and self._pow_okno.winfo_exists():
@@ -170,22 +193,7 @@ class PowiadomieniaOkno(tk.Toplevel):
             FlatButton(prawa, "Kopiuj tekst", lambda q=p: self.kopiuj(q), "ghost", f.small, 12, 5).pack(fill="x", pady=(4, 0))
 
     def przyjmij(self, pid):
-        sess = self.app.session
-
-        def praca():
-            try:
-                P.przyjmij(sess, pid)
-                err = None
-            except Exception as e:
-                err = str(e)
-            self.app.after(0, self._po_przyjeciu, err)
-        threading.Thread(target=praca, daemon=True).start()
-
-    def _po_przyjeciu(self, err):
-        if err:
-            from tkinter import messagebox
-            messagebox.showerror("Powiadomienia", f"Nie udało się zapisać: {err}", parent=self if self.winfo_exists() else self.app)
-        self.app._pow_sprawdz_teraz()
+        self.app.pow_przyjmij(pid, self)
 
     def otworz(self, p):
         try:

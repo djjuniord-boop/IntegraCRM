@@ -103,3 +103,6 @@ def update_source(cfg: dict) -> str:
 # SERWIS QR wygaszony w programie (decyzja właściciela 2026-11-16): zakładka, kafel DZIŚ i pomoc ukryte;
 # strona dla klientów z kodów QR (gh-pages) działa dalej. Włączenie z powrotem: False.
 SERWIS_WYGASZONY = True
+# KONTROLA CRM i HISTORIA sprawdzeń wygaszone (decyzja właściciela 2026-12-22: „kontrola crm nie jest potrzebna”):
+# zakładki, kafel DZIŚ, pomoc i kratki uprawnień ukryte; kod i dane w bazie zostają. Włączenie z powrotem: False.
+KONTROLA_WYGASZONA = True

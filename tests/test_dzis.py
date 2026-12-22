@@ -8,11 +8,26 @@ TERAZ = datetime.datetime(2026, 11, 10, 9, 0, tzinfo=PL)
 
 
 def test_kafle_wg_uprawnien():
-    from dzis.zakladka import kafle_konta
-    assert kafle_konta(lambda m: m in ("crm", "historia")) == ["kontrola"]          # 1 kafel – bez zakładki DZIŚ
+    from dzis.zakladka import kafle_konta, pokaz_dzis
+    assert kafle_konta(lambda m: m in ("crm", "historia")) == []                    # Kontrola CRM wygaszona (2026-12-22)
     assert kafle_konta(lambda m: m == "wyniki") == ["wyniki"]
     assert kafle_konta(lambda m: m in ("marza", "serwis")) == ["marza", "wyniki"]   # SERWIS QR wygaszony
-    assert kafle_konta(lambda m: True) == ["kontrola", "marza", "wyniki", "oferty"]
+    assert kafle_konta(lambda m: True) == ["marza", "wyniki", "oferty"]
+    assert pokaz_dzis(["oferty"]) and pokaz_dzis(["marza", "wyniki"]) and not pokaz_dzis(["wyniki"]) and not pokaz_dzis([])
+
+
+def test_oferty_na_ekranie_dzis():
+    from dzis.zakladka import nazwa_oferty, podziel_oferty, skroc
+    def r(st, dni, **k):
+        t = (TERAZ - datetime.timedelta(days=dni)).isoformat()
+        return dict({"oid": f"{st}{dni}", "status": st, "status_at": t, "created_at": t}, **k)
+    o = podziel_oferty([r("wyslana", 1), r("wyslana", 2), r("wyslana", 5), r("nowa", 1), r("nowa", 8), r("przyjeta", 3),
+                        r("odrzucona", 1), r("zamowiona", 1)], TERAZ)
+    assert [x["oid"] for x in o["oddzwon"]] == ["wyslana5", "wyslana2"]   # najdłużej czekający pierwszy
+    assert [x["oid"] for x in o["niewyslane"]] == ["nowa1"] and [x["oid"] for x in o["przyjete"]] == ["przyjeta3"]
+    assert nazwa_oferty({"klient": "Firma X", "pojazdy": [{"rej": "DW 1", "pojazd": "Audi"}]}) == "Firma X · DW 1 Audi"
+    assert nazwa_oferty({"klient": "", "pojazdy": [{"rozmiar": "205/55 R16"}]}) == "205/55 R16"
+    assert nazwa_oferty({"typ": "felgi"}) == "Oferta felg" and skroc("abcdef", 4) == "abc…"
 
 
 def test_teksty_kontroli_i_marzy():

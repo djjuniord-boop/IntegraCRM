@@ -27,6 +27,28 @@ LOG = paths.DATA_DIR / "oferty.log"
 STORAGE = paths.DATA_DIR / "oferty_webview"
 
 
+# ---------- zamówienie w toku (czuwanie.py nie zamyka wtedy programu) ----------
+ZAJETE = paths.DATA_DIR / "oferty_zamowienie.tmp"
+
+
+def _zajete(tak):
+    try:
+        if tak:
+            ZAJETE.write_text(str(os.getpid()), encoding="utf-8")
+        else:
+            ZAJETE.unlink()
+    except OSError:
+        pass
+
+
+def zamawia_teraz() -> bool:
+    """Czy okno Ofert właśnie wysyła zamówienie (znacznik starszy niż 5 minut = pozostałość po awarii)."""
+    try:
+        return time.time() - ZAJETE.stat().st_mtime < 300
+    except OSError:
+        return False
+
+
 # ---------- baza (Supabase) ----------
 def _token() -> str:
     from serwis import serwis_qr
@@ -910,6 +932,29 @@ class Api:
         return {"code": 200, "body": {"ok": True}}
 
     def call(self, path, body=None):
+        """Każde polecenie strony. Błędy (także zwrócone stronie jako komunikat) trafiają do rejestru (bledy.py, 2026-12-22)."""
+        import bledy
+        droga = str(path or "").split("?")[0]
+        if droga == "/api/blad":   # błąd JavaScript strony
+            b = body if isinstance(body, dict) else {}
+            bledy.zglos(str(b.get("tekst") or "błąd strony"), "Oferty – strona", strona=b.get("miejsce"))
+            return {"code": 200, "body": {}}
+        zamowienie = droga == "/api/koszyk/zamow"
+        if zamowienie:
+            _zajete(True)   # program nie zamknie się ani nie zaktualizuje w trakcie wysyłania zamówienia
+        try:
+            r = self._call(path, body)
+        except Exception as e:
+            bledy.zglos(e, "Oferty", polecenie=droga)
+            return {"code": 500, "body": {"error": f"Nieoczekiwany błąd ({type(e).__name__}). Spróbuj ponownie."}}
+        finally:
+            if zamowienie:
+                _zajete(False)
+        if isinstance(r, dict) and int(r.get("code") or 0) >= 400:
+            bledy.zglos(str((r.get("body") or {}).get("error") or "błąd"), "Oferty", polecenie=droga, kod=r["code"])
+        return r
+
+    def _call(self, path, body=None):
         from oferty import silnik
         if str(path or "") == "/api/prosba":   # „Otwórz w Ofertach” z okna Powiadomień (osobny proces) – bez wczytywania konta
             import powiadomienia
@@ -1136,6 +1181,10 @@ def run() -> int:
     logging.getLogger().addHandler(h)
     logging.getLogger().setLevel(logging.INFO)
     log = logging.getLogger("oferty")
+    import bledy
+    bledy.WYSLIJ = lambda obiekt, etykieta, szcz: _db("POST", "/rest/v1/rpc/log_event", {
+        "p_action": "błąd", "p_entity": obiekt, "p_label": etykieta, "p_detail": szcz})
+    bledy.podlacz_watki("Oferty – praca w tle")
     try:
         from serwis import serwis_window
         serwis_window.unblock_runtime(log)
@@ -1178,6 +1227,7 @@ def run() -> int:
         return 0
     except Exception as e:
         log.exception("błąd okna ofert")
+        bledy.zglos(e, "okno Ofert")
         _status("error", error=f"{type(e).__name__}: {e}")
         raise
 
