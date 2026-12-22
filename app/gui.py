@@ -363,6 +363,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         tab_list = []
         if self.session and pokaz_dzis(kafle_konta(can)):   # ekran startowy – konto z Ofertami albo kilkoma modułami
             tab_list.append(("dzis", "Dziś"))
+        if can("oferty"):
+            tab_list.append(("oferty", "Oferty"))
         # każda zakładka to osobny moduł włączany w uprawnieniach konta (admin ma wszystkie)
         if can("crm") and not KONTROLA_WYGASZONA:
             tab_list.append(("main", "Kontrola"))
@@ -374,8 +376,6 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             tab_list.append(("wyniki", "Wyniki"))
         if can("serwis") and not SERWIS_WYGASZONY:
             tab_list.append(("serwis", "Serwis QR"))
-        if can("oferty"):
-            tab_list.append(("oferty", "Oferty"))
         if can("depozyt"):
             tab_list.append(("depozyt", "Depozyt"))
         if self.session and self.session.is_admin:

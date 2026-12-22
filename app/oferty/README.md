@@ -5,6 +5,12 @@ klienta: karty wariantów, PDF oferty (pojedynczy i porównanie), uwagi wewnętr
 (zamawianie, `koszyk.py`) i zamówienia/faktury. Treść e-maila, arkusz XLSX i link dla klienta usunięte (2026-11). Uprawnienie: moduł `oferty`. Każdy użytkownik ma **własne** konto API xPartner – login i hasło
 wpisuje administrator w oknie użytkownika (UŻYTKOWNICY).
 
+## Układ okna (2026-12-22)
+Górny pasek: Opony / Felgi / Czujniki, oddział oferty (`#oddzBar`; „zmień” rozwija listę), Nowa oferta, Historia, Zamówienia, Koszyk.
+Pod ofertą po prawej „Co dalej z tą ofertą” (`.kroki`): 1 WhatsApp, 2 odpowiedź klienta (`krokStatus` / `krokUstaw` → `/api/status`),
+3 koszyk (`#kz`, `#fKz`), 4 „Powiadom serwis”. Po przyjęciu całego zamówienia oferta, z której dodano towar, dostaje status
+„zamowiona” (`zamowionaStatus`). Ikony: `<use href="#i-…">`, bez emoji. Błędy strony i silnika: `okno.Api.call` → `bledy.zglos`.
+
 ## Pliki
 
 | Plik | Rola |

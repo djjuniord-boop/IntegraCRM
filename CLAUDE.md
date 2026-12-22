@@ -15,8 +15,9 @@ w Supabase (projekt `latex-serwis-qr`, id `nlrwulrtaocuemfmlfav`). Właściciel 
 | Ustawienia | `app/konfig.py`, `app/ustawienia.py` | lokalne `data/config.json` + firmowe z bazy (`COMPANY`) |
 | Logowanie | `app/logowanie.py`, `app/cloud.py` | Supabase Auth przez `urllib` (bez dodatkowych bibliotek), profil, uprawnienia |
 | Aktualizacje | `app/updater.py`, `app/version.py` | paczka `app/` z GitHub Releases (oficjalnie: najnowsze wydanie z `main`; testowo: `kanal-beta`); zapas: funkcja `aktualizacja` w Supabase |
-| **DZIŚ** | `app/dzis/` | → [`app/dzis/README.md`](app/dzis/README.md) – ekran startowy z kaflami modułów |
-| **Kontrola CRM** | `app/kontrola/` | → [`app/kontrola/README.md`](app/kontrola/README.md) |
+| **DZIŚ** | `app/dzis/` | → [`app/dzis/README.md`](app/dzis/README.md) – ekran startowy: oddzwonienia, powiadomienia, marża |
+| Rejestr błędów | `app/bledy.py` | każdy błąd → `data/error.log` + Dziennik zmian; nowe miejsca zgłaszaj przez `bledy.zglos` |
+| **Kontrola CRM** | `app/kontrola/` | → [`app/kontrola/README.md`](app/kontrola/README.md) – **wygaszona** (`konfig.KONTROLA_WYGASZONA`, decyzja 2026-12-22) |
 | **MARŻA** | `app/marza/` | → [`app/marza/README.md`](app/marza/README.md) |
 | **WYNIKI** | `app/wyniki/` | → [`app/wyniki/README.md`](app/wyniki/README.md) – wyniki marży dla handlowców |
 | **SERWIS QR** | `app/serwis/` | → [`app/serwis/README.md`](app/serwis/README.md) – **wygaszony w programie** (`konfig.SERWIS_WYGASZONY`, decyzja 2026-11-16); strona z kodów QR działa |
@@ -50,9 +51,9 @@ Metody mixinów korzystają z pól okna (`self.session`, `self.fonts`, `self.pag
    Dlatego na main idzie tylko wersja sprawdzona na becie – przywrócenie poprzedniej wersji wymaga obniżenia
    `min_version` ręcznie (SQL).
 7. **Wydania tylko na wyraźne polecenie właściciela** – także na kanał beta (push na `beta` buduje i wydaje paczkę).
-   **Decyzja właściciela (2026-11-09): po skończonej zmianie wydawaj od razu oficjalnie**, chyba że właściciel zaznaczy
-   „najpierw beta”. Wydanie oficjalne = jeden krok: commit na `beta`, merge do `main` i push obu naraz (budują się
-   równolegle; `main` i tak przechodzi wszystkie testy na Windows przed wydaniem) – bez czekania na osobną budowę bety.
+   **Decyzja właściciela (2026-12-22): żadnego wydania (beta ani oficjalnego) bez jego potwierdzenia** – zmianę kończymy, sprawdzamy,
+   pokazujemy i czekamy na „wydaj”. Wydanie oficjalne = jeden krok: commit na `beta`, merge do `main` i push obu naraz (budują się
+   równolegle; `main` i tak przechodzi wszystkie testy na Windows przed wydaniem).
    Recenzent tylko przy dużych zmianach (nowa funkcja, baza, bezpieczeństwo); przy drobnych poprawkach wystarczą testy.
 8. **Aplikacja Android – WZNOWIONA (decyzja właściciela 2026-11-25):** zakładki Wyniki, Oferta opon, Depozyt
    (Zamówień w telefonie nie ma). Zmiana silnika ofert, wzorów WYNIKÓW albo wyszukiwania DEPOZYTU w Panelu = ta sama

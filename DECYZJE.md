@@ -11,10 +11,8 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
 ## Jak pracujemy
 - **Wydanie tylko przez `tools/wydaj.sh`** (testy → beta + main → czekanie na budowę tej zmiany → sprawdzenie wydania).
   Nigdy ręczne `git push` na beta/main. „Wydane” mówimy dopiero, gdy skrypt skończył się ✅. (2026-11-24)
-- **Od 2026-11-25: po skończonej i przetestowanej zmianie od razu wydanie na kanał beta** (bez pytania); wydanie
-  oficjalne dopiero na „wydaj official”. (zastępuje zasadę z 2026-11-09)
-- (2026-11-09, zastąpione) Po skończonej zmianie od razu wydanie oficjalne, chyba że właściciel powie „najpierw beta”; kilka poprawek w jednym
-  wydaniu zamiast wielu małych. (2026-11-09)
+- **Nowe wersje (beta i oficjalne) wydajemy tylko po potwierdzeniu właściciela albo gdy sam napisze, żeby wydać.** Zmiana
+  gotowa i sprawdzona → pokazujemy wynik i czekamy. Kilka poprawek w jednym wydaniu. (2026-12-22, zastępuje 2026-11-09 i 2026-11-25)
 - **Najpierw propozycja / makieta, potem wdrażanie** – przy nowych funkcjach i zmianach wyglądu.
 - Zanim opiszesz właścicielowi, jak coś działa – sprawdź w kodzie, że to jest naprawdę używane (nie martwy kod).
 - Poprawiając regułę (np. „stan 50 = 50+”), znajdź **wszystkie** miejsca, które z niej korzystają.
@@ -24,6 +22,15 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
 - Hasła wpisuje właściciel sam; prawdziwe zamówienia w xPartner składa sam (to wydatki firmy).
 
 ## Program ogólnie
+- **Wszystkie błędy zapisują się w logach**: `app/bledy.py` → `data/error.log` i Dziennik zmian (czynność „błąd”, filtr „Tylko
+  błędy programu”); okno Ofert, strona Ofert i telefon też. Bez danych klientów. Nowy kod = błędy przez `bledy.zglos`. (2026-12-22)
+- **Zamykanie po 8 godzinach tylko po potwierdzeniu** – pytanie „Koniec pracy?”, program sam się nie zamyka. (2026-12-22)
+- **KONTROLA CRM i HISTORIA sprawdzeń wygaszone** (`konfig.KONTROLA_WYGASZONA`): zakładki, pomoc i kratki uprawnień ukryte,
+  kod i dane zostają. (2026-12-22)
+- **Wygląd (2026-12-22)**: jeden czarny pasek (logo, zakładki, powiadomienia, konto), nazwy zakładek zwykłą czcionką, ekran Dziś
+  z listą rzeczy do zrobienia; w Ofertach po prawej „Co dalej z tą ofertą” (4 kroki). Czerwony tylko dla głównego przycisku
+  i spraw pilnych, rysowane ikony zamiast emoji, tekst nie mniejszy niż 12–13 px.
+- **Oferty bez wpisanego klienta zostają dozwolone** – bez przypominania i bez dodatkowych pól. (2026-12-22)
 - Zawsze online, minimalna wersja podnosi się sama przy każdym wydaniu oficjalnym. (2026-10-17)
 - **Aplikacja Android (`mobile/`) zawieszona** – nie przenosimy zmian. (2026-11-09)
 - **SERWIS QR wygaszony w programie** (zakładka, kafel, pomoc ukryte); strona z kodów QR działa. (2026-11-16)

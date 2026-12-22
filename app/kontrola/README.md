@@ -1,5 +1,7 @@
 # Moduł KONTROLA CRM (+ HISTORIA)
 
+> **Wygaszona w programie** (`konfig.KONTROLA_WYGASZONA`, decyzja właściciela 2026-12-22). Kod i dane zostają; powrót: `False`.
+
 **Co robi:** porównuje zakończone zlecenia z raportu Integry 7 (PDF) z raportem z CRM (`.xlsx/.csv` z „Listy
 kontrolne”) po numerach rejestracyjnych, pokazuje braki i przygotowuje mail do handlowców. Każde sprawdzenie trafia do HISTORII. Od 0.21.0 **bez wycinka ekranu (OCR)** – upuszczony obraz → komunikat „pobierz .xlsx” (w `gui.on_drop`).
 OCR (Tesseract) zostaje tylko dla skanów PDF z Integry. Uprawnienie: moduł `crm` + oddziały.

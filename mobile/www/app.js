@@ -40,6 +40,16 @@
     if (Date.now() > (ses.exp || 0)) await auth({ refresh_token: ses.refresh }, "refresh_token");
     return ses.access;
   }
+  // rejestr błędów (2026-12-22): każdy błąd aplikacji trafia do Dziennika zmian (czynność „błąd”), jak w Panelu; bez danych klientów
+  const zgl = {}; let zglTrwa = false;
+  A.zglosBlad = function (tekst, gdzie) {
+    const t = String(tekst || "błąd").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[e-mail]").replace(/(?:\+?48[ -]?)?\d{3}[ -]?\d{3}[ -]?\d{3}/g, "[telefon]").replace(/\b[A-Z]{2,3} ?(?=[A-Z0-9]*\d)[A-Z0-9]{4,5}\b/g, "[nr rej.]").slice(0, 300);
+    const teraz = Date.now(); if (zglTrwa || !ses || teraz - (zgl[t] || 0) < 60000) return; zgl[t] = teraz; zglTrwa = true;
+    (async () => { try { await A.http(SB + "/rest/v1/rpc/log_event", "POST", { apikey: ANON, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" },
+      JSON.stringify({ p_action: "błąd", p_entity: "aplikacja na telefon", p_label: String(gdzie || "błąd").slice(0, 60), p_detail: { opis: t } })); } catch (e) {} zglTrwa = false; })();
+  };
+  window.addEventListener("error", (e) => A.zglosBlad(e.message, (e.filename || "").split("/").pop() + ":" + (e.lineno || "")));
+  window.addEventListener("unhandledrejection", (e) => A.zglosBlad((e.reason && e.reason.message) || e.reason, "obietnica"));
   // zdjęcia opon z bazy (zapisuje je Panel administratora z xPartner) -> {id: data:image/jpeg} – do PDF oferty (2026-12-09)
   A.fotoOpon = async function (ids) {
     const out = {};
@@ -62,9 +72,9 @@
     const h = { apikey: ANON, Authorization: "Bearer " + (await token()), "Content-Type": "application/json", Prefer: prefer || "return=representation" };
     let r = await A.http(SB + path, method, h, body == null ? null : JSON.stringify(body));
     if (r.status === 401) { await auth({ refresh_token: ses.refresh }, "refresh_token"); h.Authorization = "Bearer " + ses.access; r = await A.http(SB + path, method, h, body == null ? null : JSON.stringify(body)); }
-    if (r.status === 0) throw new Error("Brak połączenia z serwerem.");
+    if (r.status === 0) { A.zglosBlad("Brak połączenia z serwerem.", "internet"); throw new Error("Brak połączenia z serwerem."); }
     let j = null; try { j = r.text ? JSON.parse(r.text) : null; } catch (e) {}
-    if (r.status >= 400) throw new Error((j && (j.message || j.msg)) || "Błąd serwera (" + r.status + ")");
+    if (r.status >= 400) { const o = (j && (j.message || j.msg)) || "Błąd serwera (" + r.status + ")"; A.zglosBlad(o, method + " " + path.split("?")[0]); throw new Error(o); }
     return j;
   };
 

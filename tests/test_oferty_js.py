@@ -516,6 +516,7 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             pg.wait_for_timeout(200)
             assert pg.evaluate("FOID") != o1 and not pg.evaluate("FZAP") and "NOWA oferta" in pg.evaluate("FNOWA_INFO")
             # 2026-12-02: uwagi dla klienta – ten sam układ co uwagi wewnętrzne (przycisk „Zapisz uwagi”)
+            pg.evaluate("$('#uwDF').open=true")   # uwagi zwinięte (2026-12-22)
             pg.fill("#fukl", "Montaż w cenie")
             pg.evaluate("fZapiszUkl()")
             pg.wait_for_timeout(300)

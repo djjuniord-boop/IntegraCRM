@@ -3,7 +3,7 @@ import threading
 import tkinter as tk
 
 import powiadomienia as P
-from ui import BG, BLACK, FlatButton, INK, LINE, MUTED, RED, SURFACE, esc_zamyka, set_icon
+from ui import BG, BLACK, FlatButton, INK, LINE, MUTED, SURFACE, esc_zamyka, set_icon
 
 ZIELONY = "#0F6E56"
 
