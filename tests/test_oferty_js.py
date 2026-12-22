@@ -603,7 +603,7 @@ def test_zdjecia_felg_z_bazy_w_oknie():
             assert pg.evaluate("document.querySelectorAll('#res input[onchange^=fTogOp]').length") == 4
             pg.evaluate("[1,2,3].forEach(i=>{const c=document.createElement('input');c.type='checkbox';c.checked=true;fTogOp(c,i)})")
             c4 = pg.evaluate("(()=>{const c=document.createElement('input');c.type='checkbox';c.checked=true;fTogOp(c,4);return c.checked})()")
-            assert not c4 and pg.inner_text("#kbDod") == "➕ Dodaj zaznaczone do felg (3)"
+            assert not c4 and pg.inner_text("#kbDod") == "+ Dodaj zaznaczone do felg (3)"
             pg.evaluate("fDodajZaznaczone()")
             assert pg.evaluate("FOPS.map(o=>o.id).join()") == "1,2,3" and pg.evaluate("KOMPLET") == "" and pg.evaluate("FSELO.size") == 0
             pg.evaluate("FOPS=[{id:1,nazwa:'OP1'}];fWybierzOpony();(()=>{const c=document.createElement('input');c.type='checkbox';c.checked=true;fTogOp(c,2)})();fDodajOpone(3)")
