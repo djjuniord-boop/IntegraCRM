@@ -63,13 +63,22 @@ def test_okna_ofert_bez_bledow_js():
             # status „Zamówiona” tylko dla ofert, z których są pozycje w koszyku (2026-12-22)
             st = pg.evaluate("""(async()=>{const W=[];const o=window.pywebview.api.call;window.pywebview.api.call=async(p,b)=>{if(p==='/api/status')W.push(b.oid+':'+b.status);
               if(p==='/api/koszyk/zamow')return{code:200,body:{zamowienia:[{nr:'1',magazyn:'X'}],czesci:1}};return o(p,b)};
-              const ka=window.kAdresy;window.kAdresy=async()=>{};const zam=async()=>{KSENT=false;window._kD={};const b=document.createElement('button');b.id='kZam';$('#kpF').innerHTML='';$('#kpF').append(b);W.length=0;await kZamow();return W.slice()};
+              const ka=window.kAdresy;window.kAdresy=async()=>{};const zam=async()=>{KSENT=false;window._kD={};const b=document.createElement('button');b.id='kZam';$('#kpF').innerHTML='';$('#kpF').append(b);W.length=0;await kZamow();await new Promise(r=>setTimeout(r,120));return W.slice()};
               KOSZ=[];kSave();widok('o');OODD='Latex Wrocław';OID='A';HOWNER='';kDodaj(1,4,'opona A',1);OID='B';kDodaj(2,4,'opona B',1);kUsun(1);const r1=await zam();
               OID='A';kDodaj(3,4,'A',1);OID='B';kDodaj(4,4,'B',1);const r2=await zam();
               OID='A';widok('t');kDodaj(5,4,'czujnik');const r3=await zam();
               STO.O='zamowiona';widok('o');window.pywebview.api.call=o;KOSZ=[];kSave();OID=null;OODD='';window.kAdresy=ka;return [r1,r2,r3]})()""")
             if st != [["B:zamowiona"], ["A:zamowiona", "B:zamowiona"], []]:
                 bledy.append("status po zamówieniu: %s" % st)
+            # po przyjęciu zamówienia koszyk jest pusty, zanim baza zapisze status (recenzja 1.2.65 – ryzyko podwójnego zamówienia)
+            pusty = pg.evaluate("""(async()=>{const o=window.pywebview.api.call,ka=window.kAdresy;window.kAdresy=async()=>{};window.pywebview.api.call=async(p,b)=>{
+              if(p==='/api/status'){await new Promise(r=>setTimeout(r,1500));return{code:200,body:{}}}
+              if(p==='/api/koszyk/zamow')return{code:200,body:{zamowienia:[{nr:'1',magazyn:'X'}],czesci:1}};return o(p,b)};
+              widok('o');OODD='Latex Wrocław';OID='A';kDodaj(1,4,'A',1);KSENT=false;window._kD={};const b=document.createElement('button');b.id='kZam';$('#kpF').innerHTML='';$('#kpF').append(b);
+              kZamow();await new Promise(r=>setTimeout(r,300));const n=kLs(KK,[]).length,t=$('#kpB').innerText.includes('przyjął');
+              window.pywebview.api.call=o;window.kAdresy=ka;OID=null;OODD='';return [n,t]})()""")
+            if pusty != [0, True]:
+                bledy.append("koszyk po zamówieniu: %s" % pusty)
             # koszyk osobny dla konta, cudzy oddział opróżniany (2026-12-28)
             kk = pg.evaluate("""(()=>{const c=CFG,o=c.oddzialy,m=c.me,z=[KK,KKO,POW_ZAM];const W=[];
               localStorage.setItem('oferty_koszyk','[{"id":1,"ilosc":4,"nazwa":"x"}]');localStorage.setItem('oferty_koszyk_oddzial','{"o":"Latex Opole"}');

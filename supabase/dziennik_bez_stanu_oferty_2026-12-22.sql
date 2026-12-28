@@ -1,6 +1,6 @@
 -- Dziennik zmian bez wpisów o samoczynnym odświeżaniu kopii xPartner (app_config, klucz „xp_oferta_stan”) – to większość
 -- wpisów i zasłaniały błędy oraz prawdziwe zmiany (2026-12-22). Nic nie usuwa; dotychczasowe wpisy zostają.
--- Uruchomić razem z wydaniem 1.3.0. Zmienia bieżącą definicję wyzwalacza o jeden warunek (reszta bez zmian).
+-- Uruchomić razem z wydaniem 1.2.65. Zmienia bieżącą definicję wyzwalacza o jeden warunek (reszta bez zmian).
 do $migr$
 declare d text; n text;
 begin
