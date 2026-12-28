@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.65"
+VERSION = "1.2.66"
 RELEASED = "2026-12-28"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -12,7 +12,7 @@ STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz3
 
 CHANGELOG = [
     {
-        "version": "1.2.65",
+        "version": "1.2.66",
         "date": "2026-12-28",
         "changes": ["Koszyk należy do konta, a nie do komputera: po zmianie osoby nie widać cudzego koszyka, a zamówienie na oddział spoza Twojego konta jest blokowane (stary, wspólny koszyk zostanie raz opróżniony)",
                     "Poprawka: „Zrób ofertę” nie kasuje już wpisanego klienta (oferty zapisywały się w Historii bez klienta)",
