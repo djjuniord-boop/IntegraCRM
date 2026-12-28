@@ -30,7 +30,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r app/requirements.txt pyinstaller==6.22.3 reportlab==5.0.1 pip-audit==2.10.1
           # znane podatności w bibliotekach dołączanych do .exe zatrzymują budowę (audyt SEC-003)
-          pip-audit -r app/requirements.txt --progress-spinner off
+          # wyjątek za zgodą właściciela (2026-12-28): CVE-2026-137940 (Pillow, ImageMath) – brak naprawionej wersji, program nie używa
+          # ImageMath; USUNĄĆ, gdy wyjdzie Pillow nowsze niż 13.0.0
+          pip-audit -r app/requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Testy modułów (bez okna) i importy
         env:

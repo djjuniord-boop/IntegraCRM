@@ -22,6 +22,8 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
 - Hasła wpisuje właściciel sam; prawdziwe zamówienia w xPartner składa sam (to wydatki firmy).
 
 ## Program ogólnie
+- **Wyjątek w kontroli podatności: CVE-2026-137940 (Pillow 13.0.0, ImageMath)** – tylko ta jedna; usunąć z `build.yml`, gdy wyjdzie
+  naprawione Pillow. (2026-12-28)
 - **Wszystkie błędy zapisują się w logach**: `app/bledy.py` → `data/error.log` i Dziennik zmian (czynność „błąd”, filtr „Tylko
   błędy programu”); okno Ofert, strona Ofert i telefon też. Bez danych klientów. Nowy kod = błędy przez `bledy.zglos`. (2026-12-22)
 - **Zamykanie po 8 godzinach tylko po potwierdzeniu** – pytanie „Koniec pracy?”, program sam się nie zamyka. (2026-12-22)
