@@ -674,7 +674,7 @@ function setOdd(v){if(oddzF()){FODD=v;FPDF=''}else{OODD=v;OPDF=''}['#waInfo','#f
 async function setOddCeny(){try{await loadCfg()}catch(e){return}
  try{if(oddzF()){if(typeof FWS!=='undefined'&&FWS.length&&typeof FR!=='undefined'&&FR)await fLicz()}else if(ULS.length||HDATA)await offer(true);else if(WIDOK==='t'&&!TL.length&&OODD)tSzukaj()}catch(e){}}
 // POWIADOM SERWIS (2026-12-19): wpis w bazie dla handlowców oddziału oferty (przycisk 🔔 w Panelu, dymek Windows)
-const POW_ZAM='oferty_ost_zamowienie',POW_R={zamowione:['✅','Zamówione + umówiony'],umowiony:['📅','Umówiony'],uwagi:['ℹ️','Rezygnacja / uwagi']};let POWT='o',POWR='zamowione';
+let POW_ZAM='oferty_ost_zamowienie';const POW_R={zamowione:['✅','Zamówione + umówiony'],umowiony:['📅','Umówiony'],uwagi:['ℹ️','Rezygnacja / uwagi']};let POWT='o',POWR='zamowione';
 function powRys(t,widac){const b=$(t==='o'?'#powO':'#powF');if(!b)return;if(!widac||!CFG.oferty_pow){b.style.display='none';return}b.style.display='';
  b.innerHTML=`<b>${CFG.zamawianie?4:3}. Przekaż do serwisu</b><button onclick="powOtworz('${t}')"><svg class="ic"><use href="#i-dzwon"/></svg> Powiadom serwis</button><span class="muted" style="font-size:13px">po zamówieniu, umówieniu wizyty albo rezygnacji</span>`}
 // krok 2: odpowiedź klienta = status oferty w Historii (2026-12-22)
@@ -736,7 +736,7 @@ function oddzDane(){const o={};document.querySelectorAll('.oddz').forEach(i=>{(o
 let ODDZ_ZAP='';   // stan pól oddziałów po wczytaniu – dolne „Zapisz” zapisuje je tylko, gdy coś zmieniono
 async function saveOddz(){try{await api('/api/oddzialy',{oddzialy:oddzDane()});await loadCfg();drawOddz();msg('#cMsg','Zapisano dane oddziałów.')}catch(e){msg('#cMsg',e.message,1)}}
 async function loadCfg(){CFG=await api('/api/cfg');   // ceny wspólne oddziału z oddzZap() (Stangum ma własne)
- if(!oddzWielu())OODD=FODD=(CFG.oddzialy||[])[0]||'';drawOddzBar();
+ if(!oddzWielu())OODD=FODD=(CFG.oddzialy||[])[0]||'';kKonto();drawOddzBar();
  PER=Math.max(5,+CFG.wynikow_na_strone||20);
  $('#segF').style.display=CFG.mod_felgi===false?'none':'';document.body.classList.toggle('bezCen',CFG.mod_ceny===false);document.querySelectorAll('.tylkoDobor').forEach(e=>e.style.display=CFG.mod_dobor===false?'none':'');$('#segT').style.display=CFG.mod_tpms===false?'none':'';
  document.querySelectorAll('.tylkoTpms').forEach(e=>e.style.display=CFG.mod_tpms===false?'none':'');$('#bZam').style.display=CFG.zamowienia?'':'none';$('#bKosz').style.display=CFG.zamawianie?'':'none';kBadge();try{$('#wzor').textContent=CFG.narzut_tryb==='kwota'?'cena oferty = zakup brutto + '+(CFG.progi||[]).map(p=>(p.do==null?'powyżej':'do '+p.do+' zł')+': '+p.kwota+' zł').join(', '):'cena oferty = zakup netto + marża '+CFG.marza_proc+'% + VAT'}catch(e){}$('#minstan').value=CFG.min_stan;if(!CFG.login)msg('#qMsg','Twoje konto nie ma jeszcze loginu API xPartner – poproś administratora o wpisanie go (UŻYTKOWNICY → konto → xPartner).',1)}
@@ -798,7 +798,13 @@ async function saveCfg(){const c={};for(const k of CNUM)if($('#c_'+k).value!==''
 async function testApi(){await saveCfg();msg('#cMsg','Łączę…');try{const j=await api('/api/test',{});msg('#cMsg',j.msg)}catch(e){msg('#cMsg',e.message,1)}}
 
 // ---------------------------------------------------------------- KOSZYK xPartner (zamawianie; uprawnienie „Zamawianie w xPartner”)
-const KN='oferty_koszyk_niepewne',KK='oferty_koszyk',KA='oferty_adresy_jedn',KKO='oferty_koszyk_oddzial';let KOSZ=[],KDANE={},KADR=null,KWYB='',KSENT=false;
+const KN='oferty_koszyk_niepewne',KA='oferty_adresy_jedn';let KK='oferty_koszyk',KKO='oferty_koszyk_oddzial';
+// koszyk należy do KONTA, nie do komputera (2026-12-28: administrator dostał koszyk Opola po osobie, która wcześniej była zalogowana);
+// wspólny koszyk starszych wersji jest kasowany – nie wiadomo, czyj był. Koszyk oddziału, którego konto nie ma – opróżniany.
+function kKonto(){const me=CFG.me||'';if(me){for(const k of ['oferty_koszyk','oferty_koszyk_oddzial','oferty_ost_zamowienie'])try{localStorage.removeItem(k)}catch(e){}
+  KK='oferty_koszyk:'+me;KKO='oferty_koszyk_oddzial:'+me;POW_ZAM='oferty_ost_zamowienie:'+me}
+ const od=CFG.oddzialy||[],o=kOdd().o;if(o&&od.length&&!od.includes(o)){KOSZ=[];try{localStorage.setItem(KK,'[]')}catch(e){}kOddUstaw('')}}
+let KOSZ=[],KDANE={},KADR=null,KWYB='',KSENT=false;
 // oddział koszyka (2026-12-18) = oddział oferty, z której dodano pierwszą pozycję; od niego konto xPartner i adres dostawy.
 // Pozycji z oferty innego oddziału nie da się dołożyć. {o: oddział, oid: oferta}
 function kOdd(){const k=kLs(KKO,{});return {o:k.o||''}}

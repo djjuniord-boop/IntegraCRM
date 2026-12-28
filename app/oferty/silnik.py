@@ -2169,7 +2169,12 @@ def koszyk_route(route, body, cfg):
         return 403, {"error": "Brak uprawnienia „Zamawianie w xPartner” – poproś administratora (UŻYTKOWNICY → Moduły)."}
     try:
         odk = (body or {}).get("oddzial") or ""   # oddział koszyka = oddział oferty, z której dodano pozycje (2026-12-18)
-        if len(KONTO.get("oddzialy") or []) > 1 and odk not in KONTO["oddzialy"]:
+        moje = KONTO.get("oddzialy") or []
+        if odk and moje and odk not in moje:   # także konto z jednym oddziałem: nigdy cudzy oddział na własnym koncie xPartner (2026-12-28)
+            return 403, {"error": "Koszyk jest dla oddziału „%s”, a Twoje konto go nie ma – wyczyść koszyk i dodaj pozycje jeszcze raz." % odk}
+        if len(moje) == 1:
+            odk = moje[0]
+        if len(moje) > 1 and odk not in moje:
             return 400, {"error": "Koszyk nie ma oddziału – dodaj pozycje z oferty z wybranym oddziałem."}
         if route == "/api/koszyk/adresy":
             return 200, {"adresy": K.adresy(cfg, [odk] if odk else (KONTO.get("oddzialy_konta") or KONTO.get("oddzialy") or []))}
@@ -2251,6 +2256,7 @@ def handle(path, body=None, open_path=None):
                 c["marki_xp"] = MARKI_STALE
                 c["password"] = ""
                 c["oddzialy"], c["oddzialy_dane"], c["admin"] = KONTO.get("oddzialy") or [], KONTO.get("oddzialy_dane") or {}, bool(KONTO.get("admin"))
+                c["me"] = (getattr(HIST, "me", "") or "").lower()   # koszyk osobno dla każdego konta (2026-12-28)
                 c["zamowienia"] = bool(KONTO.get("zamowienia", KONTO.get("admin")))
                 c["oferty_pow"] = bool(KONTO.get("oddzialy"))   # „Powiadom serwis” (2026-12-19) – wpis w bazie przez okno programu
                 c["zamawianie"] = moze_zamawiac()

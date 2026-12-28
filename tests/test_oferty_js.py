@@ -70,6 +70,17 @@ def test_okna_ofert_bez_bledow_js():
               STO.O='zamowiona';widok('o');window.pywebview.api.call=o;KOSZ=[];kSave();OID=null;OODD='';window.kAdresy=ka;return [r1,r2,r3]})()""")
             if st != [["B:zamowiona"], ["A:zamowiona", "B:zamowiona"], []]:
                 bledy.append("status po zamówieniu: %s" % st)
+            # koszyk osobny dla konta, cudzy oddział opróżniany (2026-12-28)
+            kk = pg.evaluate("""(()=>{const c=CFG,o=c.oddzialy,m=c.me,z=[KK,KKO,POW_ZAM];const W=[];
+              localStorage.setItem('oferty_koszyk','[{"id":1,"ilosc":4,"nazwa":"x"}]');localStorage.setItem('oferty_koszyk_oddzial','{"o":"Latex Opole"}');
+              c.oddzialy=['Latex Wrocław'];c.me='a@x';kKonto();kBadge();W.push(KOSZ.length,kOdd().o);
+              c.oddzialy=['Latex Opole'];KOSZ=[{id:2,ilosc:4,nazwa:'y'}];kOddUstaw('Latex Opole');kSave();
+              c.me='b@x';c.oddzialy=['Latex Wrocław'];kKonto();kBadge();W.push(KOSZ.length);
+              c.me='a@x';c.oddzialy=['Latex Opole'];kKonto();kBadge();W.push(KOSZ.length);
+              c.oddzialy=['Latex Wrocław'];kKonto();kBadge();W.push(KOSZ.length,kOdd().o);
+              c.oddzialy=o;c.me=m;[KK,KKO,POW_ZAM]=z;kBadge();return W})()""")
+            if kk != [0, "", 0, 1, 0, ""]:
+                bledy.append("koszyk konta: %s" % kk)
             # „pokazuj od 4 sztuk” (2026-12-11): domyślnie zaznaczone, chowa opony i felgi poniżej 4 szt.
             L = "[{id:1,ilosc:3,homol:[],nazwa:'A',model:'',indeks:''},{id:2,ilosc:4,homol:[],nazwa:'B',model:'',indeks:''}]"
             if pg.evaluate("$('#f_od4').checked&&$('#ff_od4').checked") is not True or pg.evaluate("filt(%s).length" % L) != 1:

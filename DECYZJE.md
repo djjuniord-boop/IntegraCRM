@@ -30,6 +30,8 @@ wiersz z datą (w tym samym commicie co zmiana). Szczegóły techniczne – w RE
 - **Wygląd (2026-12-22)**: jeden czarny pasek (logo, zakładki, powiadomienia, konto), nazwy zakładek zwykłą czcionką, ekran Dziś
   z listą rzeczy do zrobienia; w Ofertach po prawej „Co dalej z tą ofertą” (4 kroki). Czerwony tylko dla głównego przycisku
   i spraw pilnych, rysowane ikony zamiast emoji, tekst nie mniejszy niż 12–13 px.
+- **Koszyk xPartner jest osobny dla każdego konta** (nie wspólny na komputerze); zamówić można tylko na oddziały konta –
+  także administrator. (2026-12-28)
 - **Oferty bez wpisanego klienta zostają dozwolone** – bez przypominania i bez dodatkowych pól. (2026-12-22)
 - Zawsze online, minimalna wersja podnosi się sama przy każdym wydaniu oficjalnym. (2026-10-17)
 - **SERWIS QR wygaszony w programie** (zakładka, kafel, pomoc ukryte); strona z kodów QR działa. (2026-11-16)

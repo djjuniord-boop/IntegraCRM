@@ -1,7 +1,7 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
 VERSION = "1.3.0"
-RELEASED = "2026-12-22"
+RELEASED = "2026-12-28"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
 # w Ustawieniach (data/config.json -> update_source). Puste = aktualizacje wyłączone.
@@ -13,10 +13,11 @@ STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz3
 CHANGELOG = [
     {
         "version": "1.3.0",
-        "date": "2026-12-22",
+        "date": "2026-12-28",
         "changes": ["Nowy wygląd: jeden pasek u góry (logo, zakładki, powiadomienia, konto) i więcej miejsca na pracę. Ustawienia i „Wyloguj” są w menu pod nazwiskiem",
                     "Ekran „Dziś” pokazuje, co jest do zrobienia: klienci do oddzwonienia, powiadomienia do przyjęcia („Przyjąłem” od razu na liście), oferty niewysłane i przyjęte do zamówienia, wynik marży z planem na dziś",
                     "Oferty: po prawej lista „Co dalej z tą ofertą” – wyślij klientowi, zaznacz odpowiedź (Przyjął / Zrezygnował), zamów w xPartner, przekaż do serwisu. Oddział oferty jest w górnym pasku",
+                    "Koszyk należy do konta, a nie do komputera: po zmianie osoby nie widać cudzego koszyka, a zamówienie na oddział spoza Twojego konta jest blokowane (stary, wspólny koszyk zostanie raz opróżniony)",
                     "Poprawka: „Zrób ofertę” nie kasuje już wpisanego klienta (oferty zapisywały się w Historii bez klienta)",
                     "Po udanym zamówieniu oferta sama dostaje status „Zamówiona”",
                     "Wszystkie błędy programu zapisują się w dzienniku; administrator widzi je w Dzienniku zmian („Tylko błędy programu”)",
