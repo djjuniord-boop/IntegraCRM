@@ -9,13 +9,13 @@ import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
+import bledy
 import cloud
-import paths
 import czuwanie
 import updater
 from version import CHANGELOG, RELEASED, VERSION
 from ui import ASSETS, BG, BLACK, FlatButton, Fonts, INK, LINE, MUTED, RED, SURFACE, card, esc_zamyka, set_icon, step_badge, opis_bledu
-from konfig import COMPANY, SERWIS_WYGASZONY, load_config, migrate_config, save_config, update_source
+from konfig import COMPANY, KONTROLA_WYGASZONA, SERWIS_WYGASZONY, load_config, migrate_config, save_config, update_source
 from ustawienia import SettingsDialog
 from logowanie import login_flow
 try:
@@ -145,6 +145,11 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
                 pass
             if stats is not None:
                 stats.SESSION = session
+            # wszystkie błędy → data/error.log i Dziennik zmian (2026-12-22)
+            bledy.WYSLIJ = lambda obiekt, etykieta, szcz: session.rpc(
+                "log_event", p_action="błąd", p_entity=obiekt, p_label=etykieta, p_detail=szcz)
+            bledy.podlacz_okno()
+            threading.Thread(target=bledy.wyslij_kolejke, daemon=True).start()   # błędy zapisane bez internetu
             try:
                 COMPANY.update(session.company())
             except Exception:   # chwilowy błąd sieci: ponawiamy w tle, żeby KONTROLA nie wzięła lokalnych odbiorców
@@ -213,7 +218,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         self.after(900, lambda: self.check_updates(manual=False))
         if self.session:
             self.after(30 * 60 * 1000, self._keep_session)
-            self.after(1500, lambda: czuwanie.start(self))   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h
+            self.after(1500, lambda: czuwanie.start(self))   # aktywność, nowe wersje w trakcie pracy, zamknięcie po 8 h (po potwierdzeniu)
             self.after(3000, self.powiadomienia_start)       # 🔔 powiadomienia z ofert – co 30 s
         self._stat("start")
 
@@ -259,7 +264,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             fh.write(f"enable={self.dnd_ok}\n")
         if "main" in self.pages:
             self.show_tab("main")
-        if self.dnd_ok:
+        if self.dnd_ok and "main" in self.pages:
             self._simulate_drop(r"C:\Raporty\Integra zakończone 09.10.pdf")
             import time
             t_end = time.time() + 1.5
@@ -282,8 +287,9 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         mw.destroy()
         self.show_tab("help")
         grab(self, "3-pomoc")
-        self.show_tab("hist")
-        grab(self, "5-historia")
+        if "hist" in self.pages:
+            self.show_tab("hist")
+            grab(self, "5-historia")
         if "marza" in self.pages:
             self.show_tab("marza")
             grab(self, "7-marza")
@@ -300,7 +306,7 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             with open(f"{out_dir}/serwis_embed.txt", "w", encoding="utf-8") as fh:
                 fh.write(f"embedded={bool(self._serwis_hwnd)}\nmsg={self.serwis_msg.cget('text')}\n")
             grab(self, "8-serwis")
-            self.show_tab("hist")
+            self.show_tab("help")
             self.update()
             time.sleep(0.5)
             grab(self, "8b-serwis-ukryty")
@@ -351,7 +357,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         tk.Label(titles, text="Panel Latex Serwis", bg=SURFACE, fg=BLACK, font=f.h1).pack(anchor="w")
         self.head_sub = tk.Label(titles, text=f"wersja {VERSION}", bg=SURFACE, fg=MUTED, font=f.small)
         self.head_sub.pack(anchor="w")   # nazwa otwartej zakładki – uzupełnia show_tab
-        FlatButton(head, "⚙  Ustawienia", lambda: SettingsDialog(self), "ghost", f.body, 14, 7).pack(side="right")
+        if not self.session or self.session.is_admin or not KONTROLA_WYGASZONA:   # pracownik nie ma tam teraz nic do ustawienia
+            FlatButton(head, "⚙  Ustawienia", lambda: SettingsDialog(self), "ghost", f.body, 14, 7).pack(side="right")
         if self.session:
             FlatButton(head, "Wyloguj", self.logout, "ghost", f.body, 14, 7).pack(side="right", padx=(0, 8))
         self.powiadomienia_przycisk(head)   # 🔔 powiadomienia z ofert (2026-12-19) – na lewo od „Wyloguj”
@@ -373,9 +380,9 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         if self.session and len(kafle_konta(can)) >= 2:   # ekran startowy – gdy konto ma kilka modułów
             tab_list.append(("dzis", "DZIŚ"))
         # każda zakładka to osobny moduł włączany w uprawnieniach konta (admin ma wszystkie)
-        if can("crm"):
+        if can("crm") and not KONTROLA_WYGASZONA:
             tab_list.append(("main", "KONTROLA"))
-        if can("historia"):
+        if can("historia") and not KONTROLA_WYGASZONA:
             tab_list.append(("hist", "HISTORIA"))
         if can("marza"):
             tab_list.append(("marza", "MARŻA"))
@@ -588,6 +595,9 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
         steps_box.pack(fill="x")
         if mods:
             show(mods[0][0])
+        else:
+            tk.Label(how, text="To konto nie ma teraz żadnej zakładki. O dostęp poproś administratora.", bg=SURFACE, fg=INK,
+                     font=f.body).pack(anchor="w")
 
         log = card(page, padx=18, pady=14)
         log.pack(fill="both", expand=True)
@@ -754,15 +764,6 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
 
     def report_callback_exception(self, exc, val, tb):
         """Nieobsłużony błąd w oknie: zapis do data/error.log, zgłoszenie i komunikat zamiast cichej awarii."""
-        import datetime
-        import traceback
-        try:
-            paths.DATA_DIR.mkdir(parents=True, exist_ok=True)
-            with open(paths.LOG_PATH, "a", encoding="utf-8") as f:
-                f.write(f"\n[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}]\n"
-                        + "".join(traceback.format_exception(exc, val, tb)))
-        except OSError:
-            pass
         self._report(val, "okno programu")
         try:
             messagebox.showerror("Błąd", f"Wystąpił nieoczekiwany błąd:\n{val}\n\nZostał zapisany i zgłoszony autorowi.")
@@ -783,8 +784,8 @@ class App(DzisMixin, KontrolaMixin, DepozytMixin, HistoriaMixin, MarzaMixin, Wyn
             return
         if any(f.lower().endswith((".pdf", ".xlsx", ".csv")) for f in files) and getattr(self, "current_tab", "") != "main":
             if "main" not in self.pages:
-                messagebox.showinfo("Przeciągnij plik", "To konto nie ma zakładki KONTROLA – pliki z Integry i CRM "
-                                    "sprawdza osoba z dostępem do Kontroli CRM.")
+                messagebox.showinfo("Przeciągnij plik", "Raporty sprzedaży przeciągnij na zakładkę MARŻA."
+                                    if "marza" in self.pages else "Na tej zakładce nie wczytuje się plików.")
                 return
             self.show_tab("main")   # np. upuszczenie na ekranie DZIŚ – wynik musi być widoczny
         used = False

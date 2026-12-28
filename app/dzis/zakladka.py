@@ -14,7 +14,7 @@ ODSWIEZ_MS = 5 * 60 * 1000
 def kafle_konta(can) -> list:
     """Klucze kafli dla konta (can = funkcja uprawnień)."""
     out = []
-    if can("crm"):
+    if can("crm") and not _kontrola_wygaszona():
         out.append("kontrola")
     if can("marza"):
         out.append("marza")
@@ -25,6 +25,14 @@ def kafle_konta(can) -> list:
     if can("serwis") and not _serwis_wygaszony():
         out.append("serwis")
     return out
+
+
+def _kontrola_wygaszona():
+    try:
+        from konfig import KONTROLA_WYGASZONA
+        return KONTROLA_WYGASZONA
+    except Exception:
+        return False
 
 
 def _serwis_wygaszony():

@@ -331,7 +331,7 @@ def test_koszyk_kilka_oddzialow_wymaga_oddzialu():
             code, r = S.handle(t, _zam())
             assert code == 400 and "oddział" in r["error"].lower(), (t, r)
             code, r = S.handle(t, _zam(oddzial="Latex Wrocław"))   # nie jego oddział
-            assert code == 400, (t, r)
+            assert code == 403, (t, r)
     finally:
         S.KONTO.clear(); S.KONTO.update(stare)
 
@@ -347,6 +347,26 @@ def test_zamow_adres_spoza_oddzialu_409():
     try:
         code, r = S.handle("/api/koszyk/zamow", _zam(oddzial="Stangum Opole"))   # 8588/9063 to nie adres Stangum
         assert code == 409 and not wyslane and pytania[-1] == ["Stangum Opole"], r
+    finally:
+        K.wyslij, S.get_product, K.adresy = stare[0], stare[1], stare[3]
+        S.KONTO.clear(); S.KONTO.update(stare[2])
+
+
+def test_zamow_jeden_oddzial_nigdy_cudzy():
+    """Zgłoszenie 2026-12-28: konto z samym Wrocławiem i koszyk Opola po innej osobie – nic nie wychodzi, także u administratora."""
+    stare = (K.wyslij, S.get_product, dict(S.KONTO), K.adresy)
+    wyslane, pytania = [], []
+    K.wyslij = lambda cfg, x, dziennik=None: wyslane.append(cfg.get("oddzial_xp")) or b"<response><success>true</success></response>"
+    S.get_product = lambda cfg, pid: {"netto": 10.0, "ilosc": 9, "nazwa": "X"}
+    K.adresy = lambda cfg, odd: pytania.append(list(odd)) or [{"recipientId": 10, "deliveryPlaceId": 30}]
+    try:
+        for admin in (True, False):
+            S.KONTO.update(admin=admin, zamawianie=True, oddzialy=["Latex Wrocław"], oddzialy_konta=["Latex Wrocław"])
+            for t in ("/api/koszyk/adresy", "/api/koszyk/odswiez", "/api/koszyk/zamow"):
+                code, r = S.handle(t, _zam(oddzial="Latex Opole"))
+                assert code == 403 and "Latex Opole" in r["error"], (t, code, r)
+        assert not wyslane and not pytania
+        assert S.handle("/api/koszyk/adresy", _zam())[0] == 200 and pytania[-1] == ["Latex Wrocław"]   # bez oddziału = jedyny oddział konta
     finally:
         K.wyslij, S.get_product, K.adresy = stare[0], stare[1], stare[3]
         S.KONTO.clear(); S.KONTO.update(stare[2])

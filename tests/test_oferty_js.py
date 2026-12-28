@@ -60,6 +60,27 @@ def test_okna_ofert_bez_bledow_js():
                 except Exception as e:
                     bledy.append("%s: %s" % (js, e))
                 pg.wait_for_timeout(250)
+            # status „Zamówiona” tylko dla ofert, z których są pozycje w koszyku (2026-12-22)
+            st = pg.evaluate("""(async()=>{const W=[];const o=window.pywebview.api.call;window.pywebview.api.call=async(p,b)=>{if(p==='/api/status')W.push(b.oid+':'+b.status);
+              if(p==='/api/koszyk/zamow')return{code:200,body:{zamowienia:[{nr:'1',magazyn:'X'}],czesci:1}};return o(p,b)};
+              const ka=window.kAdresy;window.kAdresy=async()=>{};const zam=async()=>{KSENT=false;window._kD={};const b=document.createElement('button');b.id='kZam';$('#kpF').innerHTML='';$('#kpF').append(b);W.length=0;await kZamow();return W.slice()};
+              KOSZ=[];kSave();widok('o');OODD='Latex Wrocław';OID='A';HOWNER='';kDodaj(1,4,'opona A',1);OID='B';kDodaj(2,4,'opona B',1);kUsun(1);const r1=await zam();
+              OID='A';kDodaj(3,4,'A',1);OID='B';kDodaj(4,4,'B',1);const r2=await zam();
+              OID='A';widok('t');kDodaj(5,4,'czujnik');const r3=await zam();
+              STO.O='zamowiona';widok('o');window.pywebview.api.call=o;KOSZ=[];kSave();OID=null;OODD='';window.kAdresy=ka;return [r1,r2,r3]})()""")
+            if st != [["B:zamowiona"], ["A:zamowiona", "B:zamowiona"], []]:
+                bledy.append("status po zamówieniu: %s" % st)
+            # koszyk osobny dla konta, cudzy oddział opróżniany (2026-12-28)
+            kk = pg.evaluate("""(()=>{const c=CFG,o=c.oddzialy,m=c.me,z=[KK,KKO,POW_ZAM];const W=[];
+              localStorage.setItem('oferty_koszyk','[{"id":1,"ilosc":4,"nazwa":"x"}]');localStorage.setItem('oferty_koszyk_oddzial','{"o":"Latex Opole"}');
+              c.oddzialy=['Latex Wrocław'];c.me='a@x';kKonto();kBadge();W.push(KOSZ.length,kOdd().o);
+              c.oddzialy=['Latex Opole'];KOSZ=[{id:2,ilosc:4,nazwa:'y'}];kOddUstaw('Latex Opole');kSave();
+              c.me='b@x';c.oddzialy=['Latex Wrocław'];kKonto();kBadge();W.push(KOSZ.length);
+              c.me='a@x';c.oddzialy=['Latex Opole'];kKonto();kBadge();W.push(KOSZ.length);
+              c.oddzialy=['Latex Wrocław'];kKonto();kBadge();W.push(KOSZ.length,kOdd().o);
+              c.oddzialy=o;c.me=m;[KK,KKO,POW_ZAM]=z;kBadge();return W})()""")
+            if kk != [0, "", 0, 1, 0, ""]:
+                bledy.append("koszyk konta: %s" % kk)
             # „pokazuj od 4 sztuk” (2026-12-11): domyślnie zaznaczone, chowa opony i felgi poniżej 4 szt.
             L = "[{id:1,ilosc:3,homol:[],nazwa:'A',model:'',indeks:''},{id:2,ilosc:4,homol:[],nazwa:'B',model:'',indeks:''}]"
             if pg.evaluate("$('#f_od4').checked&&$('#ff_od4').checked") is not True or pg.evaluate("filt(%s).length" % L) != 1:
@@ -72,7 +93,7 @@ def test_okna_ofert_bez_bledow_js():
             # oddział oferty (2026-12-18): przy kilku oddziałach nowa oferta bez oddziału, bez wyboru nie ma oferty/PDF; wybór koloruje pasek
             w = pg.evaluate("""(async()=>{const st=CFG.oddzialy;CFG.oddzialy=['Latex Wrocław','Latex Opole','Stangum Opole'];oddzNowa();FODD='';let blad='';
               try{await api('/api/offer',{})}catch(e){blad=e.message}const bar1=$('#oddzBar').style.display!=='none'&&$('#oddzBar').classList.contains('brak');
-              wybierzOdd('Stangum Opole');const bar2=$('#oddzBar').innerText.includes('dla oddziału')&&OODD==='Stangum Opole';
+              wybierzOdd('Stangum Opole');const bar2=$('#oddzBar').innerText.includes('Stangum Opole')&&OODD==='Stangum Opole';
               /* recenzja 1.2.59: oferta felg ma własny oddział – widok felg nie zmienia oddziału oferty opon i odwrotnie */
               widok('f');const f1=FODD==='';wybierzOdd('Latex Opole');const f2=FODD==='Latex Opole'&&OODD==='Stangum Opole';
               oddzNowa();const f3=FODD===''&&OODD==='Stangum Opole';widok('o');const f4=$('#oddzBar').innerText.includes('Stangum Opole')&&OODD==='Stangum Opole';
@@ -138,6 +159,7 @@ def test_niepelny_rozmiar_w_oknie():
             pg.on("pageerror", lambda e: bledy.append(str(e)))
             pg.goto(p.as_uri())
             pg.wait_for_timeout(800)
+            pg.evaluate("$('#klient').value='Firma Test'")   # klient wpisany przed „Zrób ofertę” trafia do oferty (2026-12-22)
             pg.fill("#quick", "zima r16")
             pg.evaluate("quick()")
             pg.wait_for_timeout(1200)
@@ -159,13 +181,14 @@ def test_niepelny_rozmiar_w_oknie():
             pg.fill("#quick", "zima r16")   # nowe szybkie polecenie czyści poprzednią ofertę (2026-11-18)
             pg.evaluate("quick()")
             pg.wait_for_timeout(1200)
-            po = pg.evaluate("[$('#outCard').style.display, SEL.size, OID, $('#quick').value]")
+            po = pg.evaluate("[$('#outCard').style.display, SEL.size, OID, $('#quick').value, $('#klient').value]")
             b.close()
     finally:
         p.unlink()
         S.KONTO.clear(); S.KONTO.update(stare)
     assert not bledy, bledy
     assert oferty, "brak wywołania oferty"
+    assert oferty[0]["klient"] == "Firma Test" and po[4] == "", (oferty[0]["klient"], po)   # a po gotowej ofercie następna zaczyna bez klienta
     assert oferta_byla and po[:2] == ["none", 0] and po[2] != stary_oid and po[3] == "zima r16", po
     o = oferty[-1]
     assert sorted(v["rozmiar"] for v in o["pojazdy"]) == ["195/65 R16", "205/55 R16"], o["pojazdy"]
