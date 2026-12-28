@@ -147,6 +147,10 @@ def _trace(exc) -> str:
 def report_exception(exc, where: str, cfg: dict, wait: bool = False) -> None:
     """Zgłasza błąd: rodzaj (np. SMTPAuthenticationError), miejsce (np. „wysyłka e-maila”) i ślad w kodzie."""
     try:
+        import bledy   # od 2026-12-22 wspólny rejestr: data/error.log + Dziennik w bazie (z kolejką bez internetu)
+        bledy.zglos(exc, where)
+        if SESSION is not None:
+            return
         event("error", cfg, error=type(exc).__name__, where=where, detail=_trace(exc))
         if wait:
             flush()

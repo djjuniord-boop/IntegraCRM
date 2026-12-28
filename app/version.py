@@ -1,7 +1,7 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.64"
-RELEASED = "2026-12-19"
+VERSION = "1.2.65"
+RELEASED = "2026-12-28"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
 # w Ustawieniach (data/config.json -> update_source). Puste = aktualizacje wyłączone.
@@ -11,6 +11,16 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.65",
+        "date": "2026-12-28",
+        "changes": ["Koszyk należy do konta, a nie do komputera: po zmianie osoby nie widać cudzego koszyka, a zamówienie na oddział spoza Twojego konta jest blokowane (stary, wspólny koszyk zostanie raz opróżniony)",
+                    "Poprawka: „Zrób ofertę” nie kasuje już wpisanego klienta (oferty zapisywały się w Historii bez klienta)",
+                    "Po udanym zamówieniu oferta sama dostaje status „Zamówiona”, a ponowna wysyłka przez WhatsApp nie cofa statusu",
+                    "Wszystkie błędy programu zapisują się w dzienniku; administrator widzi je w Dzienniku zmian („Tylko błędy programu”)",
+                    "Po 8 godzinach program pyta, czy go zamknąć – sam się już nie zamyka",
+                    "Zakładki KONTROLA i HISTORIA (sprawdzanie CRM) zostały wyłączone"],
+    },
     {
         "version": "1.2.64",
         "date": "2026-12-19",

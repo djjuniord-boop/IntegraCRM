@@ -4,7 +4,7 @@ from tkinter import messagebox, ttk
 import cloud
 from kontrola import mailer
 from ui import BLACK, FlatButton, INK, MUTED, RED, SURFACE, set_icon, opis_bledu
-from konfig import COMPANY, load_config, save_config
+from konfig import COMPANY, KONTROLA_WYGASZONA, load_config, save_config
 
 
 # ---------- ustawienia ----------
@@ -44,6 +44,7 @@ class SettingsDialog(tk.Toplevel):
         self.v_tess = tk.StringVar(value=cfg["tesseract_cmd"])
         self.v_upd = tk.StringVar(value=cfg["update_source"])
         self.v_name = tk.StringVar(value=cfg.get("sender_name") or mailer.DEFAULT_SENDER)
+        self._nadawca_start = self.v_name.get().strip()
 
         r = [1]
 
@@ -71,13 +72,15 @@ class SettingsDialog(tk.Toplevel):
         if admin:
             note("E-maile wysyła serwer firmy. Nadawca i odbiorcy są wspólni – zapisują się dla wszystkich.", 0)
             row("Nazwa nadawcy", self.v_name)
-            row("Odbiorcy (domyślni)", self.v_to)
+            if not KONTROLA_WYGASZONA:   # odbiorcy dotyczą tylko e-maili Kontroli CRM
+                row("Odbiorcy (domyślni)", self.v_to)
             for b in cloud.BRANCHES:
                 self.v_by[b] = tk.StringVar(value=", ".join(by.get(b) or []))
-                row(f"Odbiorcy – {b}", self.v_by[b])
-            note("Kilka adresów oddziel przecinkiem. Jeśli pole oddziału jest puste, e-maile dostają odbiorcy domyślni.\n"
+                if not KONTROLA_WYGASZONA:
+                    row(f"Odbiorcy – {b}", self.v_by[b])
+            note(("" if KONTROLA_WYGASZONA else "Kilka adresów oddziel przecinkiem. Jeśli pole oddziału jest puste, e-maile dostają odbiorcy domyślni.\n") +
                  "Odbiorców e-maili MARŻY ustawiasz w zakładce MARŻA → „Odbiorcy e-maili”.")
-        else:
+        elif not KONTROLA_WYGASZONA:
             moje = sess.branches() if sess else []
             linie = [f"{b}: {', '.join(by.get(b) or cfg['recipients']) or '—'}" for b in moje]
             tk.Label(body, text="Odbiorcy e-maili", bg=SURFACE, fg=INK, font=f.body, anchor="nw").grid(
@@ -87,16 +90,18 @@ class SettingsDialog(tk.Toplevel):
             r[0] += 1
             note("E-maile wysyła serwer firmy. Odbiorców ustawia administrator.")
         self.v_cc = tk.BooleanVar(value=bool(cfg.get("cc_self", True)))
-        ttk.Checkbutton(body, text="Wysyłaj kopię (DW) do mnie", variable=self.v_cc
-                        ).grid(row=r[0], column=1, sticky="w", padx=12)
+        if not KONTROLA_WYGASZONA:   # dotyczy tylko e-maili Kontroli CRM
+            ttk.Checkbutton(body, text="Wysyłaj kopię (DW) do mnie", variable=self.v_cc
+                            ).grid(row=r[0], column=1, sticky="w", padx=12)
         r[0] += 1
         self.v_stats = tk.BooleanVar(value=bool(cfg.get("stats_enabled", True)))   # bez pola – po zalogowaniu zdarzenia zapisuje dziennik firmy
         self.v_marza = tk.BooleanVar(value=bool(cfg.get("marza_enabled", False)))
         self.v_serwis = tk.BooleanVar(value=bool(cfg.get("serwis_enabled", False)))
         if admin:
             section("Zaawansowane")
-            row("Tesseract (puste – wykrywany sam)", self.v_tess)
-            note("tylko do skanów PDF z Integry (zdjęcie strony zamiast tekstu)")
+            if not KONTROLA_WYGASZONA:
+                row("Tesseract (puste – wykrywany sam)", self.v_tess)
+                note("tylko do skanów PDF z Integry (zdjęcie strony zamiast tekstu)")
             row("Źródło aktualizacji", self.v_upd)
             note("Puste pole oznacza GitHub (zalecane). Zapisuje się tylko na tym komputerze.")
 
@@ -104,7 +109,7 @@ class SettingsDialog(tk.Toplevel):
         bar.pack(fill="x")
         btns = tk.Frame(bar, bg=SURFACE)
         btns.pack(side="right")
-        if self.company_mode == "admin":
+        if self.company_mode == "admin" and not KONTROLA_WYGASZONA:
             FlatButton(btns, "Wyślij test", self.test, "ghost", f.body, 14, 6).pack(side="left", padx=4)
         FlatButton(btns, "Anuluj", self.destroy, "ghost", f.body, 14, 6).pack(side="left", padx=4)
         FlatButton(btns, "Zapisz", self.save, "primary", f.label, 18, 6).pack(side="left", padx=(4, 0))
@@ -146,8 +151,11 @@ class SettingsDialog(tk.Toplevel):
             split = lambda v: [x.strip() for x in v.get().split(",") if x.strip()]
             try:   # świeży stan z bazy – nie kasujemy kluczy, których to okno nie zmienia (np. odbiorców MARŻY)
                 value = dict(self.master.session.company() or COMPANY)
-                value.update(recipients=new["recipients"], sender_name=new["sender_name"],
-                             by_branch={b: split(v) for b, v in self.v_by.items() if split(v)})
+                if new["sender_name"] != self._nadawca_start:   # tylko zmienione przez administratora
+                    value["sender_name"] = new["sender_name"]
+                if not KONTROLA_WYGASZONA:   # pola odbiorców ukryte – nie nadpisujemy ich w bazie
+                    value.update(recipients=new["recipients"],
+                                 by_branch={b: split(v) for b, v in self.v_by.items() if split(v)})
                 self.master.session.set_company(value)
                 COMPANY.clear()
                 COMPANY.update(value)

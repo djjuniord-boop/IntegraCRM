@@ -8,6 +8,7 @@ import os
 import urllib.error
 import urllib.request
 
+import bledy
 import paths
 
 URL = "https://nlrwulrtaocuemfmlfav.supabase.co"
@@ -64,8 +65,11 @@ def _http(method, path, body=None, token=None, prefer="return=representation"):
             msg = "Nieprawidłowy e-mail lub hasło."
         if e.code in (400, 401) and "grant_type=refresh_token" in path:
             raise SessionEnded("Sesja wygasła – zaloguj się ponownie.") from None
+        if "/auth/v1/token" not in path:   # złe hasło przy logowaniu to nie błąd programu
+            bledy.zglos(str(msg), "baza danych", kod=e.code, zapytanie=f"{method} {path.split('?')[0]}")
         raise CloudError(msg) from None
-    except (urllib.error.URLError, TimeoutError, OSError):
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        bledy.zglos(f"Brak połączenia z serwerem ({type(e).__name__})", "internet")
         raise CloudError("Brak połączenia z serwerem. Program wymaga internetu – sprawdź połączenie.") from None
     return json.loads(raw.decode("utf-8")) if raw.strip() else None
 
@@ -155,13 +159,13 @@ class Session:
         rows = self.call("GET", "/rest/v1/app_config?key=eq.crm&select=value") or []
         return rows[0]["value"] if rows and isinstance(rows[0].get("value"), dict) else {}
 
-    def audit(self, limit: int = 1000, query: str = "") -> list:
+    def audit(self, limit: int = 1000, query: str = "", bledy: bool = False) -> list:
         """Dziennik zmian (tylko administrator). query – fragment e-maila, numeru albo nazwy pliku."""
-        flt = ""
+        from urllib.parse import quote
+        flt = "&action=eq." + quote("błąd") if bledy else ""
         if query.strip():
-            from urllib.parse import quote
             q = quote("*" + query.strip().replace(",", " ").replace("*", "") + "*")
-            flt = f"&or=(email.ilike.{q},label.ilike.{q},entity.ilike.{q},action.ilike.{q})"
+            flt += f"&or=(email.ilike.{q},label.ilike.{q},entity.ilike.{q},action.ilike.{q})"
         return self.call("GET", f"/rest/v1/audit_log?select=*&order=id.desc&limit={int(limit)}{flt}") or []
 
     def set_company(self, value: dict):

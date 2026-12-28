@@ -84,7 +84,7 @@ def test_czuwanie_zamkniecie_po_8h_i_wersje():
     czuwanie.start(app)
     ms, nazwa = [z for z in app.zaplanowane if z[1] == "_ostrzez"][0]
     assert ("sprawdz_sesje" in [z[1] for z in app.zaplanowane])   # co 20 s: czy admin nie wylogował
-    assert nazwa == "_ostrzez" and abs(ms - (8 * 3600 - 10 * 60) * 1000) < 5000   # ostrzeżenie 10 min przed 8 h
+    assert nazwa == "_ostrzez" and abs(ms - 8 * 3600 * 1000) < 5000   # po 8 h pytanie (zamyka tylko potwierdzenie)
     assert czuwanie._za_stara("99.0.0") and not czuwanie._za_stara("") and not czuwanie._za_stara("0.1.0")
     app.marza_busy = True
     assert czuwanie._zajety(app)          # trwa MARŻA – nie zamykamy

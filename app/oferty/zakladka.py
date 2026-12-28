@@ -1,6 +1,8 @@
 """Zakładka OFERTY OPON: okno modułu (osobny proces WebView2) osadzone w zakładce – jak panel SERWIS QR."""
 import time
 import tkinter as tk
+
+import bledy
 from ui import BLACK, FlatButton, LINE, MUTED, OK, RED, SURFACE, WARN
 
 
@@ -130,6 +132,7 @@ class OfertyMixin:
     def _of_fail(self, err, kill=False):
         from oferty import okno
         okno.gui_log(f"błąd: {err}")
+        bledy.zglos(str(err), "Oferty – uruchomienie okna")
         if kill:
             self.oferty_stop()
         tail = okno.log_tail(6)

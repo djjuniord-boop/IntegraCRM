@@ -9,10 +9,10 @@ TERAZ = datetime.datetime(2026, 11, 10, 9, 0, tzinfo=PL)
 
 def test_kafle_wg_uprawnien():
     from dzis.zakladka import kafle_konta
-    assert kafle_konta(lambda m: m in ("crm", "historia")) == ["kontrola"]          # 1 kafel – bez zakładki DZIŚ
+    assert kafle_konta(lambda m: m in ("crm", "historia")) == []   # Kontrola CRM wygaszona (2026-12-22)
     assert kafle_konta(lambda m: m == "wyniki") == ["wyniki"]
     assert kafle_konta(lambda m: m in ("marza", "serwis")) == ["marza", "wyniki"]   # SERWIS QR wygaszony
-    assert kafle_konta(lambda m: True) == ["kontrola", "marza", "wyniki", "oferty"]
+    assert kafle_konta(lambda m: True) == ["marza", "wyniki", "oferty"]
 
 
 def test_teksty_kontroli_i_marzy():
