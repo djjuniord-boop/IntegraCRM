@@ -7,4 +7,3 @@ powiedz właścicielowi.
 
 | Od kiedy | Rozmowa (temat) | Gałąź robocza | Moduły / pliki |
 |---|---|---|---|
-| 2026-12-29 | WYNIKI: kwartały i rok, cele roku, wygląd wykresu (Panel + telefon) | praca/wyniki-rok | app/wyniki/, mobile/www/wyniki.js, mobile/www/ui.js, tests/test_wyniki.py |

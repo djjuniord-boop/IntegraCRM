@@ -258,9 +258,9 @@ def krotko_zl(v, zl_na_koncu: bool = False) -> str:
     if a >= 1_000_000:
         t = f"{a / 1_000_000:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " mln"
     elif a >= 1000:
-        t = f"{a / 1000:.0f} tys."
+        t = f"{math.floor(a / 1000 + 0.5)} tys."      # jak Math.round w telefonie
     else:
-        t = f"{a:.0f}"
+        t = f"{math.floor(a + 0.5)}"
     return znak + t + (" zł" if zl_na_koncu else "")
 
 
@@ -272,7 +272,7 @@ def zl_znak(v) -> str:
 
 
 def lata(rows: list, today: datetime.date | None = None) -> list:
-    """Lata z wynikami (rosnąco), zawsze z bieżącym rokiem, jeśli są jego miesiące."""
+    """Lata, dla których są miesiące w wynikach (rosnąco)."""
     return sorted({int(r["year"]) for r in rows})
 
 
@@ -352,7 +352,8 @@ def rozloz_roczny(suma: float, wzor: list) -> list:
     if sum(w) <= 0:
         w = [1.0] * 12
     tot = sum(w)
-    out = [_zaokr100(suma * x / tot) for x in w]
+    zaokr = _zaokr100 if suma >= 12_000 else (lambda v: float(round(v)))   # mała kwota – do złotówki
+    out = [zaokr(suma * x / tot) for x in w]
     i = max(range(12), key=lambda k: w[k])
     out[i] = round(out[i] + (round(suma, 2) - sum(out)), 2)
     return out

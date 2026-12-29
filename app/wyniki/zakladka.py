@@ -496,6 +496,8 @@ class WynikiMixin:
             c["opis"].config(text="\n".join(lines))
             self._wyn_draw_q_bar(i)
         self.wyr_wyk_tytul.config(text=f"Rok {y} – cel i wykonanie w miesiącach")
+        self.wyn_pusty_tekst = (f"Cele na {y} nie są jeszcze wpisane"
+                                + (" – kliknij „✎ Cele roku…”." if self._wyn_admin() else " – wpisze je administrator."))
         self._wyn_draw_rok_bar()
         self._wyn_draw_rok_wykres()
         # tabela: miesiące, pod każdym kwartałem suma, na końcu rok
@@ -579,7 +581,7 @@ class WynikiMixin:
         box = tk.Frame(w, bg=SURFACE, padx=20, pady=14)
         box.pack(fill="both", expand=True)
         tk.Label(box, text=title, bg=SURFACE, fg=BLACK, font=f.h2,
-                 anchor="w").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 10))
+                 anchor="w").grid(row=0, column=0, columnspan=9, sticky="w", pady=(0, 10))
         return w, box
 
     def _wyn_okno_dol(self, w, box, row, info, on_save, span=2):
@@ -766,6 +768,11 @@ class WynikiMixin:
             return
         f, n = self.fonts, s["dni_all"]
         pts = getattr(self, "wyn_points", [])
+        if not s["cel"] and not any(v for _, v in pts):
+            c.create_text(w / 2, h / 2, text="Brak celu i wyników w tym miesiącu – cel wpisuje administrator "
+                          "(✎ Zmień cel albo ✎ Cele roku).", fill=MUTED, font=f.body, width=w - 40, justify="center")
+            self.wyn_chart_note.config(text="")
+            return
         dni = getattr(self, "wyn_days", None) or []
         prog = s["prognoza"] if s["biezacy"] and pts and s["prognoza"] else None
         osie = dane.podzialka(max([s["cel"] or 0, prog or 0] + [v for _, v in pts] + [1]) * 1.04)
@@ -835,6 +842,10 @@ class WynikiMixin:
         if w < 60 or not items:
             return
         f = self.fonts
+        if max([max(x[1] or 0, x[2] or 0) for x in items] + [0]) <= 1:
+            c.create_text(w / 2, h / 2, text=getattr(self, "wyn_pusty_tekst", "Brak celów i wyników."), fill=MUTED,
+                          font=f.body, width=w - 40, justify="center")
+            return
         top = dane.podzialka(max([max(x[1] or 0, x[2] or 0) for x in items] + [1]) * 1.12)
         L, R, T, B = 48, 8, 18, 22 + (18 if grupy else 0)
         Y = lambda v: T + (h - T - B) * (1 - v / top[-1])
@@ -920,47 +931,52 @@ class WynikiMixin:
         months = (self.wyn_data.get(branch) or {}).get("months", [])
         f = self.fonts
         w, box = self._wyn_okno(f"Cele marży na rok {year} – {names.get(branch, branch)}")
-        tk.Label(box, text="Wpisz cel każdego miesiąca. Kwartały i rok sumują się same. Puste pole – bez zmiany.",
-                 bg=SURFACE, fg=MUTED, font=f.small, anchor="w").grid(row=1, column=0, columnspan=4, sticky="w")
+        tk.Label(box, text="Wpisz cel każdego miesiąca. Kwartały i rok sumują się same. Puste pole albo 0 – bez zmiany.",
+                 bg=SURFACE, fg=MUTED, font=f.small, anchor="w").grid(row=1, column=0, columnspan=9, sticky="w")
         poprz = [dane.znajdz_miesiac(months, year - 1, m) for m in range(1, 13)]
         poprz_cel = [float(r["target"]) if r and r.get("target") else None for r in poprz]
         szybkie = tk.Frame(box, bg=SURFACE)
-        szybkie.grid(row=2, column=0, columnspan=4, sticky="w", pady=(8, 6))
+        szybkie.grid(row=2, column=0, columnspan=9, sticky="w", pady=(8, 6))
         v_proc = tk.StringVar(value="5")
         v_suma = tk.StringVar(value="")
-        for col, t in enumerate(("Miesiąc", f"Cel {year - 1}", f"Wynik {year - 1}", f"Cel {year}")):
-            tk.Label(box, text=t, bg=SURFACE, fg=MUTED, font=f.label, anchor="w" if col == 0 else "e").grid(
-                row=3, column=col, sticky="we", padx=(0 if col == 0 else 14, 0))
+        naglowki = ("Miesiąc", f"Cel {year - 1}", f"Wynik {year - 1}", f"Cel {year}")
         pola, sumy = [], []
-        r = 4
-        for q in range(4):
-            for m in range(q * 3 + 1, q * 3 + 4):
-                cur = dane.znajdz_miesiac(months, year, m)
-                pr = poprz[m - 1]
-                tk.Label(box, text=dane.MIESIACE[m - 1], bg=SURFACE, fg=INK, font=f.body, anchor="w").grid(
-                    row=r, column=0, sticky="w")
-                tk.Label(box, text=dane.zl(pr.get("target")) if pr else "—", bg=SURFACE, fg=MUTED,
-                         font=f.small).grid(row=r, column=1, sticky="e", padx=(14, 0))
-                tk.Label(box, text=dane.zl(pr.get("done")) if pr else "—", bg=SURFACE, fg=MUTED,
-                         font=f.small).grid(row=r, column=2, sticky="e", padx=(14, 0))
-                cel = float(cur["target"]) if cur and cur.get("target") else None
-                e = tk.Entry(box, font=f.body, width=14, relief="flat", highlightthickness=1,
-                             highlightbackground=LINE, justify="right")
-                if cel:
-                    e.insert(0, dane.kwota_do_pola(cel))
-                e.grid(row=r, column=3, sticky="e", padx=(14, 0), pady=1)
-                pola.append(e)
+        for blok in range(2):                      # Q1–Q2 po lewej, Q3–Q4 po prawej (mieści się na 1366x768)
+            c0 = blok * 5
+            for col, t in enumerate(naglowki):
+                tk.Label(box, text=t, bg=SURFACE, fg=MUTED, font=f.label, anchor="w" if col == 0 else "e").grid(
+                    row=3, column=c0 + col, sticky="we", padx=(0 if col == 0 else 10, 0))
+            if blok == 0:
+                tk.Frame(box, bg=SURFACE, width=24).grid(row=3, column=4)
+            r = 4
+            for q in (blok * 2, blok * 2 + 1):
+                for m in range(q * 3 + 1, q * 3 + 4):
+                    cur = dane.znajdz_miesiac(months, year, m)
+                    pr = poprz[m - 1]
+                    tk.Label(box, text=dane.MIESIACE[m - 1], bg=SURFACE, fg=INK, font=f.body, anchor="w").grid(
+                        row=r, column=c0, sticky="w")
+                    tk.Label(box, text=dane.zl(pr.get("target")) if pr else "—", bg=SURFACE, fg=MUTED,
+                             font=f.small).grid(row=r, column=c0 + 1, sticky="e", padx=(10, 0))
+                    tk.Label(box, text=dane.zl(pr.get("done")) if pr else "—", bg=SURFACE, fg=MUTED,
+                             font=f.small).grid(row=r, column=c0 + 2, sticky="e", padx=(10, 0))
+                    cel = float(cur["target"]) if cur and cur.get("target") else None
+                    e = tk.Entry(box, font=f.body, width=12, relief="flat", highlightthickness=1,
+                                 highlightbackground=LINE, justify="right")
+                    if cel:
+                        e.insert(0, dane.kwota_do_pola(cel))
+                    e.grid(row=r, column=c0 + 3, sticky="e", padx=(10, 0), pady=1)
+                    pola.append(e)
+                    r += 1
+                tk.Label(box, text=f"Q{q + 1} {year}", bg="#F0F0F0", fg=BLACK, font=f.label, anchor="w").grid(
+                    row=r, column=c0, columnspan=3, sticky="we", pady=(0, 4))
+                lab = tk.Label(box, text="", bg="#F0F0F0", fg=BLACK, font=f.label, anchor="e")
+                lab.grid(row=r, column=c0 + 3, sticky="we", padx=(10, 0), pady=(0, 4))
+                sumy.append(lab)
                 r += 1
-            lab = tk.Label(box, text="", bg="#F0F0F0", fg=BLACK, font=f.label, anchor="e")
-            tk.Label(box, text=f"Q{q + 1} {year}", bg="#F0F0F0", fg=BLACK, font=f.label, anchor="w").grid(
-                row=r, column=0, columnspan=3, sticky="we", pady=(0, 4))
-            lab.grid(row=r, column=3, sticky="we", padx=(14, 0), pady=(0, 4))
-            sumy.append(lab)
-            r += 1
         tk.Label(box, text=f"Rok {year}", bg=DARK, fg="white", font=f.label, anchor="w").grid(
-            row=r, column=0, columnspan=3, sticky="we")
+            row=r, column=0, columnspan=8, sticky="we")
         lab_rok = tk.Label(box, text="", bg=DARK, fg="white", font=f.label, anchor="e")
-        lab_rok.grid(row=r, column=3, sticky="we", padx=(14, 0))
+        lab_rok.grid(row=r, column=8, sticky="we", padx=(10, 0))
         r += 1
 
         def wartosci():
@@ -1068,8 +1084,8 @@ class WynikiMixin:
                 self._wyn_odswiez_po_zapisie()
             threading.Thread(target=work, daemon=True).start()
         msg, save = self._wyn_okno_dol(w, box, r, "Cele trafią do kalkulatora Excel przy najbliższej aktualizacji "
-                                       "MARŻY (jak „Zmień cel”).", on_save, span=4)
-        msg.config(wraplength=520)
+                                       "MARŻY (jak „Zmień cel”).", on_save, span=9)
+        msg.config(wraplength=900)
         przelicz()
         (pola[0] if pola else box).focus_set()
         return w

@@ -1,6 +1,6 @@
 """Wersja programu i lista zmian (wyświetlana w zakładce Pomoc)."""
 
-VERSION = "1.2.66"
+VERSION = "1.2.67"
 RELEASED = "2026-12-28"
 
 # Domyślne źródło aktualizacji (adres do version.json albo folder). Można je nadpisać
@@ -11,6 +11,14 @@ DEFAULT_UPDATE_SOURCE = "https://github.com/djjuniord-boop/IntegraCRM/releases/l
 STATS_URL = "https://script.google.com/macros/s/AKfycby7Du6o7t6jtA9jDKrAXQsONfz33y1Aga1V4OGrHlBYmrcFo5WV184ttB66bPJOtgqy/exec"
 
 CHANGELOG = [
+    {
+        "version": "1.2.67",
+        "date": "2026-12-29",
+        "changes": ["WYNIKI: nowy widok „Kwartały i rok” – wynik każdego kwartału i całego roku w % i w zł, wykres miesięcy z podziałem na kwartały i tabela z sumami; wybór roku (2026, 2027)",
+                    "WYNIKI: administrator wpisuje cele na cały rok w jednym oknie („✎ Cele roku…”) – z podpowiedzią z poprzedniego roku; cele trafiają do kalkulatora przy aktualizacji MARŻY",
+                    "WYNIKI: czytelniejszy wykres miesiąca (daty, prognoza, różnica do planu na dziś) i kafle z krótkim wyjaśnieniem; poprzednie miesiące jako wykres słupkowy",
+                    "Aplikacja na telefon: kwartały i rok także w zakładce Wyniki"],
+    },
     {
         "version": "1.2.66",
         "date": "2026-12-28",
