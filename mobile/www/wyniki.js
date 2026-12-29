@@ -61,6 +61,39 @@
       per.set(Math.max(idx(t), Math.max(0, ...per.keys())), +row.done);
     return [...per.entries()].sort((a, b) => a[0] - b[0]);
   };
+  // ---------- kwartały i rok (port dane._okres / kwartaly / rok) ----------
+  W.MIESIACE = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+  W.KWARTALY = ["sty–mar", "kwi–cze", "lip–wrz", "paź–gru"];
+  W.lata = (rows) => [...new Set(rows.map((r) => +r.year))].sort((a, b) => a - b);
+  const znajdz = (rows, y, m) => rows.find((r) => +r.year === y && +r.month === m) || null;
+  // miesiące bez celu (> 0) nie liczą się; % = suma zrobione ÷ suma celów; plan do dziś: zamknięte – cel, bieżący – plan na dziś
+  function okres(rows, year, months, today) {
+    const t = today || iso(new Date()), tk = +t.slice(0, 4) * 100 + +t.slice(5, 7);
+    const mies = []; let cel = 0, zrob = 0, plan = 0, zamk = 0, przysz = 0;
+    for (const m of months) {
+      const r = znajdz(rows, year, m), p = r ? W.podsumowanie(r, t) : null, maCel = !!(p && p.cel && p.cel > 0), k = year * 100 + m;
+      mies.push({ month: m, label: W.MIESIACE[m - 1], row: r, p, ma_cel: maCel });
+      if (k < tk) zamk++; else if (k > tk) przysz++;
+      if (!maCel) continue;
+      cel += p.cel; zrob += p.zrobione || 0;
+      if (k < tk) plan += p.cel; else if (p.biezacy) plan += p.plan_dzis || 0;
+    }
+    const stan = zamk === months.length ? "zamknięty" : przysz === months.length ? "przyszły" : "w toku";
+    const ile = mies.filter((x) => x.ma_cel).length;
+    return { year, miesiace: mies, cel: cel || null, zrobione: ile ? zrob : null, pct: cel ? (zrob / cel) * 100 : null, stan, ile_z_celem: ile,
+      roznica: cel ? zrob - cel : null, plan: cel ? plan : null, roznica_planu: cel && stan === "w toku" && plan ? zrob - plan : null };
+  }
+  W.kwartaly = (rows, year, today) => [0, 1, 2, 3].map((q) => Object.assign(okres(rows, year, [q * 3 + 1, q * 3 + 2, q * 3 + 3], today), { q: q + 1, zakres: W.KWARTALY[q] }));
+  W.rok = function (rows, year, today) {
+    const t = today || iso(new Date()), tk = +t.slice(0, 4) * 100 + +t.slice(5, 7);
+    const r = okres(rows, year, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], t);
+    let best = null;
+    for (const x of r.miesiace) if (x.ma_cel && x.p.pct !== null && (x.p.zrobione || 0) > 0 && year * 100 + x.month <= tk && (!best || x.p.pct > best[1])) best = [x.label, x.p.pct];
+    r.najlepszy = best;
+    return r;
+  };
+  W.zl_znak = (v) => (v === null || v === undefined ? "—" : (v >= 0 ? "+" : "−") + W.zl(Math.abs(v)));
+  W.krotko = (v) => { const a = Math.abs(+v || 0), z = v < 0 ? "−" : ""; return z + (a >= 1e6 ? String(+(a / 1e6).toFixed(2)).replace(".", ",") + " mln" : a >= 1000 ? Math.round(a / 1000) + " tys." : Math.round(a)); };
   // oddziały widoczne dla konta (admin i MARŻA – oba); resztę i tak pilnuje baza (can_see_marza)
   W.oddzialy = function (p) {
     if (p.role === "admin" || (p.modules || []).includes("marza")) return W.ODDZIALY.map((x) => x[0]);

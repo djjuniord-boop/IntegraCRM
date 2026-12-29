@@ -130,6 +130,9 @@ with sync_playwright() as p:
         assert "Obsługa TPMS" in pg.inner_text("#vUst"), "TPMS jako obsługa czujnika"
         pg.click("text=Zapisz ustawienia"); pg.wait_for_selector("#cMsg .msg"); assert "Zapisano" in pg.inner_text("#cMsg"), pg.inner_text("#cMsg")
         pg.click("#tabs button[data-v=vWyn]"); pg.wait_for_selector("#wBody .wtop"); shot("10_wyniki"); wide()
+        pg.click("#wBody .seg button:nth-child(2)"); pg.wait_for_selector("#wBody table.hist"); shot("10b_wyniki_rok")
+        assert "Rok" in pg.inner_text("#wBody table.hist"), "brak sumy roku w tabeli"
+        pg.click("#wBody .seg button:nth-child(1)"); pg.wait_for_selector("#wBody .wtop")
         assert "Wrocław" in pg.inner_text("#wOdd") and "Opole" in pg.inner_text("#wOdd"), "admin widzi oba oddziały"
         assert "41%" in pg.inner_text("#wBody .pct"), pg.inner_text("#wBody .pct")
         pg.click("#wOdd button >> text=Opole"); assert "33%" in pg.inner_text("#wBody .pct")

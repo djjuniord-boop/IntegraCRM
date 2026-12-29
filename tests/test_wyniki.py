@@ -283,3 +283,74 @@ def test_wykres_data_lokalna_i_kwota_po_zaokragleniu():
         else:
             raise AssertionError(zle)
     assert D.parsuj_kwote("0,005") == 0.01 or D.parsuj_kwote("0,006") == 0.01
+
+
+# ---------- kwartały i rok ----------
+_W2026 = {1: (100000, 103000), 2: (110000, 88000), 3: (150000, 157500), 4: (400000, 340000),
+          5: (220000, 211200), 6: (150000, 111000), 7: (140000, 106400), 8: (90000, 116100),
+          9: (80000, 80800), 10: (300000, 198000), 11: (380000, 399000), 12: (160000, 171200)}   # dane zmyślone
+
+
+def _rok_rows(year=2026, dane_mies=None):
+    from wyniki import dane
+    return [{"branch": "wroclaw", "year": year, "month": m, "label": f"{dane.MIESIACE[m - 1]} {year}", "target": t,
+             "done": d, "holidays": []} for m, (t, d) in (dane_mies or _W2026).items()]
+
+
+def test_kwartaly_i_rok_suma_zrobione_przez_sume_celow():
+    """% kwartału = suma zrobione ÷ suma celów (nie średnia procentów); dane zmyślone."""
+    from wyniki import dane
+    rows = _rok_rows()
+    qs = dane.kwartaly(rows, 2026, datetime.date(2027, 1, 5))
+    assert [q["stan"] for q in qs] == ["zamknięty"] * 4
+    assert [round(q["pct"], 1) for q in qs] == [96.8, 86.0, 97.8, 91.5]
+    assert [round(q["roznica"]) for q in qs] == [-11500, -107800, -6700, -71800]
+    r = dane.rok(rows, 2026, datetime.date(2027, 1, 5))
+    assert round(r["cel"]) == 2280000 and round(r["zrobione"]) == 2082200 and round(r["pct"], 1) == 91.3
+    assert round(r["roznica"]) == -197800 and r["najlepszy"][0] == "Sierpień" and r["roznica_planu"] is None
+
+
+def test_miesiace_bez_celu_nie_licza_sie_do_kwartalu():
+    """Cele dopiero od sierpnia – Q1/Q2 bez celu („—”), Q3 tylko sierpień i wrzesień (dane zmyślone)."""
+    from wyniki import dane
+    op = {m: (0, 0) for m in range(1, 8)}
+    op.update({8: (100000, 110000), 9: (150000, 105000), 10: (300000, 240000), 11: (400000, 420000),
+               12: (200000, 150000)})
+    qs = dane.kwartaly(_rok_rows(dane_mies=op), 2026, datetime.date(2027, 1, 5))
+    assert qs[0]["pct"] is None and qs[1]["pct"] is None and qs[0]["cel"] is None
+    assert qs[2]["ile_z_celem"] == 2 and round(qs[2]["pct"], 1) == 86.0
+    assert round(dane.rok(_rok_rows(dane_mies=op), 2026, datetime.date(2027, 1, 5))["pct"], 1) == 89.1
+
+
+def test_rok_w_toku_plan_do_dzis_i_przyszly_kwartal():
+    from wyniki import dane
+    rows = _rok_rows(2027, {m: (100000, 120000 if m < 3 else (50000 if m == 3 else 0)) for m in range(1, 13)})
+    today = datetime.date(2027, 3, 16)
+    qs = dane.kwartaly(rows, 2027, today)
+    assert [q["stan"] for q in qs] == ["w toku", "przyszły", "przyszły", "przyszły"]
+    q1 = qs[0]
+    # plan do dziś = styczeń + luty (całe cele) + plan na dziś w marcu (część celu marca)
+    assert 200000 < q1["plan"] < 300000 and q1["roznica_planu"] == q1["zrobione"] - q1["plan"]
+    r = dane.rok(rows, 2027, today)
+    assert r["stan"] == "w toku" and r["cel"] == 1200000 and r["najlepszy"][0] in ("Styczeń", "Luty")
+    assert dane.lata(rows + _rok_rows()) == [2026, 2027]
+
+
+def test_cele_roku_pomocnicze():
+    from wyniki import dane
+    poprz = [t for t, _ in _W2026.values()]
+    assert dane.cele_jak_rok(poprz, 5)[:3] == [105000.0, 115500.0, 157500.0]
+    assert dane.cele_jak_rok([None, 0, 1000], 0) == [None, None, 1000.0]
+    roz = dane.rozloz_roczny(2400000, poprz)
+    assert sum(roz) == 2400000 and all(v % 100 == 0 for v in roz) and roz[3] == max(roz)
+    assert dane.rozloz_roczny(1200000, []) == [100000.0] * 12      # bez wzoru – po równo
+    rows = _rok_rows(2027, {1: (0, 0), 2: (90000, 0), 3: (0, 0)})
+    zap, brak = dane.zmiany_celow(rows, 2027, [100000, 90000, None, 50000] + [None] * 8)
+    assert zap == [(1, 100000)] and brak == [4]                    # luty bez zmian, marzec pusty, kwiecień brak w bazie
+
+
+def test_kwoty_krotko_i_podzialka():
+    from wyniki import dane
+    assert dane.krotko_zl(112195) == "112 tys." and dane.krotko_zl(1250000) == "1,25 mln"
+    assert dane.zl_znak(2500.4) == "+2 500 zł" and dane.zl_znak(-123456) == "−123 456 zł"
+    assert dane.podzialka(418275)[-1] >= 418275 and len(dane.podzialka(418275)) <= 6
