@@ -43,5 +43,29 @@ for i, (a, b) in enumerate(zip(norm(json.loads(json.dumps(py))), norm(jo))):
     for k in a:
         if a[k] != b[k]:
             bad += 1; print("RÓŻNICA", DNI[i], k, "\n PY:", json.dumps(a[k], ensure_ascii=False)[:700], "\n JS:", json.dumps(b[k], ensure_ascii=False)[:700])
+# ---- kwartały i rok (Panel ↔ telefon) ----
+POLA = ("cel", "zrobione", "pct", "stan", "ile_z_celem", "roznica", "plan", "roznica_planu")
+ROK = [{"year": 2026, "month": m, "label": f"M{m}", "target": t, "done": d, "holidays": []} for m, t, d in (
+    (1, 0, 0), (2, 0, 0), (3, 90000, 95000), (4, 120000, 100000), (5, 0, 0), (6, 110000, 130000), (7, 100000, 90000),
+    (8, 100000, 110000), (9, 150000, 105500), (10, 330000, 250100.5), (11, 300000, 61234.5),
+    (12, 310000, None))] + [{"year": 2027, "month": 1, "target": 0, "done": 0, "holidays": []}]
+DNI_R = ["2026-11-05", "2027-01-10", "2026-02-15"]
+pyr = []
+for t in DNI_R:
+    td = datetime.date.fromisoformat(t)
+    q = [{k: x[k] for k in POLA + ("q", "zakres")} for x in D.kwartaly(ROK, 2026, td)]
+    r = D.rok(ROK, 2026, td)
+    pyr.append({"q": q, "rok": {k: r[k] for k in POLA}, "best": r["najlepszy"] and list(r["najlepszy"]), "lata": D.lata(ROK)})
+jsr = subprocess.run(["node", "-e", """
+const W=require(process.argv[1]);const I=JSON.parse(require('fs').readFileSync(0,'utf8'));const P=I.POLA;
+const pick=(x,ks)=>Object.fromEntries(ks.map(k=>[k,x[k]]));
+console.log(JSON.stringify(I.DNI.map(t=>{const r=W.rok(I.ROK,2026,t);return{q:W.kwartaly(I.ROK,2026,t).map(x=>pick(x,[...P,'q','zakres'])),rok:pick(r,P),best:r.najlepszy,lata:W.lata(I.ROK)}})))""",
+                      str(ROOT / "mobile/www/wyniki.js")], input=json.dumps({"ROK": ROK, "DNI": DNI_R, "POLA": POLA}),
+                     capture_output=True, text=True, env={"TZ": "Europe/Warsaw", "PATH": "/usr/bin:/usr/local/bin:/bin"})
+if jsr.returncode: print(jsr.stderr); sys.exit(2)
+for i, (a, b) in enumerate(zip(norm(json.loads(json.dumps(pyr))), norm(json.loads(jsr.stdout)))):
+    for k in a:
+        if a[k] != b[k]:
+            bad += 1; print("RÓŻNICA kwartały/rok", DNI_R[i], k, "\n PY:", json.dumps(a[k], ensure_ascii=False)[:700], "\n JS:", json.dumps(b[k], ensure_ascii=False)[:700])
 print("przykład:", {k: py[0]["pods"][0][k] for k in ("pct", "tempo", "prognoza", "potrzeba_dziennie", "dni_minelo")})
 print("zgodność WYNIKI:", "OK" if not bad else f"{bad} różnic"); sys.exit(1 if bad else 0)

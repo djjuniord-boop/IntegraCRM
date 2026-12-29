@@ -6,6 +6,7 @@ daty aktualizacji w czasie polskim (_data_lokalna).
 """
 import calendar
 import datetime
+import math
 
 ODDZIALY = [("wroclaw", "Wrocław"), ("opole", "Opole")]
 # oddział w uprawnieniach konta → klucz oddziału w wynikach marży (Stangum Opole nie ma wyników)
@@ -230,3 +231,145 @@ def domyslny_nowy_miesiac(rows: list, today: datetime.date | None = None) -> tup
     y, m = min(keys) if keys else (today.year, today.month)
     y, m = (y - 1, 12) if m == 1 else (y, m - 1)
     return (max(y, 2020), m) if y >= 2020 else (2020, 1)
+
+
+# ---------- kwartały i rok ----------
+KWARTALY = ["sty–mar", "kwi–cze", "lip–wrz", "paź–gru"]
+
+
+def podzialka(top: float, ile: int = 5) -> list:
+    """Okrągłe wartości osi wykresu (0, 100 tys., 200 tys. …): najniższa okrągła góra ≥ top,
+    najwyżej `ile` odcinków (krok 1 / 2 / 2,5 / 5 × 10^k)."""
+    if not top or top <= 0:
+        return [0.0, 1.0]
+    rzad = 10 ** math.floor(math.log10(top / ile))
+    kroki = [k * rzad * m for m in (1, 10) for k in (1, 2, 2.5, 5)]
+    krok = min((k for k in kroki if math.ceil(top / k - 1e-9) <= ile),
+               key=lambda k: (math.ceil(top / k - 1e-9) * k, abs(math.ceil(top / k - 1e-9) - 4)))
+    n = math.ceil(top / krok - 1e-9)
+    return [krok * i for i in range(n + 1)]
+
+
+def krotko_zl(v, zl_na_koncu: bool = False) -> str:
+    """Kwota krótko na wykres: 112 195 → „112 tys.”, 1 250 000 → „1,25 mln”."""
+    v = float(v or 0)
+    znak = "−" if v < 0 else ""
+    a = abs(v)
+    if a >= 1_000_000:
+        t = f"{a / 1_000_000:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " mln"
+    elif a >= 1000:
+        t = f"{a / 1000:.0f} tys."
+    else:
+        t = f"{a:.0f}"
+    return znak + t + (" zł" if zl_na_koncu else "")
+
+
+def zl_znak(v) -> str:
+    """Różnica z plusem/minusem: „+2 500 zł”, „−40 000 zł”."""
+    if v is None:
+        return "—"
+    return ("+" if v >= 0 else "−") + zl(abs(v))
+
+
+def lata(rows: list, today: datetime.date | None = None) -> list:
+    """Lata z wynikami (rosnąco), zawsze z bieżącym rokiem, jeśli są jego miesiące."""
+    return sorted({int(r["year"]) for r in rows})
+
+
+def _okres(rows: list, year: int, months, today: datetime.date) -> dict:
+    """Suma okresu (kwartał albo rok): liczą się tylko miesiące z celem > 0.
+    % = suma zrobione ÷ suma celów (nie średnia procentów). Plan do dziś: miesiące zamknięte – cały cel,
+    bieżący – plan na dziś, przyszłe – 0."""
+    mies = []
+    cel = zrob = plan = 0.0
+    zamkniete = przyszle = 0
+    for m in months:
+        r = znajdz_miesiac(rows, year, m)
+        p = podsumowanie(r, today) if r is not None else None
+        ma_cel = bool(p and p["cel"] and p["cel"] > 0)
+        mies.append({"month": m, "label": MIESIACE[m - 1], "row": r, "p": p, "ma_cel": ma_cel})
+        if (year, m) < (today.year, today.month):
+            zamkniete += 1
+        elif (year, m) > (today.year, today.month):
+            przyszle += 1
+        if not ma_cel:
+            continue
+        cel += p["cel"]
+        zrob += p["zrobione"] or 0.0
+        if (year, m) < (today.year, today.month):
+            plan += p["cel"]
+        elif p["biezacy"]:
+            plan += p["plan_dzis"] or 0.0
+    stan = ("zamknięty" if zamkniete == len(months) else "przyszły" if przyszle == len(months) else "w toku")
+    ile_z_celem = sum(1 for x in mies if x["ma_cel"])
+    out = {"year": year, "miesiace": mies, "cel": cel or None, "zrobione": zrob if ile_z_celem else None,
+           "pct": (zrob / cel * 100) if cel else None, "stan": stan, "ile_z_celem": ile_z_celem,
+           "roznica": (zrob - cel) if cel else None, "plan": plan if cel else None,
+           "roznica_planu": (zrob - plan) if cel and stan == "w toku" and plan else None}
+    return out
+
+
+def kwartaly(rows: list, year: int, today: datetime.date | None = None) -> list:
+    """Cztery kwartały roku oddziału (słowniki jak _okres + „q” i „zakres”)."""
+    today = today or datetime.date.today()
+    out = []
+    for q in range(4):
+        k = _okres(rows, year, range(q * 3 + 1, q * 3 + 4), today)
+        k.update(q=q + 1, zakres=KWARTALY[q])
+        out.append(k)
+    return out
+
+
+def rok(rows: list, year: int, today: datetime.date | None = None) -> dict:
+    """Podsumowanie roku oddziału + najlepszy miesiąc (najwyższy % celu wśród miesięcy z wynikiem)."""
+    today = today or datetime.date.today()
+    r = _okres(rows, year, range(1, 13), today)
+    best = None
+    for x in r["miesiace"]:
+        p = x["p"]
+        if x["ma_cel"] and p["pct"] is not None and (p["zrobione"] or 0) > 0 and \
+                (year, x["month"]) <= (today.year, today.month):
+            if best is None or p["pct"] > best[1]:
+                best = (x["label"], p["pct"])
+    r["najlepszy"] = best
+    return r
+
+
+# ---------- cele roku (okno administratora) ----------
+def _zaokr100(v: float) -> float:
+    return float(round(v / 100.0) * 100)
+
+
+def cele_jak_rok(poprzednie_cele: list, procent: float = 0.0) -> list:
+    """Cele na 12 miesięcy z celów poprzedniego roku (+ procent), zaokrąglone do 100 zł; brak celu → None."""
+    return [(_zaokr100(c * (1 + procent / 100.0)) if c and c > 0 else None) for c in poprzednie_cele]
+
+
+def rozloz_roczny(suma: float, wzor: list) -> list:
+    """Cel roczny rozłożony na miesiące proporcjonalnie do wzoru (np. celów poprzedniego roku);
+    bez wzoru – po równo. Zaokrąglenie do 100 zł, reszta trafia do największego miesiąca, suma się zgadza."""
+    w = [c if c and c > 0 else 0.0 for c in (wzor or [])] + [0.0] * (12 - len(wzor or []))
+    if sum(w) <= 0:
+        w = [1.0] * 12
+    tot = sum(w)
+    out = [_zaokr100(suma * x / tot) for x in w]
+    i = max(range(12), key=lambda k: w[k])
+    out[i] = round(out[i] + (round(suma, 2) - sum(out)), 2)
+    return out
+
+
+def zmiany_celow(rows: list, year: int, nowe: list) -> tuple:
+    """Porównuje wpisane cele (12 pozycji, None = puste) z bazą.
+    Zwraca (lista (month, cel) do zapisania, lista miesięcy, których nie ma jeszcze w wynikach)."""
+    do_zapisu, brak = [], []
+    for m, v in enumerate(nowe, start=1):
+        if v is None:
+            continue
+        r = znajdz_miesiac(rows, year, m)
+        if r is None:
+            brak.append(m)
+            continue
+        stary = float(r["target"]) if r.get("target") is not None else None
+        if stary is None or abs(stary - v) >= 0.005:
+            do_zapisu.append((m, v))
+    return do_zapisu, brak

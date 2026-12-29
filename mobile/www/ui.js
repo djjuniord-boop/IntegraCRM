@@ -445,45 +445,89 @@ async function loadWyn(force, cicho) {
   try { WD = await Aplikacja.wyniki(); WCZAS = Date.now(); drawWyn(); if (force && !cicho) toast("Odświeżono."); }
   catch (e) { if (!WD) $("#wBody").innerHTML = '<div class="msg e">Nie udało się wczytać wyników. Sprawdź internet i kliknij „Odśwież”.</div>'; else if (!cicho) toast("Nie udało się odświeżyć: " + e.message); }
 }
+let WWID = "miesiac", WROK = null;   // widok Wyników: „miesiac” albo „rok” (kwartały i rok)
 function drawWyn() {
   const odd = Wyniki.oddzialy(Aplikacja.profil), names = Object.fromEntries(Wyniki.ODDZIALY), zl = Wyniki.zl;
   const dane = (k) => ({ months: WD.months.filter((m) => m.branch === k), runs: WD.runs.filter((r) => r.branch === k) });
   $("#wOdd").innerHTML = odd.length > 1 ? odd.map((k) => `<button class="${k === WB ? "on" : ""}" onclick="WB='${k}';drawWyn()">${names[k]}</button>`).join("") : `<button class="on">${names[odd[0]]}</button>`;
   $("#wObie").innerHTML = odd.length > 1 ? odd.map((k) => { const m = Wyniki.wybierz_miesiac(dane(k).months), s = m && Wyniki.podsumowanie(m); return `${names[k]}: <b>${s && s.pct !== null ? Math.round(s.pct) + "% celu" : "brak danych"}</b>`; }).join(" · ") : "";
   const d = dane(WB), m = Wyniki.wybierz_miesiac(d.months);
-  if (!m) return ($("#wBody").innerHTML = `<p class="muted">Brak wyników dla oddziału ${names[WB]} – pojawią się po najbliższej aktualizacji MARŻY.</p>`);
-  const s = Wyniki.podsumowanie(m), pts = Wyniki.punkty_wykresu(m, d.runs);
-  const plan = s.biezacy && s.plan_dzis !== null ? `▲ plan na dziś ${zl(s.plan_dzis)} · dzień roboczy ${s.dzien_dzis || Math.min(s.dni_minelo + 1, s.dni_all)} z ${s.dni_all}` : s.cel === null ? "brak celu w kalkulatorze" : "";
-  const kiedy = s.updated_at ? new Date(s.updated_at).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
-  const tile = (t, v, c) => `<div class="tile"><small>${t}</small><b ${c ? `style="color:${c}"` : ""}>${v}</b></div>`;
+  if (!m && !d.months.length) return ($("#wBody").innerHTML = `<p class="muted">Brak wyników dla oddziału ${names[WB]} – pojawią się po najbliższej aktualizacji MARŻY.</p>`);
+  const lata = Wyniki.lata(d.months), teraz = new Date().getFullYear();
+  if (!lata.includes(WROK)) WROK = lata.includes(teraz) ? teraz : lata[lata.length - 1];
+  const widok = WWID === "rok" || !m ? "rok" : "miesiac";
+  const przel = `<div class="seg" style="margin-bottom:8px"><button class="${widok === "miesiac" ? "on" : ""}" onclick="WWID='miesiac';drawWyn()">Miesiąc</button><button class="${widok === "rok" ? "on" : ""}" onclick="WWID='rok';drawWyn()">Kwartały i rok</button></div>`;
+  const kiedy = m && m.updated_at ? new Date(m.updated_at).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const stopka = `<p class="hint" style="padding:0 4px">${kiedy ? "Zaktualizowano " + kiedy + ". " : ""}Tylko podgląd – cele zmienia administrator w Panelu.</p>`;
+  $("#wBody").innerHTML = przel + (widok === "rok" ? wynRok(d.months, names) : wynMiesiac(m, d, names)) + stopka;
+}
+function wynMiesiac(m, d, names) {
+  const zl = Wyniki.zl, s = Wyniki.podsumowanie(m), pts = Wyniki.punkty_wykresu(m, d.runs);
+  const q = Wyniki.kwartaly(d.months, s.year)[Math.floor((s.month - 1) / 3)], r = Wyniki.rok(d.months, s.year);
+  const okres = [["Q" + q.q, q], ["rok " + s.year, r]].filter(([, k]) => k.pct !== null).map(([n, k]) => ` · ${n}: ${Math.round(k.pct)}% celu`).join("");
+  const plan = (s.biezacy && s.plan_dzis !== null ? `▲ plan na dziś ${zl(s.plan_dzis)} · dzień roboczy ${s.dzien_dzis || Math.min(s.dni_minelo + 1, s.dni_all)} z ${s.dni_all}` : !s.cel ? "brak celu w kalkulatorze" : "") + okres;
+  const stan = s.pct === null ? "" : s.brakuje === 0 ? ` · cel osiągnięty, ${Wyniki.zl_znak(s.zrobione - s.cel)}` : ` · brakuje ${zl(s.brakuje)}`;
+  const tile = (t, v, o, c, oc) => `<div class="tile"><small>${t}</small><b ${c ? `style="color:${c}"` : ""}>${v}</b>${o ? `<small style="margin-top:2px${oc ? ";color:" + oc : ""}">${o}</small>` : ""}</div>`;
   const tc = s.tempo === null ? "" : s.tempo >= 100 ? "var(--ok)" : "var(--red)";
-  const rows = Wyniki.poprzednie(d.months, m);
-  $("#wBody").innerHTML = `<div class="wtop"><div class="mies">${esc(names[WB])} · ${esc(s.label)}${s.biezacy ? "" : " (ostatni miesiąc z wynikami)"}</div>
+  const rozP = s.tempo !== null && s.zrobione !== null && s.plan_dzis !== null ? s.zrobione - s.plan_dzis : null;
+  const prog = s.biezacy ? s.prognoza : null;
+  const dniO = !s.biezacy || s.brakuje === null ? "" : s.brakuje === 0 ? "cel osiągnięty – każda złotówka to nadwyżka" : s.potrzeba_dziennie !== null ? `potrzeba ${zl(s.potrzeba_dziennie)} dziennie` : `zabrakło ${zl(s.brakuje)}`;
+  return `<div class="wtop"><div class="mies">${esc(names[WB])} · ${esc(s.label)}${s.biezacy ? "" : " (ostatni miesiąc z wynikami)"}</div>
     <div class="row" style="align-items:flex-end;justify-content:space-between"><div><div class="zr">ZROBIONE</div><div class="kw">${zl(s.zrobione)}</div>
-    <div class="cel">cel ${zl(s.cel)}${m.target_pending ? " ✎ czeka na Excel" : ""}</div></div><div style="text-align:right"><div class="pct">${s.pct !== null ? Math.round(s.pct) + "%" : "—"}</div><div class="cel">realizacji celu</div></div></div>
+    <div class="cel">cel ${zl(s.cel)}${esc(stan)}${m.target_pending ? " ✎ czeka na Excel" : ""}</div></div><div style="text-align:right"><div class="pct">${s.pct !== null ? Math.round(s.pct) + "%" : "—"}</div><div class="cel">realizacji celu</div></div></div>
     <div class="wbar"><i style="width:${s.pct !== null ? Math.min(s.pct, 100) : 0}%"></i>${s.biezacy && s.cel && s.plan_dzis !== null ? `<b style="left:calc(${Math.min(s.plan_dzis / s.cel, 1) * 100}% - 1px)"></b>` : ""}</div>
     <div class="pl">${esc(plan)}</div></div>
-    <div class="tiles">${tile("Brakuje do celu", zl(s.brakuje))}${tile("Potrzeba dziennie", s.biezacy ? zl(s.potrzeba_dziennie) : "—", "var(--red)")}
-    ${tile("Średnio dziennie dotąd", zl(s.srednio_dziennie))}${tile("Prognoza na koniec", s.biezacy ? zl(s.prognoza) : "—")}
-    ${tile("Tempo wobec planu", s.tempo !== null ? Math.round(s.tempo) + "%" : "—", tc)}${tile("Zostało dni roboczych", s.biezacy ? s.dni_zostalo : "—")}</div>
-    <div class="card chart"><div class="lbl" style="margin-top:0">Plan i wykonanie (narastająco) <span style="color:var(--red)">■ wykonanie</span> · — plan</div>${wykres(s, pts)}
-    ${pts.length < 3 ? '<p class="hint">Wykres uzupełnia się przy każdej aktualizacji MARŻY.</p>' : ""}</div>
-    <div class="card"><div class="lbl" style="margin-top:0">Poprzednie miesiące</div>${rows.length ? '<table class="hist"><tr><th>Miesiąc</th><th>Zrobione</th><th>Cel</th><th>%</th></tr>' + rows.map((r) => {
-      const p = Wyniki.podsumowanie(r); return `<tr><td>${esc(p.label)}${r.manual ? " <small class=muted>(ręcznie)</small>" : ""}</td><td>${zl(p.zrobione)}</td><td>${zl(p.cel)}${r.target_pending ? " ✎" : ""}</td><td class="${p.pct === null ? "" : p.pct >= 100 ? "ok" : "bad"}">${p.pct !== null ? Math.round(p.pct) + "%" : "—"}</td></tr>`; }).join("") + "</table>" : '<p class="muted">Brak.</p>'}</div>
-    <p class="hint" style="padding:0 4px">${kiedy ? "Zaktualizowano " + kiedy + ". " : ""}Tylko podgląd – cele zmienia administrator w Panelu.</p>`;
+    <div class="tiles">${tile("Tempo wobec planu", s.tempo !== null ? Math.round(s.tempo) + "%" : "—", rozP !== null ? `${Wyniki.zl_znak(rozP)} ${rozP >= 0 ? "przed planem" : "za planem"} na dziś` : "", tc)}
+    ${tile("Prognoza na koniec", prog !== null ? zl(prog) : "—", prog !== null && s.cel ? `${Math.round((prog / s.cel) * 100)}% celu (${Wyniki.zl_znak(prog - s.cel)})` : "")}
+    ${tile("Średnio dziennie dotąd", zl(s.srednio_dziennie), s.cel && s.dni_all ? `plan to średnio ${zl(s.cel / s.dni_all)} dziennie` : "")}
+    ${tile("Zostało dni roboczych", s.biezacy ? s.dni_zostalo : "—", dniO, "", s.brakuje > 0 ? "var(--red)" : "")}</div>
+    <div class="card chart"><div class="lbl" style="margin-top:0">Plan i wykonanie (narastająco) <span style="color:var(--red)">━ wykonanie</span> · – – plan · <span style="color:var(--red)">··· prognoza</span></div>${wykres(s, pts)}
+    ${pts.length < 3 ? '<p class="hint">Wykres uzupełnia się przy każdej aktualizacji MARŻY.</p>' : ""}</div>`;
+}
+function wynRok(months, names) {
+  const zl = Wyniki.zl, y = WROK, r = Wyniki.rok(months, y), qs = Wyniki.kwartaly(months, y), lata = Wyniki.lata(months);
+  const teraz = new Date(), tk = teraz.getFullYear() * 100 + teraz.getMonth() + 1;
+  const lataH = lata.length > 1 ? `<div class="seg" style="margin-bottom:8px">${lata.map((l) => `<button class="${l === y ? "on" : ""}" onclick="WROK=${l};drawWyn()">${l}</button>`).join("")}</div>` : "";
+  const wToku = r.stan === "w toku" && r.roznica_planu !== null, roz = wToku ? r.roznica_planu : r.roznica;
+  const top = `<div class="wtop"><div class="mies">${esc(names[WB])} · rok ${y}</div>
+    <div class="row" style="align-items:flex-end;justify-content:space-between"><div><div class="zr">ZROBIONE</div><div class="kw">${zl(r.zrobione)}</div><div class="cel">cel roku ${zl(r.cel)}</div></div>
+    <div style="text-align:right"><div class="pct">${r.pct !== null ? Math.round(r.pct) + "%" : "—"}</div><div class="cel">realizacji celu</div></div></div>
+    <div class="wbar"><i style="width:${r.pct !== null ? Math.min(r.pct, 100) : 0}%"></i>${wToku && r.cel ? `<b style="left:calc(${Math.min(r.plan / r.cel, 1) * 100}% - 1px)"></b>` : ""}</div>
+    <div class="pl">${roz !== null ? (wToku ? "różnica do planu na dziś " : "różnica do celu ") + esc(Wyniki.zl_znak(roz)) : ""}${r.najlepszy ? ` · najlepszy: ${esc(r.najlepszy[0])} ${Math.round(r.najlepszy[1])}%` : ""}</div></div>`;
+  const kafle = `<div class="tiles">${qs.map((k) => {
+    const pct = k.pct === null ? "—" : Math.round(k.pct) + "%", kol = k.pct === null ? "var(--muted)" : k.pct >= 100 ? "var(--ink)" : "var(--red)";
+    const o = k.pct === null ? (k.stan === "przyszły" ? "cele jeszcze nie wpisane" : "brak celu") : k.stan === "w toku" && k.roznica_planu !== null ? `${Wyniki.zl_znak(k.roznica_planu)} do planu na dziś` : k.stan === "przyszły" ? `cel ${zl(k.cel)}` : Wyniki.zl_znak(k.roznica);
+    return `<div class="tile"><small>Q${k.q} ${y} · ${k.zakres} · ${k.stan}</small><b style="color:${kol}">${pct}</b><small style="margin-top:2px">${esc(o)}</small></div>`; }).join("")}</div>`;
+  let rows = "";
+  for (const k of qs) {
+    for (const x of k.miesiace) {
+      if (!x.row) continue;
+      const p = x.p, minal = y * 100 + x.month <= tk;
+      rows += `<tr><td>${esc(x.label)}${x.row.manual ? " <small class=muted>(ręcznie)</small>" : ""}</td><td>${zl(p.zrobione)}</td><td>${x.ma_cel ? zl(p.cel) : "—"}${x.row.target_pending ? " ✎" : ""}</td><td class="${p.pct === null || !minal ? "" : p.pct >= 100 ? "ok" : "bad"}">${p.pct !== null && minal ? Math.round(p.pct) + "%" : "—"}</td></tr>`;
+    }
+    if (k.cel) rows += `<tr style="background:#F0F0F0;font-weight:700"><td>Q${k.q}</td><td>${zl(k.zrobione)}</td><td>${zl(k.cel)}</td><td>${Math.round(k.pct)}%</td></tr>`;
+  }
+  if (r.cel) rows += `<tr style="background:#111;color:#fff;font-weight:700"><td>Rok ${y}</td><td>${zl(r.zrobione)}</td><td>${zl(r.cel)}</td><td>${Math.round(r.pct)}%</td></tr>`;
+  const tab = `<div class="card"><div class="lbl" style="margin-top:0">Miesiące, kwartały, rok</div>${rows ? '<table class="hist"><tr><th>Okres</th><th>Zrobione</th><th>Cel</th><th>%</th></tr>' + rows + "</table>" : '<p class="muted">Brak.</p>'}
+    <p class="hint">% kwartału i roku = suma zrobione ÷ suma celów; miesiące bez celu się nie liczą.</p></div>`;
+  return lataH + top + kafle + tab;
 }
 function wykres(s, pts) {
   if (!s.dni_all) return "";
-  const w = 340, h = 190, L = 48, R = 8, T = 8, B = 20, top = Math.max(s.cel || 0, ...pts.map((p) => p[1]), 1) * 1.08;
-  const X = (i) => L + ((w - L - R) * i) / s.dni_all, Y = (v) => T + (h - T - B) * (1 - v / top);
-  const k = (v) => (v >= 1000 ? Math.round(v / 1000) + " tys." : Math.round(v));
+  const n = s.dni_all, prog = s.biezacy && pts.length && s.prognoza ? s.prognoza : null;
+  const w = 340, h = 190, L = 44, R = 66, T = 10, B = 20, top = Math.max(s.cel || 0, prog || 0, ...pts.map((p) => p[1]), 1) * 1.08;
+  const X = (i) => L + ((w - L - R) * i) / n, Y = (v) => T + (h - T - B) * (1 - v / top), k = Wyniki.krotko;
   let g = "";
   for (let i = 0; i <= 4; i++) { const v = (top * i) / 4; g += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E4E4E4"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="#7A7A7A">${k(v)}</text>`; }
-  g += `<text x="${L}" y="${h - 4}" font-size="9" fill="#7A7A7A">1. dzień</text><text x="${w - R}" y="${h - 4}" font-size="9" fill="#7A7A7A" text-anchor="end">${s.dni_all}. dzień rob.</text>`;
-  if (s.cel) g += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(s.dni_all)}" y2="${Y(s.cel)}" stroke="#141414" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  g += `<text x="${L}" y="${h - 4}" font-size="9" fill="#7A7A7A">1. dzień</text><text x="${w - R}" y="${h - 4}" font-size="9" fill="#7A7A7A" text-anchor="end">${n}. dzień rob.</text>`;
+  if (s.cel) g += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(n)}" y2="${Y(s.cel)}" stroke="#141414" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(n) + 4}" y="${Y(s.cel) + 3}" font-size="9" fill="#141414">cel ${k(s.cel)}</text>`;
   if (pts.length) {
-    g += `<polyline fill="none" stroke="#E30613" stroke-width="2.5" points="${[[0, 0], ...pts].map(([i, v]) => X(i) + "," + Y(v)).join(" ")}"/>`;
-    g += pts.map(([i, v]) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="#E30613" stroke="#fff" stroke-width="1.5"/>`).join("");
+    const [li, lv] = pts[pts.length - 1], poly = [[0, 0], ...pts].map(([i, v]) => X(i) + "," + Y(v)).join(" ");
+    g += `<polygon fill="#FCE4E5" points="${poly} ${X(li)},${Y(0)}"/>`;
+    if (prog) g += `<line x1="${X(li)}" y1="${Y(lv)}" x2="${X(n)}" y2="${Y(prog)}" stroke="#E30613" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${X(n) + 4}" y="${Y(prog) + (Math.abs(Y(prog) - Y(s.cel || 0)) < 12 ? 12 : 3)}" font-size="9" fill="#E30613">prog. ${k(prog)}</text>`;
+    g += `<polyline fill="none" stroke="#E30613" stroke-width="2.5" points="${poly}"/>`;
+    g += pts.map(([i, v]) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#E30613" stroke="#fff" stroke-width="1.5"/>`).join("");
+    if (s.biezacy && s.cel) { const pl = (s.cel * li) / n, rz = lv - pl; g += `<circle cx="${X(li)}" cy="${Y(pl)}" r="3.5" fill="#fff" stroke="#141414" stroke-width="1.5"/><text x="${X(li) - 4}" y="${Y(Math.max(pl, lv)) - 6}" text-anchor="end" font-size="10" font-weight="700" fill="${rz < 0 ? "#E30613" : "#141414"}">${rz < 0 ? "−" : "+"}${k(Math.abs(rz))} ${rz < 0 ? "do planu" : "ponad plan"}</text>`; }
   }
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Wykres wykonania narastająco">${g}</svg>`;
 }

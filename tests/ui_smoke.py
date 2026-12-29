@@ -60,8 +60,8 @@ def _wyniki_dane():
     months, runs = [], []
     for branch, cel, frac in (("wroclaw", 300000, 0.43), ("opole", 160000, 0.39)):
         y, m = t.year, t.month
-        for k in range(4):
-            done = round(cel * (frac if k == 0 else (0.9 + 0.06 * k)), 2)
+        for k in range(12):
+            done = round(cel * (frac if k == 0 else (0.86 + 0.07 * (k % 4) - 0.02 * (k % 3))), 2)
             months.append({"branch": branch, "year": y, "month": m, "label": f"{names[m - 1]} {y}", "target": cel,
                            "done": done, "holidays": [], "updated_at": f"{t.isoformat()}T05:40:00Z",
                            "target_pending": branch == "wroclaw" and k == 1, "manual": False})
@@ -72,7 +72,7 @@ def _wyniki_dane():
                            "target_pending": False, "manual": True})
         for day in (1, 3, 6):
             if day < t.day:
-                runs.append({"branch": branch, "month_label": months[-4]["label"], "target": cel,
+                runs.append({"branch": branch, "month_label": f"{names[t.month - 1]} {t.year}", "target": cel,
                              "done": round(cel * frac * day / max(t.day, 1), 2),
                              "run_at": t.replace(day=day).isoformat() + "T07:00:00Z"})
     return months, runs
@@ -205,6 +205,15 @@ def run_scenario(label, sess):
 
     for key in list(app.pages):
         tab_step(key)
+    if "wyniki" in app.pages:   # WYNIKI: widok kwartałów i roku
+        def wyn_rok():
+            app.show_tab("wyniki")
+            app.wyniki_widok("rok")
+
+        def wyn_rok_snap():
+            shot(app, f"{label}__wyniki_rok")
+            app.wyniki_widok("miesiac")
+        steps.extend([(wyn_rok, 900), (wyn_rok_snap, 100)])
     if "main" in app.pages and sess.is_admin:   # KONTROLA po sprawdzeniu – treść e-maila musi być widoczna
         def kontrola_wynik():
             app.show_tab("main")
@@ -247,11 +256,12 @@ def run_scenario(label, sess):
     if sess.is_admin and "wyniki" in app.pages:   # WYNIKI: zmiana celu i dopisanie miesiąca (administrator)
         def _wyn_reczny():
             app.wyniki_pokaz("wroclaw")
-            rows = [r for r in app.wyn_hist_rows.values() if r.get("manual")]
+            rows = [r for r in app.wyn_data["wroclaw"]["months"] if r.get("manual")]
             return app.wyniki_zmien_cel(rows[0]) if rows else None
         dialogs += [("wyniki_zmien_cel", lambda: app.wyniki_zmien_cel()),
                     ("wyniki_zmien_cel_reczny", _wyn_reczny),
-                    ("wyniki_dodaj_miesiac", lambda: app.wyniki_dodaj_miesiac())]
+                    ("wyniki_dodaj_miesiac", lambda: app.wyniki_dodaj_miesiac()),
+                    ("wyniki_cele_roku", lambda: app.wyniki_cele_roku())]
     if sess.can("marza"):
         dialogs += [("marza_odbiorcy", lambda: g.MarzaRecipientsDialog(app))]
     holder = {}
@@ -296,7 +306,13 @@ def run_scenario(label, sess):
             info["wyniki_przyciski_edycji"] = len(app.wyn_admin_btns)
             if "wroclaw" in app.wyn_data:
                 app.wyniki_pokaz("wroclaw")
-                info["wyniki_tabela"] = [list(app.wyn_hist.item(i, "values")) for i in app.wyn_hist.get_children()]
+                tabela = []
+                for y in sorted({int(r["year"]) for r in app.wyn_data["wroclaw"]["months"]}):
+                    app.wyniki_rok(y)
+                    tabela += [list(app.wyn_hist.item(i, "values")) for i in app.wyn_hist.get_children()]
+                info["wyniki_tabela"] = tabela
+                info["wyniki_kwartaly"] = [q["pct"].cget("text") for q in app.wyr_q]
+                app.wyniki_widok("miesiac")
     steps.append((collect, 10))
 
     def run(i=0):
@@ -399,7 +415,7 @@ def main():
         "handlowiec_tylko_wroclaw": (result.get("handlowiec_wroclaw", {}).get("wyniki_oddzialy") == ["wroclaw"]
                                      and result.get("handlowiec_wroclaw", {}).get("wyniki_dane") == ["wroclaw"]),
         "handlowiec_widzi_wynik": result.get("handlowiec_wroclaw", {}).get("wyniki_procent") == "43%",
-        "admin_wyniki_edycja": result.get("admin", {}).get("wyniki_przyciski_edycji") == 2,
+        "admin_wyniki_edycja": result.get("admin", {}).get("wyniki_przyciski_edycji") == 3,
         "handlowiec_bez_edycji_wynikow": (result.get("handlowiec_wroclaw", {}).get("wyniki_przyciski_edycji") == 0
                                           and result.get("marza_serwis", {}).get("wyniki_przyciski_edycji") == 0),
         "wyniki_oznaczenia": (any(r[0].endswith("(ręcznie)") for r in result.get("admin", {}).get("wyniki_tabela", []))
